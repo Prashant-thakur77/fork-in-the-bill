@@ -1,6 +1,6 @@
 # Script with timings
 
-Total 3:24.5. Two narrators: A tells the story, B gives the evidence. Times are where each line starts in the film.
+Total 3:30.1. Two narrators: A tells the story, B gives the evidence. Times are where each line starts in the film.
 
 | Time | Scene | Voice | Narration (as captioned) | Picture |
 |---|---|---|---|---|
@@ -40,22 +40,24 @@ Total 3:24.5. Two narrators: A tells the story, B gives the evidence. Times are 
 | 2:14.2 | proof | B | All 146 lanes re-derived with Flagsmith's own engine. | Proof run, one real capture per line: verify_assignment; /verify in the browser; a planted edit failing; the transcripts; /scale and the CI and test run; the examples; the re-analysis; the release attestation |
 | 2:18.1 |  | B | A hash-chained ledger and a Merkle root, checkable in your browser. |  |
 | 2:21.7 |  | B | Edit one record, and it fails. |  |
-| 2:24.1 |  | B | 163 transcripts and graded patches, published. |  |
-| 2:27.8 |  | B | 994,644 graded test results. CI green. |  |
-| 2:31.1 |  | B | 9 examples on self-hosted Flagsmith. |  |
-| 2:33.9 |  | B | The analysis reruns from the logs with one command. |  |
-| 2:36.9 |  | B | Releases carry signed provenance. |  |
-| 2:40.3 | research | B | Four more checks, in code. | The real charts (always-valid test, specification curve, frontier), the Merkle proof in the terminal, the site's /research page |
-| 2:42.6 |  | B | An always-valid test: cost crossed its threshold at task 72 of 145, and never came back. |  |
-| 2:50.2 |  | B | A specification curve: the cost per bug fixed is lower in all 72 analyses, and the guardrail fails only on the newest tasks. |  |
-| 2:58.2 |  | B | A cost frontier, and a Merkle proof for any single task. |  |
-| 3:02.2 | exp2 | A | Experiment two is running now on the same flag, registered first: the small model drafts, Sonnet reviews. | Real Flagsmith page of experiment 2, running at capture, and the live board (the slot) |
-| 3:08.9 | run | A | Less than half the cost per bug fixed. | Closing run: cost LED, winner banner, rolled out, the consistency gate, the name, the site with the npm commands |
-| 3:11.9 |  | B | Assigned and judged by Flagsmith. |  |
-| 3:14.1 |  | A | Rolled out on the same flag. |  |
-| 3:16.1 |  | B | Every number checked in public. |  |
-| 3:18.2 |  | A | Fork in the Bill. |  |
-| 3:19.8 |  | B | Run it on your agent. |  |
-| 3:21.2 | close | | (no narration) | End sign with the repository and site addresses |
+| 2:24.1 |  | B | 309 transcripts and graded patches, published. |  |
+| 2:27.8 |  | B | 1,432,649 graded test results. CI green. |  |
+| 2:31.6 |  | B | 9 examples on self-hosted Flagsmith. |  |
+| 2:34.5 |  | B | The analysis reruns from the logs with one command. |  |
+| 2:37.5 |  | B | Releases carry signed provenance. |  |
+| 2:40.8 | research | B | Four more checks, in code. | The real charts (always-valid test, specification curve, frontier), the Merkle proof in the terminal, the site's /research page |
+| 2:43.1 |  | B | An always-valid test: cost crossed its threshold at task 72 of 145, and never came back. |  |
+| 2:50.7 |  | B | A specification curve: the cost per bug fixed is lower in all 72 analyses, and the guardrail fails only on the newest tasks. |  |
+| 2:58.7 |  | B | A cost frontier, and a Merkle proof for any single task. |  |
+| 3:02.8 | exp2 | A | Experiment two: let the small model draft the fix. | Real Flagsmith page of experiment 2 (Completed): chance to be best, the control arm rolled out; LED card of its figures; the decision record in the run's ledger |
+| 3:06.3 |  | A | Cheaper per task, but it fixed fewer bugs, so each fix cost more. |  |
+| 3:10.9 |  | A | The rule said keep the winner, and code applied it in Flagsmith. |  |
+| 3:14.6 | run | A | Less than half the cost per bug fixed. | Closing run: cost LED, winner banner, rolled out, the consistency gate, the name, the site with the npm commands |
+| 3:17.6 |  | B | Assigned and judged by Flagsmith. |  |
+| 3:19.8 |  | A | Rolled out on the same flag. |  |
+| 3:21.7 |  | B | Every number checked in public. |  |
+| 3:23.9 |  | A | Fork in the Bill. |  |
+| 3:25.5 |  | B | Run it on your agent. |  |
+| 3:26.8 | close | | (no narration) | End sign with the repository and site addresses |
 
-Scene starts: problem 0:00.0, flagsmith 0:07.3, why 0:12.4, answer 0:25.6, money 0:32.7, title 0:44.5, different 0:46.4, map1 1:00.5, assign 1:05.8, map2 1:17.1, metrics 1:21.7, integrity 1:26.6, board 1:31.7, verdict 1:33.5, guard 1:46.8, ship 1:53.2, rollout 1:57.4, limits 2:05.2, proof 2:13.9, research 2:40.0, exp2 3:01.9, run 3:08.6, close 3:21.2
+Scene starts: problem 0:00.0, flagsmith 0:07.3, why 0:12.4, answer 0:25.6, money 0:32.7, title 0:44.5, different 0:46.4, map1 1:00.5, assign 1:05.8, map2 1:17.1, metrics 1:21.7, integrity 1:26.6, board 1:31.7, verdict 1:33.5, guard 1:46.8, ship 1:53.2, rollout 1:57.4, limits 2:05.2, proof 2:13.9, research 2:40.6, exp2 3:02.4, run 3:14.3, close 3:26.8
