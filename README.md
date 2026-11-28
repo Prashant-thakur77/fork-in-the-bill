@@ -184,7 +184,7 @@ git clone https://github.com/Prashant-thakur77/fork-in-the-bill.git && cd fork-i
 selfhost/quickstart.sh        # then open http://localhost:8080/results
 ```
 
-From a fresh clone it was ready in 3 min 11 s and reached its decision in 5 min 12 s ([log](docs/self-hosted-starter/quickstart-cold.txt)). `--decide` ends the experiment with the rule's outcome, `--down` deletes everything, and `selfhost/starter/export.sh` copies the starter into a folder of its own to start a repository from. The Python and TypeScript kits, OpenFeature, the Edge Proxy and the MCP server run against the same instance. Walkthrough, screenshots, how to swap in your own app, and troubleshooting, with a "For judges" table: [docs/self-hosted-starter.md](docs/self-hosted-starter.md).
+From a fresh clone it was ready in 3 min 11 s and reached its decision in 5 min 12 s ([log](docs/self-hosted-starter/quickstart-cold.txt)). `--decide` ends the experiment with the rule's outcome, `--down` deletes everything, and `selfhost/starter/export.sh` copies the starter into a folder of its own to start a repository from. The Python kit, OpenFeature and the Edge Proxy were re-run against the starter's instance (examples 01, 05 and 09); the TypeScript kit and the MCP server (examples 02, 04 and 10) ran against the same self-hosted Flagsmith stack in their own recorded runs. Walkthrough, screenshots, how to swap in your own app, and troubleshooting, with a "For judges" table: [docs/self-hosted-starter.md](docs/self-hosted-starter.md).
 
 ![The starter's results dashboard: Flagsmith's results, the registered rule's outcome, the flag's split and the webhook feed](docs/self-hosted-starter/results-dashboard.png)
 
