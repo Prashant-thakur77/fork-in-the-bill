@@ -57,7 +57,7 @@ Track 01 criteria first; the other three tracks follow in the last rows and in [
 | Results you can explain | [Results](#results), [power and what was chosen after seeing data](#power-and-what-was-chosen-after-seeing-data), [limits](#limits) |
 | One experiment done well | Experiment 1 is the entry. Experiment 2 is a follow-up on the same flag. The kit, the MCP server and the other Flagsmith features are listed under [beyond the experiment](#beyond-the-experiment) |
 | **Track 02**: CLI, API or MCP; saves real time; a human approves; clear output | [Track 02](#track-02-an-agent-that-proposes-the-winner-and-waits-for-a-person), [`kit/mcp/README.md`](kit/mcp/README.md) (its own "For judges" table), [example 10](examples/10-approval-rollout/README.md) |
-| **Track 03**: self-hosted Flagsmith; integrations; developer tools; easy to reuse | [`selfhost/README.md`](selfhost/README.md), [examples on self-hosted Flagsmith](examples/README.md) |
+| **Track 03**: self-hosted Flagsmith; integrations; developer tools; easy to reuse | [Track 03](#track-03-a-one-command-experimentation-starter-for-self-hosted-flagsmith), [`docs/self-hosted-starter.md`](docs/self-hosted-starter.md) (its own "For judges" table) |
 | **Track 04**: completes the whole job; token efficiency; creative CLI use; production safety | [Track 04](#track-04-the-flagsmith-skill), [`skills/README.md`](skills/README.md) (its own "For judges" table) |
 
 ## Contents
@@ -141,7 +141,7 @@ This is one project, entered in all four Toggle Wars tracks. Experiment 1 and it
 |---|---|---|
 | 01 Test Something Real | Three pre-registered experiments on one flag: the main one (ship `lanes_v1`), a follow-up that lost, and a replication | [Results](#results) |
 | 02 AI Agents and Feature Flags | `forkbill-mcp` 0.2.0: an agent reads Flagsmith's results, applies the written rule, proposes the rollout and stops until a person approves | [Track 02](#track-02-an-agent-that-proposes-the-winner-and-waits-for-a-person) |
-| 03 Build on Open Source Flagsmith | Self-hosted Flagsmith with Experimentation: the stack, nine examples run against it, and a one-command starter with a sample app and a results dashboard | [`selfhost/README.md`](selfhost/README.md) |
+| 03 Build on Open Source Flagsmith | One command brings up self-hosted Flagsmith with Experimentation, a sample app on a flag, a pre-registered experiment and a live results dashboard | [Track 03](#track-03-a-one-command-experimentation-starter-for-self-hosted-flagsmith) |
 | 04 Flagsmith Agent Skills | A Flagsmith CLI skill that takes an agent from setting up an experiment to rolling out the winner, with its token count | [Track 04](#track-04-the-flagsmith-skill) |
 
 ### Track 02: an agent that proposes the winner and waits for a person
@@ -174,6 +174,19 @@ experiment 2's real saved results, the same rule code returns keep, with the cos
 guardrail both failing, which is the decision the study applied. What the approval step does
 and does not prevent is written down in
 [kit/mcp/README.md](kit/mcp/README.md#what-the-approval-step-prevents-and-what-it-does-not).
+
+### Track 03: a one-command experimentation starter for self-hosted Flagsmith
+
+[`selfhost/quickstart.sh`](selfhost/quickstart.sh) turns a machine with Docker into a working experimentation setup on open-source Flagsmith 2.295.2: Flagsmith and Postgres with Experimentation on, a sample app whose sign-up button is a flag, a pre-registered A/B experiment on 4,000 simulated visitors, and a local results dashboard that reads Flagsmith's own results, applies the registered decision rule and shows flag changes as Flagsmith's webhook delivers them.
+
+```sh
+git clone https://github.com/Prashant-thakur77/fork-in-the-bill.git && cd fork-in-the-bill
+selfhost/quickstart.sh        # then open http://localhost:8080/results
+```
+
+From a fresh clone it was ready in 3 min 11 s and reached its decision in 5 min 12 s ([log](docs/self-hosted-starter/quickstart-cold.txt)). `--decide` ends the experiment with the rule's outcome, `--down` deletes everything, and `selfhost/starter/export.sh` copies the starter into a folder of its own to start a repository from. The Python and TypeScript kits, OpenFeature, the Edge Proxy and the MCP server run against the same instance. Walkthrough, screenshots, how to swap in your own app, and troubleshooting, with a "For judges" table: [docs/self-hosted-starter.md](docs/self-hosted-starter.md).
+
+![The starter's results dashboard: Flagsmith's results, the registered rule's outcome, the flag's split and the webhook feed](docs/self-hosted-starter/results-dashboard.png)
 
 ### Track 04: the Flagsmith skill
 

@@ -6,9 +6,14 @@ Paste-ready answers for the Toggle Wars submission form. Every figure is a marke
 
 Fork in the Bill
 
-## Track
+## Tracks
 
-Track 01: Test Something Real
+All four. One project, judged in each track it enters.
+
+- Track 01: Test Something Real (the main entry)
+- Track 02: AI Agents and Feature Flags
+- Track 03: Build on Open Source Flagsmith
+- Track 04: Flagsmith Agent Skills
 
 ## One-line pitch
 
@@ -28,11 +33,23 @@ Flagsmith does the work the result depends on. The multivariate flag `agent_rout
 
 Around that core: setup and every experiment call go through the Flagsmith CLI v2; a kill switch flag (`routing_kill`); environment-document snapshots every 15 minutes to show the flag was not touched mid-run; every recorded arm re-derived offline with Flagsmith's own flag-engine (<!--n:integrity.assignment.matched:int-->146<!--/n--> of <!--n:integrity.assignment.checked:int-->146<!--/n--> match); flags described in Terraform with a read-only drift check; a self-hosted Flagsmith path; and a kit, published on npm as `forkbill` and `forkbill-mcp`, so another team can put its own agent's routing behind an experiment the same way.
 
+## Per track: what to look at
+
+**Track 01, Test Something Real.** Experiment 1 is the one experiment done well: a hypothesis registered and tagged before the first task, two versions of the agent's routing policy behind one multivariate flag, `task_cost` and `task_solved` sent as events from real graded bug fixes, and a result explained with its caveat. Experiment 2 (a follow-up that lost) and experiment 3 (a replication on unused tasks) used the same rule. README sections "Hypothesis and pre-registration", "Results", "Integrity and how to verify".
+
+**Track 02, AI Agents and Feature Flags.** `forkbill-mcp` 0.2.0 (npm) is an MCP server over Flagsmith's Admin API. An agent reads an experiment's results, applies a decision rule whose hash was registered before the experiment started, proposes the exact End Experiment request, and stops: `apply_rollout` refuses until a person approves that proposal at a terminal (`forkbill-mcp approve <id>`, which refuses piped input) or with a `/approve` comment from an allowed GitHub login. Every step goes into a hash-chained audit log. Recorded run against self-hosted Flagsmith: `examples/10-approval-rollout/`.
+
+**Track 03, Build on Open Source Flagsmith.** `selfhost/quickstart.sh` is one command that turns a machine with Docker into a working experimentation setup on open-source Flagsmith 2.295.2: Flagsmith with Experimentation, a sample app whose sign-up button is a flag, a pre-registered A/B experiment on simulated visitors, and a local results dashboard that reads Flagsmith's results, applies the registered rule and shows flag changes as the webhook delivers them. From a fresh clone it was ready in about three minutes and decided in about five. `--decide` rolls the winner out, `--down` removes everything, and an export script copies the starter into its own repository. The Python and TypeScript kits, OpenFeature, the Edge Proxy and the MCP server all run against the same instance. Walkthrough and evidence: `docs/self-hosted-starter.md`.
+
+**Track 04, Flagsmith Agent Skills.** `skills/flagsmith-prove-it-works/` takes an agent through a whole Flagsmith job with the CLI: set up the flag, variant and metrics; pre-register the hypothesis and rule (hash, git tag); create and start the experiment; read results with `--jq`; apply the rule; end the experiment and roll the winner out once a person approves the exact plan; verify a fresh identity gets the winner; write a receipt. Every change is a dry-run plan first, a production environment needs its name typed, and the flag's state is saved for a one-command rollback. The recorded demo on self-hosted Flagsmith took <!--n:skill.whole_job:int-->3,933<!--/n--> tokens for the whole job against <!--n:skill.naive_whole_job:int-->7,220<!--/n--> with plain CLI calls.
+
 ## Links
 
 - Repository: https://github.com/Prashant-thakur77/fork-in-the-bill
 - Live site and board: https://forkbill.prashantthakur.dev
 - Demo video: added when uploaded
+- npm: https://www.npmjs.com/package/forkbill-mcp and https://www.npmjs.com/package/forkbill
+- Agent skill: https://github.com/Prashant-thakur77/fork-in-the-bill/tree/main/skills/flagsmith-prove-it-works
 - Paper (PDF): https://github.com/Prashant-thakur77/fork-in-the-bill/blob/main/docs/paper.pdf
 - Releases: https://github.com/Prashant-thakur77/fork-in-the-bill/releases
 
