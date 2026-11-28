@@ -12,6 +12,7 @@ import { PY_QUICKSTART } from "../src/site/quickstart";
 import { figuresFrom, loadRepoData, merkleRoot, sections, blocks } from "../scripts/repo-data.mjs";
 import keys from "../src/data/keys.json";
 import { asSiteFlags, signLines, signPages } from "../src/site/siteFlags";
+import { WANTS } from "../src/site/offer";
 import { FMT_TEXT, keysOfValue, rawAt } from "../src/site/sources";
 
 const REPO = resolve(__dirname, "../../..");
@@ -228,6 +229,82 @@ describe("where a number comes from", () => {
       expect(html).not.toContain("src-chip");
     }
     for (const k of keys as { fmt: string }[]) expect(FMT_TEXT[k.fmt], k.fmt).toBeTruthy();
+  });
+});
+
+describe("four tracks, current versions and the sign-up offer", () => {
+  const data = loadRepoData();
+  const plain = (path: string) =>
+    render(path)
+      .replace(/<!-- -->/g, "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&#x27;/g, "'")
+      .replace(/\s+/g, " ");
+
+  it("shows all four tracks on the home page and the use-it page, and the footer names them", () => {
+    for (const path of ["/", "/use-it"]) {
+      const html = plain(path);
+      expect(html).toContain("One project, four tracks");
+      for (const no of ["01", "02", "03", "04"]) expect(html).toContain(`Track ${no}`);
+      for (const name of ["Test Something Real", "AI Agents and Feature Flags", "Build on Open Source Flagsmith", "Flagsmith Agent Skills"]) expect(html).toContain(name);
+      expect(html).toContain("Toggle Wars · Tracks 01–04");
+      expect(html).not.toContain("Track 01: Test Something Real.");
+    }
+    const home = render("/");
+    expect(home).toMatch(/\/blob\/[0-9a-z]+\/skills\/README\.md"/);
+    expect(home).toMatch(/\/blob\/[0-9a-z]+\/selfhost\/README\.md"/);
+    if (data.tracks.approvalExample) expect(home).toContain("examples/10-approval-rollout");
+    if (data.numbers?.skill) {
+      expect(plain("/")).toContain(`${data.numbers.skill.whole_job.toLocaleString("en-US")} tokens for the whole job`);
+      expect(home).toContain('data-num="skill.whole_job"');
+    }
+  });
+
+  it("prints package versions from the package files, never a remembered one", () => {
+    const ts = data.kit.ts;
+    const mcp = data.kit.mcp;
+    if (!ts || !mcp) return;
+    const updates = plain("/updates");
+    expect(updates).toContain(`Version ${ts.version} of ${ts.name}`);
+    expect(updates).toContain(`${mcp.version} of ${mcp.name}`);
+    expect(plain("/")).toContain(`${mcp.name} ${mcp.version}`);
+    expect(plain("/use-it")).toContain(`${mcp.name} ${mcp.version}`);
+    // a version other than the packages' own would be a stale copy
+    for (const path of ["/", "/use-it", "/scale", "/updates"]) {
+      const html = plain(path);
+      for (const m of html.matchAll(/\b(forkbill(?:-mcp)?)(?:@| )(\d+\.\d+\.\d+)\b/g)) expect(m[2], `${m[0]} on ${path}`).toBe(m[1] === ts.name ? ts.version : mcp.version);
+    }
+  });
+
+  it("offers the replication result and the next kit version at every sign-up, not the experiment 2 write-up", () => {
+    for (const path of ["/", "/updates", "/method"]) {
+      const html = plain(path);
+      expect(html).toContain("experiment 3's replication result is published");
+      expect(html).not.toMatch(/experiment 2 write-up/i);
+      expect(html).not.toContain("the kit is on npm");
+    }
+    expect(WANTS.map((w) => w.key)).toEqual(["replication", "release", "all"]);
+    expect(render("/updates")).toContain('name="wants" value="replication"');
+  });
+
+  it("takes the test count from numbers.json, so it matches the README", () => {
+    const total = (data.numbers?.scale as { unit_tests?: number } | null)?.unit_tests;
+    if (typeof total !== "number") return;
+    expect(data.scale.tests.total).toBe(total);
+    expect(data.scale.tests.python + data.scale.tests.typescript).toBe(total);
+    expect(plain("/scale")).toContain(`${total.toLocaleString("en-US")} test functions`);
+    expect(plain("/")).toContain(`${total.toLocaleString("en-US")} test functions in the repository`);
+    const readme = readFileSync(resolve(__dirname, "../../../README.md"), "utf8");
+    const printed = /<!--n:scale\.unit_tests:int-->([\d,]+)<!--\/n-->/.exec(readme)?.[1];
+    if (printed) expect(printed).toBe(total.toLocaleString("en-US"));
+  });
+
+  it("puts the approve command on the use-it page and the proposal step on the Flagsmith page", () => {
+    if (!data.kit.mcp?.tools.some((t: { name: string }) => t.name === "propose_rollout")) return;
+    const use = plain("/use-it");
+    expect(use).toContain("the agent proposes, a person approves");
+    expect(use).toContain("forkbill-mcp approve");
+    expect(plain("/flagsmith")).toContain("An agent proposes, a person approves, Flagsmith rolls out");
   });
 });
 

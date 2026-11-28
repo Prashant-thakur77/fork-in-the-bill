@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { OFFER_TEXT } from "../site/offer";
+import { FourTracks } from "../site/Tracks";
 import { fig, figv, NumPanel } from "../site/sources";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
@@ -534,6 +536,9 @@ export default function Home() {
       {/* 5. the result so far */}
       <Result />
 
+      {/* 5a. one project, four tracks */}
+      <FourTracks />
+
       {/* 5a. the gap at a larger size, and the checks run afterwards */}
       <Money />
       <Checks />
@@ -561,7 +566,7 @@ export default function Home() {
               [repo.scale.totals.tokens.toLocaleString("en-US"), "tokens through the models"],
               [repo.scale.totals.repos.toLocaleString("en-US"), `repositories, in ${repo.scale.totals.languageCount} languages`],
               [repo.scale.totals.ledger.toLocaleString("en-US"), "hash-chained ledger records"],
-              [(repo.scale.tests.python + repo.scale.tests.typescript).toLocaleString("en-US"), "test functions in the repository"],
+              [repo.scale.tests.total.toLocaleString("en-US"), "test functions in the repository"],
             ].map(([v, l]) => (
               <li key={l}>
                 <b data-count="">{v}</b>
@@ -626,10 +631,10 @@ export default function Home() {
       <section className="closing-booth" aria-labelledby="cb-h">
         <div className="closing-booth-copy">
           <p className="eyebrow-sign">Updates</p>
-          <Kinetic id="cb-h" text={open && HERO_BATCH.id === "exp2" ? "Get the experiment 2 write-up" : "Get the next write-up"} />
+          <Kinetic id="cb-h" text="Get the replication result" />
           <p>
-            {open && HERO_BATCH.id === "exp2" ? "Experiment 2 is still running. " : ""}Leave an address at the window and you get one email when its write-up is published, and
-            one when the kit is on npm if you ask for that too. Nothing else is sent.
+            {open && HERO_BATCH.id === "exp3" ? "Experiment 3 is still running. " : ""}Leave an address at the window and you get {OFFER_TEXT}, if you ask for that too.
+            Nothing else is sent.
           </p>
           <Link to="/updates#privacy" className="text-link">
             What is stored, and how to be removed <span aria-hidden="true">→</span>

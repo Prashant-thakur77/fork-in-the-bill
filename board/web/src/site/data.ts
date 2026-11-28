@@ -195,6 +195,8 @@ export interface Numbers {
   exp3: ExperimentNumbers | null;
   /** Counts over every run, as the analysis wrote them (docs/interfaces.md). */
   scale: Record<string, unknown> | null;
+  /** Token counts of the Flagsmith CLI skill's demo run (docs/interfaces.md). */
+  skill: { whole_job: number; naive_whole_job: number; steps: number; skill_md: number; saving_pct: number; tokenizer: string; source: string } | null;
   rollout: { n: number; cost_mean: number; solve_rate: number } | null;
   /** Cost and solve rate of every arm that has run; descriptive across batches. */
   frontier: Frontier | null;
@@ -300,7 +302,8 @@ export interface ScaleData {
   testsByResult: Record<string, number> | null;
   tokensByKind: Record<string, number> | null;
   code: { byLang: { lang: string; files: number; lines: number }[]; files: number; lines: number; tracked: number };
-  tests: { python: number; pythonFiles: number; typescript: number; typescriptFiles: number };
+  /** Test functions; `total` is numbers.json's scale.unit_tests when the analysis wrote it. */
+  tests: { python: number; pythonFiles: number; typescript: number; typescriptFiles: number; total: number };
   ci: { file: string; jobs: string[] }[];
   examples: string[];
   packages: { name: string; version: string; dir: string }[];
@@ -367,6 +370,7 @@ export interface RepoData {
   milestones: Milestone[];
   /** analysis/decide.py when it is in the repository: the script that applies the registered rule. */
   decideScript: string | null;
+  tracks: { approvalExample: boolean; skillsReadme: boolean };
   ledgers: { run: string; records: number; taskDone: number; merkleRoot: string }[];
   harness: { delegateMaxTurns: number | null; viewMaxLines: number | null; delegateOutputBytes: number | null };
   versions: { flagEngine: string | null; pythonSdk: string | null; nodeSdk: string | null; flagsmithImage: string | null; edgeProxy: string | null };

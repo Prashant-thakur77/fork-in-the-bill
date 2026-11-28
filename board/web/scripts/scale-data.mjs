@@ -233,6 +233,7 @@ export function withNumbersScale(scale, block) {
   out.exampleCount = scale.examples.length;
   out.preregCount = scale.tags.prereg.length;
   out.testsByResult = null;
+  out.tests = { ...out.tests, total: out.tests.python + out.tests.typescript };
   out.tokensByKind = null;
   if (!block || typeof block !== "object") return out;
   for (const [key, field] of Object.entries(FROM_NUMBERS)) {
@@ -262,6 +263,8 @@ export function withNumbersScale(scale, block) {
   if (typeof block.unit_tests_python === "number" && typeof block.unit_tests_ts === "number") {
     out.tests.python = block.unit_tests_python;
     out.tests.typescript = block.unit_tests_ts;
+    // the total is the analysis' own figure, the one the README prints
+    out.tests.total = typeof block.unit_tests === "number" ? block.unit_tests : block.unit_tests_python + block.unit_tests_ts;
     out.fromNumbers.push("unitTests");
   }
   for (const [key, field, name] of [

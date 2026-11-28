@@ -20,6 +20,7 @@ import "./site/decided.css";
 import "./site/flagsite.css";
 import "./site/calc.css";
 import "./site/sources.css";
+import "./site/tracks.css";
 import { Site } from "./site/Shell";
 
 const root = document.getElementById("root")!;

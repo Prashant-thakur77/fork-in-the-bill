@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { OFFER_LINE, OFFER_TEXT, WANTS } from "./offer";
 import { resolveApi } from "../data/useBoard";
 import { Link } from "./router";
 
@@ -7,11 +8,7 @@ import { Link } from "./router";
 // it is one real <form> that posts to the board worker's /waitlist; without JavaScript every
 // question shows at once and the form posts as it is.
 
-export const WANTS: { key: "writeup" | "kit" | "both"; label: string; said: string }[] = [
-  { key: "writeup", label: "The experiment 2 write-up", said: "The experiment 2 write-up." },
-  { key: "kit", label: "A note when the kit is on npm", said: "A note when the kit is on npm." },
-  { key: "both", label: "Both", said: "Both: the write-up and the kit note." },
-];
+export { WANTS };
 export const STACKS = ["My own loop", "LangGraph or LangChain", "A vendor's agent SDK", "No agent yet"];
 const STACK_MAX = 200;
 
@@ -198,7 +195,7 @@ export function Booth({ source, heading = "h2" }: { source: string; heading?: "h
         <div role="log" aria-live="polite" aria-label="The exchange so far">
         <ol className="booth-log">
           <BoothLine>
-            You can get one email when the experiment 2 write-up is published, and one when the kit is on npm. {count !== null ? `${count} people are on the list. ` : ""}What
+            You can get {OFFER_TEXT}. {count !== null ? `${count} people are on the list. ` : ""}What
             should we send you?
           </BoothLine>
           {past("wants") && want && (
@@ -382,7 +379,7 @@ export function BoothLineForm({ source }: { source: string }) {
   }, []);
   const text: Record<string, string> = {
     sending: "Printing…",
-    joined: "You are on the list. One email when the experiment 2 write-up is published.",
+    joined: `You are on the list. ${OFFER_LINE}.`,
     already: "That address was already on the list.",
     invalid: "That does not look like an email address.",
     slow: "Too many tries from this connection. Wait ten minutes.",
@@ -396,7 +393,7 @@ export function BoothLineForm({ source }: { source: string }) {
       const res = await fetch(`${api}/waitlist`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ email, wants: "writeup", source, website: trap.current?.value ?? "" }),
+        body: JSON.stringify({ email, wants: "replication", source, website: trap.current?.value ?? "" }),
       });
       const body = (await res.json().catch(() => null)) as { state?: string } | null;
       setState(body?.state === "joined" || body?.state === "already" || body?.state === "invalid" || body?.state === "slow" ? body.state : "error");
@@ -408,13 +405,13 @@ export function BoothLineForm({ source }: { source: string }) {
   return (
     <form className="booth-mini" action={`${api}/waitlist`} method="post" onSubmit={submit} noValidate>
       <input type="hidden" name="source" value={source} />
-      <input type="hidden" name="wants" value="writeup" />
+      <input type="hidden" name="wants" value="replication" />
       <div className="booth-trap-wrap" aria-hidden="true">
         <label htmlFor={`${uid}-w`}>Leave this empty</label>
         <input id={`${uid}-w`} ref={trap} className="booth-trap" type="text" name="website" tabIndex={-1} autoComplete="off" defaultValue="" />
       </div>
       <label htmlFor={`${uid}-e`} className="booth-mini-label">
-        One email when the experiment 2 write-up is published
+        {OFFER_LINE}
       </label>
       <div className="booth-row">
         <input id={`${uid}-e`} type="email" name="email" required maxLength={254} autoComplete="email" placeholder="you@example.org" value={email} onChange={(e) => setEmail(e.target.value)} disabled={ok} />

@@ -231,7 +231,7 @@ export function Footer() {
           <SourceToggle />
           <StatusLine />
           <p>
-            Toggle Wars · Track 01: Test Something Real.{" "}
+            Toggle Wars · Tracks 01–04.{" "}
             {repo.site.commit && (
               <>
                 Build{" "}

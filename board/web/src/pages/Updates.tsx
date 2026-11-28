@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { OFFER_TEXT } from "../site/offer";
 import { Kinetic, PageHead, useReveals } from "../site/ui";
 import { Link } from "../site/router";
 import { pageMeta } from "../site/routes";
@@ -8,7 +9,7 @@ import { Booth } from "../site/Booth";
 
 // The updates list: what a person gets, the window where they ask for it, and exactly what is kept.
 
-const exp2 = batchOf("exp2");
+const exp3 = batchOf("exp3");
 const tsName = repo.kit.ts?.name ?? "the TypeScript kit";
 
 export default function Updates() {
@@ -20,8 +21,8 @@ export default function Updates() {
         route={pageMeta("/updates")}
         lead={
           <>
-            {exp2?.state === "open" ? "Experiment 2 is still running. " : ""}Leave an address and you get one email when its write-up is published, and one when the kit is
-            on npm, if you ask for that too. Nothing else is sent.
+            {exp3?.state === "open" ? "Experiment 3 is still running. " : ""}Leave an address and you get {OFFER_TEXT}, if you ask for that too. Nothing else is
+            sent.
           </>
         }
       />
@@ -35,18 +36,19 @@ export default function Updates() {
           <ol className="up-items" data-reveal="row">
             <li>
               <span className="up-tab">One email</span>
-              <b>The experiment 2 write-up</b>
+              <b>Experiment 3's replication result</b>
               <p>
-                {exp2?.state === "final" ? (
+                {exp3?.state === "final" ? (
                   <>
-                    The run is finished and decided: <code>{exp2.ship === "control" ? "lanes_v1" : exp2.ship}</code> {exp2.ship === "control" ? "stayed" : "shipped"}.
-                    The write-up has the same tables as experiment 1 and is sent once, when it is published.{" "}
-                    <Link to="/experiment-2">The result of experiment 2</Link>.
+                    Experiment 3 ran experiment 1 again on tasks no earlier run had touched, and it is decided:{" "}
+                    {exp3.ship === "control" ? "it did not replicate" : `${exp3.ship} shipped again`}. The email goes out once, with the result and the same tables as
+                    experiment 1. <Link to="/results#exp3">Experiment 3 on the results page</Link>.
                   </>
                 ) : (
                   <>
-                    Whether <code>lanes_v2</code> shipped or <code>lanes_v1</code> stayed, with the same tables as experiment 1. It is sent after the run ends and
-                    the analysis has been checked. <Link to="/experiment-2">What experiment 2 tests</Link>.
+                    Experiment 3 runs experiment 1 again, with the same arms, metrics, margin and rule, on tasks no earlier run has touched. Whether it replicates
+                    or not, you get the result once, after the run ends and the analysis has been checked.{" "}
+                    <Link to="/results#exp3">What experiment 3 tests</Link>.
                   </>
                 )}
               </p>
@@ -55,8 +57,21 @@ export default function Updates() {
               <span className="up-tab">One email</span>
               <b>A note when the next kit version is out</b>
               <p>
-                Version {repo.kit.ts?.version ?? "0.1.0"} of <code>{tsName}</code> is what the guide installs today. The note is sent when the next version is
-                published, and says what changed. <Link to="/use-it">Use it now</Link>.
+                {repo.kit.ts ? (
+                  <>
+                    Version {repo.kit.ts.version} of <code>{tsName}</code>
+                    {repo.kit.mcp ? (
+                      <>
+                        {" "}
+                        and {repo.kit.mcp.version} of <code>{repo.kit.mcp.name}</code> are
+                      </>
+                    ) : (
+                      " is"
+                    )}{" "}
+                    what the guide installs today.{" "}
+                  </>
+                ) : null}
+                The note is sent when the next version ships, and says what changed. <Link to="/use-it">Use it now</Link>.
               </p>
             </li>
           </ol>

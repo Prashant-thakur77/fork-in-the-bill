@@ -37,6 +37,7 @@ const RAW: Record<string, unknown> = repo.numbers
       projection: repo.numbers.projection,
       pricing: repo.numbers.pricing,
       scale: repo.numbers.scale,
+      skill: repo.numbers.skill,
     }
   : {};
 

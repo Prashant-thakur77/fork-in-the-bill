@@ -706,6 +706,7 @@ export function loadRepoData(root = REPO_ROOT) {
           exp2: numbers.exp2 ?? null,
           exp3: numbers.exp3 ?? null,
           scale: numbers.scale ?? null,
+          skill: numbers.skill ?? null,
           rollout: numbers.rollout ?? null,
           spend: numbers.spend ?? null,
           integrity: numbers.integrity ?? null,
@@ -785,6 +786,11 @@ export function loadRepoData(root = REPO_ROOT) {
     progress: progressLog(read(root, "PROGRESS.md")),
     milestones: milestonesFrom(root, batches),
     decideScript: existsSync(join(root, "analysis/decide.py")) ? "analysis/decide.py" : null,
+    // What the other tracks' entries point at, when it is in the repository.
+    tracks: {
+      approvalExample: existsSync(join(root, "examples/10-approval-rollout/README.md")),
+      skillsReadme: existsSync(join(root, "skills/README.md")),
+    },
     ledgers: ledgers(root),
     harness: {
       delegateMaxTurns: constant(root, "harness/agent.py", "DELEGATE_MAX_TURNS"),
@@ -832,6 +838,7 @@ export function loadRepoData(root = REPO_ROOT) {
       tsInstall: fenced(root, "kit/ts/README.md", /## Install\n/, "bash"),
       tsBuild: fenced(root, "kit/ts/README.md", /which is built on it:/, "bash"),
       selfhostRun: fenced(root, "README.md", /It uses a fake agent loop: no model is called and no money is spent\./, "sh"),
+      mcpApprove: existsSync(join(root, "kit/mcp/README.md")) && /\n### Approving\n/.test(read(root, "kit/mcp/README.md")) ? fenced(root, "kit/mcp/README.md", /### Approving\n/, "sh") : null,
       selfhostDown: S("selfhost/README.md", /^docker compose -f selfhost\/docker-compose\.yml --profile edge down -v/, { count: 1 }),
       verifyLedgerUsage: S("integrity/verify_ledger.py", /^Usage: python -m integrity\.verify_ledger/, { count: 2 }),
       recordHash: S("integrity/canonical.py", /^def canonical_json/, { end: /return hashlib\.sha256\(prev_hash/ }),

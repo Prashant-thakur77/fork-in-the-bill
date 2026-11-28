@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
+import { FourTracks } from "../site/Tracks";
 import { Blocks, Code, Kinetic, PageHead, RepoCode, useReveals } from "../site/ui";
 import { Link } from "../site/router";
 import { pageMeta } from "../site/routes";
@@ -229,6 +230,26 @@ export default function UseIt() {
                 ))}
               </ul>
             )}
+            {K.mcp.tools.some((t) => t.name === "propose_rollout") && (
+              <div className="prose use-approve" id="approve">
+                <h3>Ending the experiment: the agent proposes, a person approves</h3>
+                <p>
+                  {K.mcp.tools.filter((t) => /rule|results|rollout/.test(t.name)).length} of the tools end an experiment with a person in the middle. The agent
+                  registers the rule before the run, reads Flagsmith's results, applies the rule and writes a proposal with the exact End Experiment request.{" "}
+                  <code>apply_rollout</code> refuses until a person has approved that proposal at a terminal:
+                </p>
+                {S.mcpApprove && <RepoCode s={S.mcpApprove} lang="sh" />}
+                <p className="small">
+                  The approval is signed, expires and is used up by one apply. The server then sends the request, reads the experiment and the flag back and
+                  returns a receipt.{" "}
+                  {repo.tracks.approvalExample && (
+                    <>
+                      <a href={ghFile("examples/10-approval-rollout")}>A recorded run, refusal included</a>.
+                    </>
+                  )}
+                </p>
+              </div>
+            )}
             <p className="prose small">
               Flagsmith needs the same four things as in step 3 before the first task. The tools' inputs and a worked example are in{" "}
               <a href={ghFile("kit/mcp/README.md")}>kit/mcp/README.md</a>.
@@ -247,6 +268,10 @@ export default function UseIt() {
           </div>
         )}
       </Step>
+
+      <div className="use-tracks">
+        <FourTracks lead="The kit, the tools and the skill on this page are entries in their own right. The project is entered in all four tracks, on the same flag and the same evidence." />
+      </div>
     </div>
   );
 }

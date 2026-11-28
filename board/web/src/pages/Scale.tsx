@@ -19,7 +19,7 @@ const N = repo.numbers;
 const n = (v: number) => v.toLocaleString("en-US");
 const roots = N?.integrity ? Object.keys(N.integrity.by_experiment).length : 0;
 const ciJobs = S.ci.reduce((k, w) => k + w.jobs.length, 0);
-const testFns = S.tests.python + S.tests.typescript;
+const testFns = S.tests.total;
 const byResult = S.testsByResult;
 const byKind = S.tokensByKind;
 const PROJ = N?.projection ?? null;
@@ -59,6 +59,7 @@ const SCALE_KEY: Record<string, string> = {
   events: "events_sent",
   envSnapshots: "env_snapshots",
   transcripts: "transcripts",
+  unitTests: "unit_tests",
 };
 
 function Fig({ f, big = false }: { f: Figure; big?: boolean }) {
@@ -116,7 +117,7 @@ const PROOF_FIGS: Figure[] = [
 ];
 
 const BUILD_FIGS: Figure[] = [
-  { field: "unitTests", value: n(testFns), label: "test functions", counts: `${n(S.tests.python)} in Python and ${n(S.tests.typescript)} in TypeScript, counted by name in the test files.`, src: "tests" },
+  { field: "unitTests", value: n(testFns), label: "test functions", counts: `${n(S.tests.python)} in Python and ${n(S.tests.typescript)} in TypeScript, ${S.fromNumbers.includes("unitTests") ? "as the analysis counted them" : "counted by name in the test files"}.`, src: "tests" },
   { value: n(ciJobs), label: "CI jobs", counts: S.ci.flatMap((w) => w.jobs).join(", "), src: ".github/workflows" },
   { field: "exampleCount", value: n(S.exampleCount), label: "runnable examples", counts: "Each with a script and its captured output.", src: "examples" },
   { field: "packageCount", value: n(S.packageCount), label: "npm packages", counts: S.packages.map((p) => `${p.name} ${p.version}`).join(", "), src: "kit" },

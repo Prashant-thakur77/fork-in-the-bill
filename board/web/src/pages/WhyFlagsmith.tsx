@@ -98,6 +98,18 @@ const ROLES: Role[] = [
     more: "/flagsmith#rollout",
   },
   {
+    id: "approve",
+    title: "An agent proposes, a person approves, Flagsmith rolls out",
+    body: (
+      <>
+        An agent reads Flagsmith's results through the kit's MCP tools, applies the registered rule and writes the End Experiment request as a proposal. Nothing
+        is sent to Flagsmith until a person approves that exact proposal.
+      </>
+    ),
+    code: S.mcpApprove ?? undefined,
+    more: "/use-it#approve",
+  },
+  {
     id: "config",
     title: "The policy is remote config",
     body: (

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { OFFER_LINE } from "./offer";
 import gsap from "gsap";
 import { Link, useRouter } from "./router";
 import { LogoMark } from "./Logo";
@@ -333,7 +334,7 @@ function Menu({ open, onClose, returnFocus, origin }: { open: boolean; onClose: 
             <Link to="/updates" className="menu-ticket" onClick={close} onMouseEnter={pick(ROUTES.find((r) => r.path === "/updates")!)} data-cursor="open">
               <span className="menu-ticket-k">Updates window</span>
               <span className="menu-ticket-v">
-                One email when the experiment 2 write-up is published <span aria-hidden="true">→</span>
+                {OFFER_LINE} <span aria-hidden="true">→</span>
               </span>
             </Link>
             <a className="menu-gh" href={repo.site.repo} rel="noopener">
