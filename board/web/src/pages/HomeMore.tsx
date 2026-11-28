@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { SAVINGS_BASIS, SavingsCalc } from "../site/SavingsCalc";
 import { Led } from "../led/Led";
 import { Link } from "../site/router";
 import { Kinetic } from "../site/ui";
@@ -212,6 +213,12 @@ export function Money() {
           </p>
         </div>
       </div>
+      {SAVINGS_BASIS && (
+        <div className="money-calc">
+          <p className="money-calc-h">And for your own volume</p>
+          <SavingsCalc compact />
+        </div>
+      )}
     </section>
   );
 }

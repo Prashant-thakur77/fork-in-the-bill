@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from "react";
+import { SAVINGS_BASIS, SavingsCalc, SavingsFormula } from "../site/SavingsCalc";
 import { Kinetic, PageHead, useReveals } from "../site/ui";
 import { Link } from "../site/router";
 import { ROUTES, pageMeta } from "../site/routes";
@@ -300,6 +301,23 @@ export default function Scale() {
               </div>
             )}
           </div>
+        </section>
+      )}
+
+      {SAVINGS_BASIS && (
+        <section className="sc-sec calc-sec" id="calculator" aria-labelledby="sc-calc">
+          <div className="x2-copy wide">
+            <p className="eyebrow-sign">Your own numbers</p>
+            <Kinetic id="sc-calc" text="What would it save you?" />
+            <p>
+              Put in how many bugs your agent fixes in a month and what your models cost. The calculator applies experiment 1's measured lane costs and solve rates
+              to them. It starts on the study's own prices, where it gives the study's own result.
+            </p>
+          </div>
+          <div className="calc-ground">
+            <SavingsCalc />
+          </div>
+          <SavingsFormula />
         </section>
       )}
 

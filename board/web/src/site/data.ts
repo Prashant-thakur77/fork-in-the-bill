@@ -91,6 +91,9 @@ export interface ArmNumbers {
   cost_per_solve_ci: [number, number];
   delegate_share_cost: number;
   delegate_share_tokens: number;
+  /** Mean worker-lane and planner-lane dollars per analysed task; they add up to cost_mean. */
+  delegate_cost_mean?: number;
+  main_cost_mean?: number;
   turns_mean: number;
   seconds_mean: number;
 }
@@ -336,7 +339,7 @@ export interface RepoData {
   hashes: { sha256: string; file: string }[];
   hypothesis: string;
   policies: Record<string, Policy>;
-  pricing: { source: string; checked_on: string; models: Record<string, { input: number; output: number; cache_read: number }> } | null;
+  pricing: { source: string; checked_on: string; models: Record<string, { input: number; output: number; cache_read: number; cache_write_5m?: number; cache_write_1h?: number }> } | null;
   ids: { features: Record<string, number>; metrics: Record<string, number> } | null;
   metrics: { name: string; aggregation: string; direction: string; role: string; description: string }[];
   split: number | null;

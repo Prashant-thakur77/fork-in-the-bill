@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { basisFrom, defaultInput, priceFactor, project } from "../src/site/savings";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render } from "../src/entry-server";
@@ -178,3 +179,72 @@ describe("the pages", () => {
     expect(page).not.toMatch(/FrugalGPT|RouteLLM|AutoMix|OpenAI|LangChain|Google/);
   });
 });
+
+describe("the savings calculator's arithmetic", () => {
+  const data = loadRepoData();
+  const b = basisFrom(data.numbers, data.pricing, data.scale.tokensByKind);
+  const exp1 = data.numbers?.exp1;
+
+  it("gives experiment 1's own cost per solved task when nothing is changed", () => {
+    if (!exp1 || !b) return;
+    const r = project(b, defaultInput(b));
+    expect(r.factor).toEqual({ frontier: 1, small: 1 });
+    expect(r.control.perSolved).toBeCloseTo(exp1.arms.control.cost_per_solve, 6);
+    expect(r.lanes.perSolved).toBeCloseTo(exp1.arms.lanes_v1.cost_per_solve, 6);
+    expect(r.control.perTask).toBeCloseTo(exp1.arms.control.cost_mean, 6);
+    expect(r.lanes.perTask).toBeCloseTo(exp1.arms.lanes_v1.cost_mean, 6);
+    // 1,000 bugs a month is the projection block of numbers.json
+    expect(r.control.monthly).toBeCloseTo(data.numbers.projection.per_1000_solved.control, 4);
+    expect(r.savedMonthly).toBeCloseTo(data.numbers.projection.per_1000_solved.saved, 4);
+    expect(r.savedYearly).toBeCloseTo(12 * r.savedMonthly, 9);
+    expect(r.changePct).toBeCloseTo(exp1.delta.cost_per_solve_pct, 4);
+  });
+
+  it("scales with volume and with each model's prices, and only the lane that model runs", () => {
+    if (!b) return;
+    const base = project(b, defaultInput(b));
+    const twice = project(b, { ...defaultInput(b), bugs: 2000 });
+    expect(twice.savedMonthly).toBeCloseTo(2 * base.savedMonthly, 9);
+    // doubling both small-model prices doubles the worker lane of the treatment and nothing else
+    const d = defaultInput(b);
+    const dear = project(b, { ...d, small: { input: d.small.input * 2, output: d.small.output * 2 } });
+    expect(dear.factor.small).toBeCloseTo(2, 9);
+    expect(dear.control.perTask).toBeCloseTo(base.control.perTask, 12);
+    expect(dear.lanes.perTask).toBeCloseTo(b.lanes.planner + 2 * b.lanes.worker, 9);
+    // a small model priced like the frontier one is still not free: the saving shrinks
+    const same = project(b, { ...d, small: { ...d.frontier } });
+    expect(same.savedMonthly).toBeLessThan(base.savedMonthly);
+  });
+
+  it("weights a price change by the study's token mix", () => {
+    const mix = { inputSide: 3, output: 1 };
+    expect(priceFactor(mix, { input: 2, output: 10 }, { input: 2, output: 10 })).toBe(1);
+    expect(priceFactor(mix, { input: 2, output: 10 }, { input: 4, output: 10 })).toBeCloseTo(22 / 16, 12);
+    expect(priceFactor({ inputSide: 0, output: 0 }, { input: 2, output: 10 }, { input: 4, output: 10 })).toBe(1);
+  });
+
+  it("moves more of the bill when more of the work is grunt work, and ignores nonsense input", () => {
+    if (!b) return;
+    const d = defaultInput(b);
+    const low = project(b, { ...d, workerShare: 0.2 });
+    const high = project(b, { ...d, workerShare: 0.8 });
+    expect(high.savedMonthly).toBeGreaterThan(low.savedMonthly);
+    expect(low.control.perTask).toBeCloseTo(high.control.perTask, 12);
+    const junk = project(b, { bugs: NaN, frontier: { input: NaN, output: -5 }, small: { input: NaN, output: NaN }, workerShare: 7 });
+    expect(junk.control.monthly).toBe(0);
+    expect(Number.isFinite(junk.changePct)).toBe(true);
+    expect(junk.workerShare).toBe(1);
+  });
+
+  it("is on the scale page with its label and formula, and compact on the home page", () => {
+    if (!b) return;
+    const scale = render("/scale");
+    expect(scale).toContain('id="calculator"');
+    expect(scale).toContain("Projection from experiment 1&#x27;s measured costs and solve rates; your agent and tasks will differ.");
+    expect(scale).toContain("The formula");
+    const home = render("/");
+    expect(home).toContain("Bugs fixed per month");
+    expect(home).toContain("/scale#calculator");
+  });
+});
+
