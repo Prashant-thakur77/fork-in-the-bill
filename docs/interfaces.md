@@ -224,4 +224,4 @@ Never stored: `changed_by`, `author`, identity identifiers, the audit `log` text
 
 ## Skill token counts
 
-`skill` in `numbers.json` (written by `analysis.analyse` from `skills/flagsmith-preregistered-rollout/demo/tokens.json`, counted with tiktoken `cl100k_base`): `whole_job` (every command the agent wrote, every output it read, and `SKILL.md` once), `steps` (commands and outputs only), `skill_md`, `naive_whole_job` (the same job with plain CLI calls and full JSON output, a lower bound) and `saving_pct`.
+`skill` in `numbers.json` (written by `analysis.analyse` from `skills/flagsmith-preregistered-rollout/demo/tokens.json`, counted with tiktoken `cl100k_base`): `whole_job` (every command the demo script ran from SKILL.md, every output it printed, and `SKILL.md` once; the demo is a script, not an agent session), `steps` (commands and outputs only), `skill_md`, `naive_whole_job` (the same job with plain CLI calls and full JSON output, a lower bound) and `saving_pct`.

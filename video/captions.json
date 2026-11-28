@@ -359,7 +359,7 @@
     "scale_unit_tests": {
       "key": "scale.unit_tests",
       "fmt": "int",
-      "text": "475"
+      "text": "477"
     },
     "scale_examples": {
       "key": "scale.examples",
@@ -544,17 +544,17 @@
     "sk_whole": {
       "key": "skill.whole_job",
       "fmt": "int",
-      "text": "3,933"
+      "text": "4,675"
     },
     "sk_naive": {
       "key": "skill.naive_whole_job",
       "fmt": "int",
-      "text": "7,220"
+      "text": "8,178"
     },
     "sk_saving": {
       "key": "skill.saving_pct",
       "fmt": "pct1",
-      "text": "−45.5%"
+      "text": "−42.8%"
     },
     "sk_tokenizer": {
       "key": "skill.tokenizer",
@@ -564,12 +564,12 @@
     "sk_skill_md": {
       "key": "skill.skill_md",
       "fmt": "int",
-      "text": "1,642"
+      "text": "1,894"
     },
     "sk_steps": {
       "key": "skill.steps",
       "fmt": "int",
-      "text": "2,291"
+      "text": "2,781"
     }
   }
 }

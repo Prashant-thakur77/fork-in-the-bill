@@ -3716,7 +3716,7 @@
     ],
     "seed": 20260201
   },
-  "generated_at": "2026-11-28T20:23:09+00:00",
+  "generated_at": "2026-11-28T21:15:02+00:00",
   "integrity": {
     "assignment": {
       "checked": 146,
@@ -4051,20 +4051,20 @@
       "output": 1855135
     },
     "transcripts": 309,
-    "unit_tests": 475,
-    "unit_tests_python": 239,
+    "unit_tests": 477,
+    "unit_tests_python": 241,
     "unit_tests_ts": 236
   },
   "skill": {
-    "naive_whole_job": 7220,
-    "saving_pct": -45.526315789473685,
-    "skill_md": 1642,
+    "naive_whole_job": 8178,
+    "saving_pct": -42.834433846906336,
+    "skill_md": 1894,
     "source": "skills/flagsmith-preregistered-rollout/demo/tokens.json",
-    "steps": 2291,
+    "steps": 2781,
     "tokenizer": "cl100k_base",
-    "whole_job": 3933
+    "whole_job": 4675
   },
-  "source_commit": "2a5d8f957b69a36131d56a30f49174068393757f",
+  "source_commit": "219c9de5dc8e3d146171f4dd174a920123ee4a2f",
   "spend": {
     "by_experiment": {
       "dryrun-control": 0.145731,

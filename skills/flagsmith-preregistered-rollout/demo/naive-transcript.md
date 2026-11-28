@@ -1,8 +1,9 @@
 # The same job without the skill: plain CLI calls, full JSON
 
-Same instance, same steps, flag `agent_routing_naive` and metrics `naive_task_cost` /
-`naive_task_solved` on the same events: what an agent reads when it calls the CLI without
-`--jq`. `$ENV` holds the environment key (shown as `<env>` in outputs). Writing the
+Run by the same script (`run-demo.sh`), not an agent: same instance, same steps, flag
+`agent_routing_naive` and metrics `naive_task_cost` / `naive_task_solved` on the same events,
+calling the CLI without `--jq`, which is what an agent doing the job that way would read.
+`$ENV` holds the environment key (shown as `<env>` in outputs). Writing the
 pre-registration and the receipt by hand is counted from the skill's own files.
 
 ### 1. Inspect: context
@@ -51,9 +52,9 @@ $ flagsmith auth status --json
   "organisations": [
     {
       "id": 1,
-      "uuid": "3489d49d-5553-4f43-8a51-8cff5f8a1f53",
+      "uuid": "67e302a9-9129-46b1-a43c-c500a1eaec0f",
       "name": "Fork in the Bill (self-hosted demo)",
-      "created_date": "2026-11-28T20:16:21.229790Z",
+      "created_date": "2026-11-28T21:11:18.780744Z",
       "webhook_notification_email": null,
       "num_seats": 1,
       "subscription": {
@@ -61,7 +62,7 @@ $ flagsmith auth status --json
         "has_active_billing_periods": false,
         "current_billing_period": null,
         "deleted_at": null,
-        "uuid": "f68c3229-479a-462a-9973-65a1cd06616b",
+        "uuid": "740b7db9-4a20-4e7f-bd95-2cffad2025bd",
         "subscription_id": null,
         "subscription_date": null,
         "plan": "free",
@@ -94,7 +95,7 @@ exit 0
 
 ```console
 $ flagsmith api api/v1/environments/$ENV/warehouse-connections/
-[{"id":1,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Demo","config":{"source":"flagsmith_database"},"created_at":"2026-11-28T20:16:25.688752Z","total_events_received":885,"unique_events_count":5,"last_event_received_at":"2026-11-28T20:16:51.957000+00:00"}]
+[{"id":1,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Demo","config":{"source":"flagsmith_database"},"created_at":"2026-11-28T21:11:22.856623Z","total_events_received":886,"unique_events_count":5,"last_event_received_at":"2026-11-28T21:11:47.972000+00:00"}]
 ```
 
 exit 0
@@ -113,7 +114,7 @@ exit 1
 
 ```console
 $ flagsmith api api/v1/environments/$ENV/experiments/
-{"count":1,"next":null,"previous":null,"results":[{"id":1,"feature":{"id":1,"name":"agent_routing","type":"MULTIVARIATE","initial_value":"{\"policy\":\"control\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}","multivariate_options":[{"id":1,"uuid":"1d4aa73d-33f1-4605-abab-31a59131d9d4","type":"unicode","integer_value":null,"string_value":"{\"policy\":\"lanes_v1\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-haiku-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}","boolean_value":null,"default_percentage_allocation":100.0,"key":"lanes_v1"}]},"name":"lanes_v1 delegate routing vs control (simulated traffic)","hypothesis":"Sending the delegate lane to the cheaper model (lanes_v1) lowers mean cost per task (task_cost) and does not lower the solve rate (task_solved).\n\nPre-registered with its decision rule: prereg.md sha256 0f2375d74705a991ee725ceb3c56b8a155d17706e689e40f06f3b3f17d413d97","status":"completed","metrics":[{"id":1,"metric":1,"metric_name":"task_cost","aggregation":"mean","direction":"down","expected_direction":"decrease","created_at":"2026-11-28T20:16:37.505680Z"},{"id":2,"metric":2,"metric_name":"task_solved","aggregation":"occurrence","direction":"up","expected_direction":"not_decrease","created_at":"2026-11-28T20:16:37.505702Z"}],"created_at":"2026-11-28T20:16:37.504232Z","updated_at":"2026-11-28T20:17:01.726661Z","started_at":"2026-11-28T20:16:37.860783Z","ended_at":"2026-11-28T20:17:01.631092Z","rollout_decision":"variant","rollout_variant":1}],"status_counts":{"created":0,"running":0,"paused":0,"completed":1}}
+{"count":1,"next":null,"previous":null,"results":[{"id":1,"feature":{"id":1,"name":"agent_routing","type":"MULTIVARIATE","initial_value":"{\"policy\":\"control\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}","multivariate_options":[{"id":1,"uuid":"89a8ec61-fe6f-4617-bd70-69f6fabcb256","type":"unicode","integer_value":null,"string_value":"{\"policy\":\"lanes_v1\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-haiku-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}","boolean_value":null,"default_percentage_allocation":100.0,"key":"lanes_v1"}]},"name":"lanes_v1 delegate routing vs control (simulated traffic)","hypothesis":"Sending the delegate lane to the cheaper model (lanes_v1) lowers mean cost per task (task_cost) and does not lower the solve rate (task_solved).\n\nPre-registered with its decision rule: prereg.md sha256 ea872412eb949c140008a115fc7996eaaeb5fe8d9151163e6aae792fc18855a7","status":"completed","metrics":[{"id":1,"metric":1,"metric_name":"task_cost","aggregation":"mean","direction":"down","expected_direction":"decrease","created_at":"2026-11-28T21:11:34.035988Z"},{"id":2,"metric":2,"metric_name":"task_solved","aggregation":"occurrence","direction":"up","expected_direction":"not_decrease","created_at":"2026-11-28T21:11:34.036014Z"}],"created_at":"2026-11-28T21:11:33.878397Z","updated_at":"2026-11-28T21:11:57.950107Z","started_at":"2026-11-28T21:11:34.392147Z","ended_at":"2026-11-28T21:11:57.863985Z","rollout_decision":"variant","rollout_variant":1}],"status_counts":{"created":0,"running":0,"paused":0,"completed":1}}
 ```
 
 exit 0
@@ -170,7 +171,7 @@ exit 0
 
 ```console
 $ flagsmith api api/v1/environments/$ENV/experiment-metrics/
-{"count":2,"next":null,"previous":null,"results":[{"id":1,"name":"task_cost","description":"","aggregation":"mean","direction":"down","definition":{"event":"task_cost","version":1},"experiments":[{"id":1,"name":"lanes_v1 delegate routing vs control (simulated traffic)","status":"completed"}],"created_at":"2026-11-28T20:16:31.177167Z","updated_at":"2026-11-28T20:16:31.177179Z"},{"id":2,"name":"task_solved","description":"","aggregation":"occurrence","direction":"up","definition":{"event":"task_solved","version":1},"experiments":[{"id":1,"name":"lanes_v1 delegate routing vs control (simulated traffic)","status":"completed"}],"created_at":"2026-11-28T20:16:31.427076Z","updated_at":"2026-11-28T20:16:31.427091Z"}]}
+{"count":2,"next":null,"previous":null,"results":[{"id":1,"name":"task_cost","description":"","aggregation":"mean","direction":"down","definition":{"event":"task_cost","version":1},"experiments":[{"id":1,"name":"lanes_v1 delegate routing vs control (simulated traffic)","status":"completed"}],"created_at":"2026-11-28T21:11:27.869543Z","updated_at":"2026-11-28T21:11:27.869556Z"},{"id":2,"name":"task_solved","description":"","aggregation":"occurrence","direction":"up","definition":{"event":"task_solved","version":1},"experiments":[{"id":1,"name":"lanes_v1 delegate routing vs control (simulated traffic)","status":"completed"}],"created_at":"2026-11-28T21:11:28.092825Z","updated_at":"2026-11-28T21:11:28.092841Z"}]}
 ```
 
 exit 0
@@ -181,7 +182,7 @@ exit 0
 $ flagsmith api api/v1/environments/$ENV/experiment-metrics/ -X POST --input - <<'J'
 {"name": "naive_task_cost", "description": "", "aggregation": "mean", "direction": "down", "definition": {"version": 1, "event": "task_cost"}}
 J
-{"id":3,"name":"naive_task_cost","description":"","aggregation":"mean","direction":"down","definition":{"version":1,"event":"task_cost"},"experiments":[],"created_at":"2026-11-28T20:17:06.275020Z","updated_at":"2026-11-28T20:17:06.275034Z"}
+{"id":3,"name":"naive_task_cost","description":"","aggregation":"mean","direction":"down","definition":{"version":1,"event":"task_cost"},"experiments":[],"created_at":"2026-11-28T21:12:06.172276Z","updated_at":"2026-11-28T21:12:06.172290Z"}
 ```
 
 exit 0
@@ -192,7 +193,7 @@ exit 0
 $ flagsmith api api/v1/environments/$ENV/experiment-metrics/ -X POST --input - <<'J'
 {"name": "naive_task_solved", "description": "", "aggregation": "occurrence", "direction": "up", "definition": {"version": 1, "event": "task_solved"}}
 J
-{"id":4,"name":"naive_task_solved","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"task_solved"},"experiments":[],"created_at":"2026-11-28T20:17:06.498408Z","updated_at":"2026-11-28T20:17:06.498424Z"}
+{"id":4,"name":"naive_task_solved","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"task_solved"},"experiments":[],"created_at":"2026-11-28T21:12:06.417158Z","updated_at":"2026-11-28T21:12:06.417169Z"}
 ```
 
 exit 0
@@ -201,8 +202,8 @@ exit 0
 
 ```console
 $ sha256sum prereg-naive.md && git add prereg-naive.md && git commit -q -m 'Pre-register agent_routing_naive' && git tag prereg-naive && git log --oneline -1
-72c401f9a28769ef2e73d8598c0bafc28179f690e150139e5e2ec21b29143c0e  prereg-naive.md
-f5c259a Pre-register agent_routing_naive
+73d86fd4e2427936d6337a309ff559f63f4c88ebafc985a6cf7cb583cac8ec8d  prereg-naive.md
+4f8ed03 Pre-register agent_routing_naive
 ```
 
 exit 0
@@ -214,7 +215,7 @@ $ flagsmith api api/v1/environments/$ENV/experiments/ -X POST --input - <<'J'
 {
   "feature": 2,
   "name": "naive run (simulated traffic)",
-  "hypothesis": "Sending the delegate lane to the cheaper model (lanes_v1) lowers mean cost per task (task_cost) and does not lower the solve rate (task_solved).\n\nPre-registered: prereg-naive.md sha256 72c401f9a28769ef2e73d8598c0bafc28179f690e150139e5e2ec21b29143c0e",
+  "hypothesis": "Sending the delegate lane to the cheaper model (lanes_v1) lowers mean cost per task (task_cost) and does not lower the solve rate (task_solved).\n\nPre-registered: prereg-naive.md sha256 73d86fd4e2427936d6337a309ff559f63f4c88ebafc985a6cf7cb583cac8ec8d",
   "metrics": [
     {
       "metric": 3,
@@ -241,7 +242,7 @@ $ flagsmith api api/v1/environments/$ENV/experiments/ -X POST --input - <<'J'
   }
 }
 J
-{"id":2,"feature":2,"name":"naive run (simulated traffic)","hypothesis":"Sending the delegate lane to the cheaper model (lanes_v1) lowers mean cost per task (task_cost) and does not lower the solve rate (task_solved).\n\nPre-registered: prereg-naive.md sha256 72c401f9a28769ef2e73d8598c0bafc28179f690e150139e5e2ec21b29143c0e","status":"created","created_at":"2026-11-28T20:17:06.827553Z","updated_at":"2026-11-28T20:17:06.847109Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+{"id":2,"feature":2,"name":"naive run (simulated traffic)","hypothesis":"Sending the delegate lane to the cheaper model (lanes_v1) lowers mean cost per task (task_cost) and does not lower the solve rate (task_solved).\n\nPre-registered: prereg-naive.md sha256 73d86fd4e2427936d6337a309ff559f63f4c88ebafc985a6cf7cb583cac8ec8d","status":"created","created_at":"2026-11-28T21:12:06.754148Z","updated_at":"2026-11-28T21:12:06.763083Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
 ```
 
 exit 0
@@ -250,14 +251,14 @@ exit 0
 
 ```console
 $ flagsmith api api/v1/environments/$ENV/experiments/2/start/ -X POST
-{"id":2,"feature":{"id":2,"name":"agent_routing_naive","type":"MULTIVARIATE","initial_value":"{\"policy\":\"control\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}","multivariate_options":[{"id":2,"uuid":"73c5de68-b67e-4617-82ae-813035045f0e","type":"unicode","integer_value":null,"string_value":"{\"policy\":\"lanes_v1\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-haiku-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}","boolean_value":null,"default_percentage_allocation":0.0,"key":"lanes_v1"}]},"name":"naive run (simulated traffic)","hypothesis":"Sending the delegate lane to the cheaper model (lanes_v1) lowers mean cost per task (task_cost) and does not lower the solve rate (task_solved).\n\nPre-registered: prereg-naive.md sha256 72c401f9a28769ef2e73d8598c0bafc28179f690e150139e5e2ec21b29143c0e","status":"running","metrics":[{"id":3,"metric":3,"metric_name":"naive_task_cost","aggregation":"mean","direction":"down","expected_direction":"decrease","created_at":"2026-11-28T20:17:06.829047Z"},{"id":4,"metric":4,"metric_name":"naive_task_solved","aggregation":"occurrence","direction":"up","expected_direction":"not_decrease","created_at":"2026-11-28T20:17:06.829083Z"}],"created_at":"2026-11-28T20:17:06.827553Z","updated_at":"2026-11-28T20:17:07.267520Z","started_at":"2026-11-28T20:17:07.265882Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+{"id":2,"feature":{"id":2,"name":"agent_routing_naive","type":"MULTIVARIATE","initial_value":"{\"policy\":\"control\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}","multivariate_options":[{"id":2,"uuid":"914cb03e-499c-4554-9585-9a5efaa66468","type":"unicode","integer_value":null,"string_value":"{\"policy\":\"lanes_v1\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-haiku-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}","boolean_value":null,"default_percentage_allocation":0.0,"key":"lanes_v1"}]},"name":"naive run (simulated traffic)","hypothesis":"Sending the delegate lane to the cheaper model (lanes_v1) lowers mean cost per task (task_cost) and does not lower the solve rate (task_solved).\n\nPre-registered: prereg-naive.md sha256 73d86fd4e2427936d6337a309ff559f63f4c88ebafc985a6cf7cb583cac8ec8d","status":"running","metrics":[{"id":3,"metric":3,"metric_name":"naive_task_cost","aggregation":"mean","direction":"down","expected_direction":"decrease","created_at":"2026-11-28T21:12:06.754833Z"},{"id":4,"metric":4,"metric_name":"naive_task_solved","aggregation":"occurrence","direction":"up","expected_direction":"not_decrease","created_at":"2026-11-28T21:12:06.754849Z"}],"created_at":"2026-11-28T21:12:06.754148Z","updated_at":"2026-11-28T21:12:07.089294Z","started_at":"2026-11-28T21:12:07.087340Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
 ```
 
 exit 0
 
 **Simulated traffic (not part of the skill, not counted):** `forkbill demo --n 200 --prefix naive --flag agent_routing_naive` plays 200 identities through the Flagsmith Python SDK. No model is called.
 
-Simulator summary (its own arithmetic): `{"control":{"n":105,"cost_mean":0.5089,"solve_rate":0.3619},"lanes_v1":{"n":95,"cost_mean":0.3425,"solve_rate":0.5474}}`
+Simulator summary (its own arithmetic): `{"control":{"n":88,"cost_mean":0.5255,"solve_rate":0.2841},"lanes_v1":{"n":112,"cost_mean":0.3393,"solve_rate":0.5536}}`
 
 ### 5. Refresh exposures
 
@@ -279,7 +280,7 @@ exit 0
 
 ```console
 $ flagsmith api api/v1/environments/$ENV/experiments/2/results/
-{"results":{"as_of":"2026-11-28T20:17:21.701864Z","last_error_at":null,"refresh_requested_at":"2026-11-28T20:17:21.459508Z","payload":{"metrics":[{"variants":{"control":{"n":105,"sum":53.43300700000002,"sum_squares":29.870785516396992},"lanes_v1":{"n":95,"sum":32.53980100000001,"sum_squares":12.834336088775004}},"inference":{"lanes_v1":{"lift":-0.32691335880598454,"ci_low":-0.393652551149283,"ci_high":-0.2601741664626861,"chance_to_win":1.0}},"metric_id":3,"conversions_timeseries":null},{"variants":{"control":{"n":105,"sum":38.0,"sum_squares":38.0},"lanes_v1":{"n":95,"sum":52.0,"sum_squares":52.0}},"inference":{"lanes_v1":{"lift":0.5124653739612189,"ci_low":0.03677285079042075,"ci_high":0.9881578971320171,"chance_to_win":0.9826343204698045}},"metric_id":4,"conversions_timeseries":{"points":[{"bucket":"2026-11-28T20:00:00+00:00","converted_identities":{"control":38,"lanes_v1":52}}],"granularity":"hour"}}],"srm_p_value":null,"exposures_timeseries":{"points":[{"bucket":"2026-11-28T20:00:00+00:00","new_identities":{"control":105,"lanes_v1":95}}],"granularity":"hour"}},"is_final":false}}
+{"results":{"as_of":"2026-11-28T21:12:20.920373Z","last_error_at":null,"refresh_requested_at":"2026-11-28T21:12:20.836700Z","payload":{"metrics":[{"variants":{"control":{"n":88,"sum":46.24806900000001,"sum_squares":26.254999774337},"lanes_v1":{"n":112,"sum":38.00340200000001,"sum_squares":15.081296683956001}},"inference":{"lanes_v1":{"lift":-0.35435540331115534,"ci_low":-0.4169817849976988,"ci_high":-0.2917290216246119,"chance_to_win":1.0}},"metric_id":3,"conversions_timeseries":null},{"variants":{"control":{"n":88,"sum":25.0,"sum_squares":25.0},"lanes_v1":{"n":112,"sum":62.0,"sum_squares":62.0}},"inference":{"lanes_v1":{"lift":0.9485714285714285,"ci_low":0.22162289407004532,"ci_high":1.6755199630728117,"chance_to_win":0.9947285170153595}},"metric_id":4,"conversions_timeseries":{"points":[{"bucket":"2026-11-28T21:00:00+00:00","converted_identities":{"control":25,"lanes_v1":62}}],"granularity":"hour"}}],"srm_p_value":null,"exposures_timeseries":{"points":[{"bucket":"2026-11-28T21:00:00+00:00","new_identities":{"control":88,"lanes_v1":112}}],"granularity":"hour"}},"is_final":false}}
 ```
 
 exit 0
@@ -288,7 +289,7 @@ exit 0
 
 ```console
 $ flagsmith api api/v1/environments/$ENV/experiments/2/
-{"id":2,"feature":{"id":2,"name":"agent_routing_naive","type":"MULTIVARIATE","initial_value":"{\"policy\":\"control\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}","multivariate_options":[{"id":2,"uuid":"73c5de68-b67e-4617-82ae-813035045f0e","type":"unicode","integer_value":null,"string_value":"{\"policy\":\"lanes_v1\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-haiku-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}","boolean_value":null,"default_percentage_allocation":0.0,"key":"lanes_v1"}]},"name":"naive run (simulated traffic)","hypothesis":"Sending the delegate lane to the cheaper model (lanes_v1) lowers mean cost per task (task_cost) and does not lower the solve rate (task_solved).\n\nPre-registered: prereg-naive.md sha256 72c401f9a28769ef2e73d8598c0bafc28179f690e150139e5e2ec21b29143c0e","status":"running","metrics":[{"id":3,"metric":3,"metric_name":"naive_task_cost","aggregation":"mean","direction":"down","expected_direction":"decrease","created_at":"2026-11-28T20:17:06.829047Z"},{"id":4,"metric":4,"metric_name":"naive_task_solved","aggregation":"occurrence","direction":"up","expected_direction":"not_decrease","created_at":"2026-11-28T20:17:06.829083Z"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100.0,"feature_state_value":{"type":"string","value":"{\"policy\":\"control\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}"},"multivariate_feature_state_values":[{"multivariate_feature_option":2,"percentage_allocation":50.0}],"audience":{"match":"any","segments":[]}},"created_at":"2026-11-28T20:17:06.827553Z","updated_at":"2026-11-28T20:17:07.267520Z","started_at":"2026-11-28T20:17:07.265882Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+{"id":2,"feature":{"id":2,"name":"agent_routing_naive","type":"MULTIVARIATE","initial_value":"{\"policy\":\"control\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}","multivariate_options":[{"id":2,"uuid":"914cb03e-499c-4554-9585-9a5efaa66468","type":"unicode","integer_value":null,"string_value":"{\"policy\":\"lanes_v1\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-haiku-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}","boolean_value":null,"default_percentage_allocation":0.0,"key":"lanes_v1"}]},"name":"naive run (simulated traffic)","hypothesis":"Sending the delegate lane to the cheaper model (lanes_v1) lowers mean cost per task (task_cost) and does not lower the solve rate (task_solved).\n\nPre-registered: prereg-naive.md sha256 73d86fd4e2427936d6337a309ff559f63f4c88ebafc985a6cf7cb583cac8ec8d","status":"running","metrics":[{"id":3,"metric":3,"metric_name":"naive_task_cost","aggregation":"mean","direction":"down","expected_direction":"decrease","created_at":"2026-11-28T21:12:06.754833Z"},{"id":4,"metric":4,"metric_name":"naive_task_solved","aggregation":"occurrence","direction":"up","expected_direction":"not_decrease","created_at":"2026-11-28T21:12:06.754849Z"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100.0,"feature_state_value":{"type":"string","value":"{\"policy\":\"control\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}"},"multivariate_feature_state_values":[{"multivariate_feature_option":2,"percentage_allocation":50.0}],"audience":{"match":"any","segments":[]}},"created_at":"2026-11-28T21:12:06.754148Z","updated_at":"2026-11-28T21:12:07.089294Z","started_at":"2026-11-28T21:12:07.087340Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
 ```
 
 exit 0
@@ -297,7 +298,7 @@ exit 0
 
 ```console
 $ flagsmith api api/v1/environments/$ENV/experiments/2/complete/ -X POST -F rollout_decision=variant -F rollout_variant=2
-{"id":2,"feature":{"id":2,"name":"agent_routing_naive","type":"MULTIVARIATE","initial_value":"{\"policy\":\"control\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}","multivariate_options":[{"id":2,"uuid":"73c5de68-b67e-4617-82ae-813035045f0e","type":"unicode","integer_value":null,"string_value":"{\"policy\":\"lanes_v1\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-haiku-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}","boolean_value":null,"default_percentage_allocation":100.0,"key":"lanes_v1"}]},"name":"naive run (simulated traffic)","hypothesis":"Sending the delegate lane to the cheaper model (lanes_v1) lowers mean cost per task (task_cost) and does not lower the solve rate (task_solved).\n\nPre-registered: prereg-naive.md sha256 72c401f9a28769ef2e73d8598c0bafc28179f690e150139e5e2ec21b29143c0e","status":"completed","metrics":[{"id":3,"metric":3,"metric_name":"naive_task_cost","aggregation":"mean","direction":"down","expected_direction":"decrease","created_at":"2026-11-28T20:17:06.829047Z"},{"id":4,"metric":4,"metric_name":"naive_task_solved","aggregation":"occurrence","direction":"up","expected_direction":"not_decrease","created_at":"2026-11-28T20:17:06.829083Z"}],"created_at":"2026-11-28T20:17:06.827553Z","updated_at":"2026-11-28T20:17:25.828492Z","started_at":"2026-11-28T20:17:07.265882Z","ended_at":"2026-11-28T20:17:25.736208Z","rollout_decision":"variant","rollout_variant":2}
+{"id":2,"feature":{"id":2,"name":"agent_routing_naive","type":"MULTIVARIATE","initial_value":"{\"policy\":\"control\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}","multivariate_options":[{"id":2,"uuid":"914cb03e-499c-4554-9585-9a5efaa66468","type":"unicode","integer_value":null,"string_value":"{\"policy\":\"lanes_v1\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-haiku-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}","boolean_value":null,"default_percentage_allocation":100.0,"key":"lanes_v1"}]},"name":"naive run (simulated traffic)","hypothesis":"Sending the delegate lane to the cheaper model (lanes_v1) lowers mean cost per task (task_cost) and does not lower the solve rate (task_solved).\n\nPre-registered: prereg-naive.md sha256 73d86fd4e2427936d6337a309ff559f63f4c88ebafc985a6cf7cb583cac8ec8d","status":"completed","metrics":[{"id":3,"metric":3,"metric_name":"naive_task_cost","aggregation":"mean","direction":"down","expected_direction":"decrease","created_at":"2026-11-28T21:12:06.754833Z"},{"id":4,"metric":4,"metric_name":"naive_task_solved","aggregation":"occurrence","direction":"up","expected_direction":"not_decrease","created_at":"2026-11-28T21:12:06.754849Z"}],"created_at":"2026-11-28T21:12:06.754148Z","updated_at":"2026-11-28T21:12:21.918914Z","started_at":"2026-11-28T21:12:07.087340Z","ended_at":"2026-11-28T21:12:21.820548Z","rollout_decision":"variant","rollout_variant":2}
 ```
 
 exit 0
@@ -340,6 +341,79 @@ $ flagsmith evaluate agent_routing_naive --identity verify-naive-1 --json
   "reason": "SPLIT; weight=100.0",
   "variant": "lanes_v1"
 }
+```
+
+exit 0
+
+### 10. Cleanup: find the flag's reads
+
+```console
+$ git grep -n -F -e agent_routing_naive -- . ':(exclude).agents' ':(exclude)experiments' ':(exclude)prereg-naive.md'
+```
+
+exit 1
+
+### 10. Cleanup: archive the flag
+
+```console
+$ flagsmith feature update agent_routing_naive --archive --json
+{
+  "id": 2,
+  "name": "agent_routing_naive",
+  "type": "multivariate",
+  "default_value": "{\"policy\":\"control\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 2,
+      "value": "{\"policy\":\"lanes_v1\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-haiku-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}",
+      "weight": 0,
+      "key": "lanes_v1"
+    }
+  ]
+}
+✓ Updated feature agent_routing_naive (2)
+```
+
+exit 0
+
+### 10. Cleanup: check it is archived
+
+```console
+$ flagsmith feature list --include-archived --json
+[
+  {
+    "id": 1,
+    "name": "agent_routing",
+    "description": "Experiment flag; control is the flag's own value",
+    "type": "multivariate",
+    "default_value": "{\"policy\":\"control\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}",
+    "enabled": true,
+    "variants": [
+      {
+        "id": 1,
+        "value": "{\"policy\":\"lanes_v1\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-haiku-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}",
+        "weight": 0,
+        "key": "lanes_v1"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "agent_routing_naive",
+    "type": "multivariate",
+    "default_value": "{\"policy\":\"control\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}",
+    "enabled": true,
+    "variants": [
+      {
+        "id": 2,
+        "value": "{\"policy\":\"lanes_v1\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"cache\":true,\"effort\":\"medium\"},\"delegate\":{\"model\":\"claude-haiku-5-5\",\"max_tokens\":2048,\"max_context_tokens\":24000,\"effort\":\"low\"},\"caps\":{\"turns\":40,\"usd_per_task\":0.60,\"seconds\":1200},\"prompt_variant\":\"delegate_v1\"}",
+        "weight": 0,
+        "key": "lanes_v1"
+      }
+    ]
+  }
+]
 ```
 
 exit 0
