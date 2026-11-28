@@ -1,6 +1,6 @@
 """Count what the demo run put in an agent's context, with real tokenizers, offline.
 
-    uv run --with tiktoken python skills/flagsmith-prove-it-works/demo/count_tokens.py
+    uv run --with tiktoken python skills/flagsmith-preregistered-rollout/demo/count_tokens.py
 
 Reads SKILL.md and demo/steps.jsonl (written by run-demo.sh) and writes demo/tokens.json and
 demo/tokens.md. Counted for the skill run: the name and description (loaded at startup), SKILL.md

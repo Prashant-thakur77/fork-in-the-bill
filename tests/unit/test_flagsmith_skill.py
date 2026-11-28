@@ -1,4 +1,4 @@
-"""The flagsmith-prove-it-works skill's scripts against a fake `flagsmith` CLI on PATH.
+"""The flagsmith-preregistered-rollout skill's scripts against a fake `flagsmith` CLI on PATH.
 
 Covers the whole job (inspect to receipt), a Flagsmith error (shown as Flagsmith said it, not
 retried, environment key redacted), the approval gate (every change is a dry run until the plan id
@@ -19,7 +19,7 @@ from typing import Any
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPTS = ROOT / "skills" / "flagsmith-prove-it-works" / "scripts"
+SCRIPTS = ROOT / "skills" / "flagsmith-preregistered-rollout" / "scripts"
 FAKE = ROOT / "tests" / "fixtures" / "fake_flagsmith.py"
 POLICIES = ROOT / "flagsmith" / "policies"
 ENV_KEY = "EnvKeyFake0123456789"
@@ -227,6 +227,7 @@ def test_whole_job_ships_the_winner_and_leaves_a_trail(fake: Fake) -> None:
     assert sha in text
     assert "end: plan" in text and "by Test Approver" in text
     assert "complete/ -X POST -F rollout_decision=variant" in text
+    assert '- `agent.py:1`: `flag = client.get_experiment_flag("agent_routing")`' in text
     tag = subprocess.run(["git", "-C", str(fake.dir), "tag"], capture_output=True, text=True, check=True).stdout
     assert tag.strip() == f"prereg-agent_routing-{sha[:8]}"
     for path in fake.dir.iterdir():
@@ -329,6 +330,50 @@ def test_rollback_while_running_ends_with_control(fake: Fake) -> None:
     back = fake.ok("rollback.sh", "--approve", plan["plan_id"], "--by", "x")
     assert back["rolled_back"]["rollout_decision"] == "control"
     assert fake.read()["experiments"][0]["status"] == "completed"
+
+
+def ship_lanes_v1(fake: Fake) -> None:
+    setup_and_start(fake)
+    fake.set_results(cost_ctw=0.99, solved_ctw=0.4)
+    fake.ok("status.sh")
+    fake.ok("decide.sh")
+    fake.approved("end.sh")
+
+
+def test_cleanup_waits_for_the_code_then_archives(fake: Fake) -> None:
+    assert fake.run("cleanup.sh").returncode == 1  # nothing ended yet
+    ship_lanes_v1(fake)
+    waiting = fake.run("cleanup.sh")
+    assert waiting.returncode == 1
+    assert json.loads(waiting.stdout)["places"] == ['agent.py:1: flag = client.get_experiment_flag("agent_routing")']
+    assert not fake.calls("--archive")
+
+    git = {**os.environ, **fake.env}
+    (fake.repo / "agent.py").write_text('policy = LANES_V1\ntrack("task_cost")\n')
+    subprocess.run(["git", "-C", str(fake.repo), "commit", "-qam", "drop the flag"], check=True, env=git)
+    plan = fake.plan("cleanup.sh", "--ref", "HEAD")
+    assert plan["sends"] == ["flagsmith feature update agent_routing --archive"]
+    done = fake.ok("cleanup.sh", "--ref", "HEAD", "--approve", plan["plan_id"], "--by", "x")
+    assert done["archived"] is True
+    assert fake.read()["features"]["agent_routing"]["archived"] is True
+    assert "archived at" in Path(fake.ok("receipt.sh")["receipt"]).read_text()
+
+
+def test_change_request_environment_is_never_changed_directly(fake: Fake) -> None:
+    setup_and_start(fake)
+    fake.set_results(cost_ctw=0.99, solved_ctw=0.4)
+    fake.ok("status.sh")
+    fake.ok("decide.sh")
+    fake.update(cr=2)
+    for args in ((), ("--approve", "0" * 12, "--by", "x", "--confirm-env", "Test")):
+        proc = fake.run("end.sh", *args)
+        assert proc.returncode == 14
+        shown = json.loads(proc.stdout)
+        assert shown["change_request_required"] is True
+        assert shown["approvals_needed"] == 2
+        assert shown["sends"][0].endswith("-F rollout_decision=variant -F rollout_variant=2")
+    assert fake.run("rollback.sh").returncode == 14
+    assert not fake.calls("complete/")
 
 
 def test_each_metric_is_judged_on_its_own_numbers(fake: Fake) -> None:

@@ -3,7 +3,7 @@
 # same job done with plain CLI calls and full JSON (the "naive" run) for the token comparison.
 #
 #   set -a; . selfhost/.state/credentials.env; set +a     # from the Fork in the Bill repo
-#   skills/flagsmith-prove-it-works/demo/run-demo.sh <workdir>
+#   skills/flagsmith-preregistered-rollout/demo/run-demo.sh <workdir>
 #
 # Traffic is SIMULATED: `forkbill demo` (the repo's kit) plays N identities through the Python
 # SDK (exposure via get_experiment_flag, then task_cost/task_solved events). No model is called.
@@ -33,8 +33,8 @@ git -C "$APP" init -q
 git -C "$APP" config user.name "demo operator"
 git -C "$APP" config user.email operator@example.invalid
 mkdir -p "$APP/.agents/skills" "$APP/src"
-cp -r "$SKILL_SRC" "$APP/.agents/skills/flagsmith-prove-it-works"
-rm -rf "$APP/.agents/skills/flagsmith-prove-it-works/demo"
+cp -r "$SKILL_SRC" "$APP/.agents/skills/flagsmith-preregistered-rollout"
+rm -rf "$APP/.agents/skills/flagsmith-preregistered-rollout/demo"
 cp "$POLICIES/control.json" "$POLICIES/lanes_v1.json" "$APP/config/"
 cp "$KIT_SRC/lanes.py" "$KIT_SRC/demo.py" "$APP/src/"
 git -C "$APP" add -A
@@ -73,13 +73,13 @@ traffic() { # traffic KIND FLAG PREFIX
   note "$1" "Simulator summary (its own arithmetic): \`$(cat "$WORK/traffic-$3.json")\`"
 }
 
-S=.agents/skills/flagsmith-prove-it-works/scripts
+S=.agents/skills/flagsmith-preregistered-rollout/scripts
 D=experiments/agent-routing
 BY="--by 'demo operator' --confirm-env Demo"
 # The operator marks the demo environment as production, so every change needs its name typed.
 export FLAGSMITH_PRODUCTION_ENVIRONMENTS=Demo
 {
-  echo "# Demo run: flagsmith-prove-it-works"
+  echo "# Demo run: flagsmith-preregistered-rollout"
   echo
   echo "Self-hosted Flagsmith with Experimentation ($(flagsmith --version)), started $(date -u +%FT%TZ)."
   echo "Every command below is one the agent runs from the app repository, with its full output."

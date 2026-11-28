@@ -16,10 +16,12 @@ EMPTY=$(mktemp)
 printf '{}\n' >"$EMPTY"
 jfile() { if [ -f "$1" ]; then printf '%s' "$1"; else printf '%s' "$EMPTY"; fi; }
 [ -f "$LOG" ] || : >"$LOG"
+FLAG=$(st .flag)
+READS=$(flag_reads)
 
 jq -rn --slurpfile s "$STATE" --slurpfile res "$(jfile "$DIR/results.json")" \
   --slurpfile dec "$(jfile "$DIR/decision.json")" --slurpfile plan "$(jfile "$DIR/plan-end.json")" \
-  --slurpfile calls "$LOG" --arg sha "$PREREG_SHA" --arg at "$(now)" --arg d "$DIR" '
+  --slurpfile calls "$LOG" --arg sha "$PREREG_SHA" --arg at "$(now)" --arg d "$DIR" --arg reads "$READS" '
   $s[0] as $s | $res[0] as $res | $dec[0] as $dec | $plan[0] as $plan
   | def r3: if . == null then "-" else (. * 1000 | round / 1000 | tostring) end;
     def cell: tostring | gsub("\\|"; "\\|");
@@ -57,6 +59,20 @@ jq -rn --slurpfile s "$STATE" --slurpfile res "$(jfile "$DIR/results.json")" \
   "## Rule checks",
   "",
   ($dec.checks // [] | .[] | "- \(.)"),
+  "",
+  "## Cleanup plan",
+  "",
+  (if $s.cleaned then "Done: flag `\($s.flag)` archived at \($s.cleaned.at) after `git grep` found no reads at \($s.cleaned.checked)"
+     + (if $s.approvals.cleanup then " (plan `\($s.approvals.cleanup.plan_id)` approved by \($s.approvals.cleanup.by | cell))" else "" end) + "."
+   elif ($s.ended | not) then "After the experiment ends."
+   elif $s.rolled_back then "None: the rollout was rolled back."
+   else ($reads | split("\n") | map(select(length > 0) | capture("^(?<at>[^:]+:[0-9]+):(?<text>.*)$"))) as $r
+     | ($s.ended.serves) as $w
+     | if ($r | length) == 0 then "No tracked file mentions `\($s.flag)` any more: `cleanup.sh \($d)` can archive it (gated)."
+       else "`\($s.flag)` now serves `\($w)` to everyone. `git grep` finds it in \($r | length) place(s); in each, keep only the `\($w)` branch (or use its value directly) and drop the other:\n\n"
+         + ([$r[0:20][] | "- `\(.at)`: `\(.text | gsub("^\\s+"; "") | .[0:80] | gsub("`"; "'"'"'"))`"] | join("\n"))
+         + "\n\nAfter that change merges, `cleanup.sh \($d) --ref <merged branch>` archives the flag (gated: dry run, approval, production name)."
+       end end),
   "",
   "## Flagsmith CLI calls (\($calls | length))",
   "",

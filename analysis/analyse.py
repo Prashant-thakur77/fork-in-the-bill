@@ -795,7 +795,7 @@ def skill_tokens(path: Path) -> dict[str, Any] | None:
         "skill_md": t["fixed"]["SKILL.md (whole file, on use)"][tok],
         "naive_whole_job": naive,
         "saving_pct": (whole / naive - 1) * 100,
-        "source": "skills/flagsmith-prove-it-works/demo/tokens.json",
+        "source": "skills/flagsmith-preregistered-rollout/demo/tokens.json",
     }
 
 
@@ -876,7 +876,7 @@ def build_numbers(
 
     primary = "exp1" if "exp1" in available else (sorted(available)[0] if available else "exp1")
     numbers["integrity"] = integrity_block(runs, primary)
-    skill = skill_tokens(root / "skills" / "flagsmith-prove-it-works" / "demo" / "tokens.json")
+    skill = skill_tokens(root / "skills" / "flagsmith-preregistered-rollout" / "demo" / "tokens.json")
     if skill:
         numbers["skill"] = skill
     numbers["integrity"]["proofs"] = proofs_block(runs, out)

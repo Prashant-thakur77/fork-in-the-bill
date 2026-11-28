@@ -26,6 +26,8 @@ None of these is fixed by retrying the same call.
 | 11 | The plan changed after it was shown | Show the new plan and ask again |
 | 12 | After end or rollback, a fresh identity doesn't get what it should | Report it with the output; don't change the flag |
 | 13 | Production environment and `--confirm-env` missing or not its exact name | Ask the person to type the environment's name |
+| 14 | The environment requires change request approvals; nothing was sent | Give the human the printed `will` and `sends` to raise as a change request in Flagsmith; after it is published, check with `status.sh` or `verify.sh` |
+| 1 from `cleanup.sh` with `places` | Code at the given ref still mentions the flag | Change the code to keep only the winner's branch, merge, rerun with `--ref <merged branch>` |
 
 ## Behaviour worth knowing
 

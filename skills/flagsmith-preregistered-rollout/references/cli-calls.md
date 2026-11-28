@@ -16,7 +16,8 @@ For review, or for running a step by hand when the scripts can't run. `E` is
 | end | `flagsmith api $X/complete/ -X POST -F rollout_decision=variant -F rollout_variant=<option id> --jq '{status, rollout_decision, rollout_variant, ended_at}'` (or `-F rollout_decision=control`) |
 | verify | `flagsmith flag get <flag> --jq '[.variants[] \| {key, weight}]'`; `flagsmith evaluate <flag> --identity verify-<time> --jq '{variant, value, reason}'` |
 | rollback | running: `flagsmith api $X/complete/ -X POST -F rollout_decision=control`; after a rollout: `flagsmith flag update <flag> --weight <key>=<saved>,... --enable --yes` |
-| receipt | `gh pr comment <n> --body-file <dir>/receipt.md` with `--pr <n>` |
+| receipt | `git grep -n -F -e <flag>` for the cleanup plan; `gh pr comment <n> --body-file <dir>/receipt.md` with `--pr <n>` |
+| cleanup | `git grep -n -F -e <flag> <ref> -- . ':(exclude)<dir>'` (must be empty); `flagsmith feature update <flag> --archive`; `flagsmith feature list --jq` with and without `--include-archived` to confirm |
 
 `flagsmith flag update` asks for confirmation; without a terminal it needs `--yes`, which
 `rollback.sh` passes only after the gate. Restoring weight 0 serves the control value again

@@ -1,4 +1,4 @@
-"""A fake `flagsmith` CLI for testing skills/flagsmith-prove-it-works without a Flagsmith instance.
+"""A fake `flagsmith` CLI for testing skills/flagsmith-preregistered-rollout without a Flagsmith instance.
 
 State lives in the JSON file named by FAKE_FS_STATE and is updated by mutating calls, so a test
 can run the scripts in order. `--jq` is applied with the real `jq` (strings print raw, like the
@@ -185,7 +185,7 @@ def run(state: dict[str, Any], args: list[str]) -> Any:
         return {
             "name": state.get("env_name", "Test"),
             "banner_text": state.get("banner"),
-            "minimum_change_request_approvals": None,
+            "minimum_change_request_approvals": state.get("cr"),
             "api_key": state["env_key"],
         }
     if head[:2] == ["flag", "get"]:
@@ -212,6 +212,14 @@ def run(state: dict[str, Any], args: list[str]) -> Any:
             "enabled": f["enabled"],
             "variants": f["variants"],
         }
+    if head[:2] == ["feature", "update"]:
+        f = feature(state, args[2])
+        if "--archive" in args or "--unarchive" in args:
+            f["archived"] = "--archive" in args
+        return {"id": f["id"], "name": f["name"]}
+    if head[:2] == ["feature", "list"]:
+        keep = "--include-archived" in args
+        return [{"id": f["id"], "name": f["name"]} for f in state["features"].values() if keep or not f.get("archived")]
     if head[:2] == ["feature", "create"]:
         name = args[2]
         f = {

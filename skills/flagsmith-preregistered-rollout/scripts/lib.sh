@@ -180,6 +180,7 @@ env_info() {
   PROJECT=${_ctx#* }
   _e=$(fsx environment get "$ENV_KEY" --jq '{name, banner: (.banner_text // ""), approvals: (.minimum_change_request_approvals // 0)}')
   ENV_NAME=$(printf '%s' "$_e" | jq -r .name)
+  CR_APPROVALS=$(printf '%s' "$_e" | jq -r '.approvals // 0')
   PROD=$(printf '%s' "$_e" | jq -r --arg list "${FLAGSMITH_PRODUCTION_ENVIRONMENTS:-}" '
     .name as $n
     | if ($list | split(",") | map(gsub("^ +| +$"; "")) | index($n)) != null then "FLAGSMITH_PRODUCTION_ENVIRONMENTS lists it"
@@ -193,12 +194,26 @@ env_info() {
 # be sent (`sends`, plus anything the change depends on); it is saved as <dir>/plan-STEP.json and
 # PLAN_ID is its hash, so an approval only works for the plan the person saw. Without --approve:
 # print the plan and exit 10 (dry run). Wrong id: exit 11. A production environment also needs
-# --confirm-env with its exact name, typed by the person (exit 13 otherwise).
+# --confirm-env with its exact name, typed by the person (exit 13 otherwise). In an environment
+# that requires change request approvals, a change to what it serves (start, end, rollback) is
+# never sent directly: the plan is printed for a change request and the script exits 14.
 gate() {
   _step=$1
   printf '%s\n' "$2" | jq -S --arg e "$ENV_NAME" --arg p "$PROJECT" --arg a "$API_URL" \
     '. + {environment: $e, project: $p, api: $a}' >"$DIR/plan-$_step.json"
   PLAN_ID=$(sha256 "$DIR/plan-$_step.json" | cut -c1-12)
+  case $_step in
+    start | end | rollback)
+      if [ "${CR_APPROVALS:-0}" -gt 0 ]; then
+        out "$(jq -n --arg s "$_step" --arg e "$ENV_NAME" --argjson n "$CR_APPROVALS" --arg will "$3" \
+          --arg d "$DIR" --slurpfile p "$DIR/plan-$_step.json" '
+          {change_request_required: true, step: $s, environment: $e, approvals_needed: $n, will: $will,
+           sends: $p[0].sends,
+           do: "\($e) requires \($n) approval(s) on change requests, so this is not sent directly. Raise a change request in Flagsmith with exactly this change; once it is approved and published, check with status.sh \($d)."}')"
+        exit 14
+      fi
+      ;;
+  esac
   if [ -z "${APPROVE:-}" ]; then
     out "$(jq -n --arg s "$_step" --arg id "$PLAN_ID" --arg will "$3" --arg e "$ENV_NAME" --arg prod "$PROD" \
       --arg cmd "$(basename "$0") $DIR" --slurpfile p "$DIR/plan-$_step.json" '
@@ -230,6 +245,17 @@ snapshot() {
   _snap=$(fsx flag get "$FLAG" --jq '{value: (.value | tostring), enabled,
     weights: ([.variants[]? | {key: (.key // (.id | tostring)), value: .weight}] | from_entries)}')
   st_put --arg n "$1" --argjson s "$_snap" --arg at "$(now)" '.rollback[$n] = ($s + {at: $at})'
+}
+
+# flag_reads [REF]  Lines of tracked files that mention $FLAG, as path:line:text, at REF (a git
+# ref such as origin/main) or in the work tree, leaving out <dir> and .agents. Nothing outside git.
+flag_reads() {
+  command -v git >/dev/null 2>&1 && git rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 0
+  if [ -n "${1:-}" ]; then
+    git grep -n -F -e "$FLAG" "$1" -- . ":(exclude)$DIR" ":(exclude).agents" | cut -d: -f2-
+  else
+    git grep -n -F -e "$FLAG" -- . ":(exclude)$DIR" ":(exclude).agents" || true
+  fi
 }
 
 # short TEXT  The first 60 characters of TEXT, for plans.
