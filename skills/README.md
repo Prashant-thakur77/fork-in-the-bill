@@ -4,10 +4,10 @@
 
 | Criterion | Evidence |
 |---|---|
-| **Completes the whole job** | [`demo/transcript.md`](flagsmith-preregistered-rollout/demo/transcript.md), a real run on self-hosted Flagsmith from an empty instance: step 1 inspect, 2 flag + keyed variant + metrics, 3 pre-registration (SHA-256, git commit and tag), 4 experiment created and started, 5 results, 6 the registered rule says `ship`, 7c experiment ended with `rollout_decision=variant` and a fresh identity gets `lanes_v1` with `SPLIT; weight=100.0`, 8 receipt ([`demo/receipt.md`](flagsmith-preregistered-rollout/demo/receipt.md)), 9 the rollback plan ready. Test: `test_whole_job_ships_the_winner_and_leaves_a_trail` ([`tests/unit/test_flagsmith_skill.py:182`](../tests/unit/test_flagsmith_skill.py#L182)) |
+| **Completes the whole job** | [`demo/transcript.md`](flagsmith-preregistered-rollout/demo/transcript.md), a recorded run on self-hosted Flagsmith from an empty instance: 1 inspect, 2 flag + keyed variant + metrics, 3 pre-registration (SHA-256, git commit and tag), 4 experiment created and started, 5 results, 6 the registered rule says `ship`, 7c experiment ended with `rollout_decision=variant` and a fresh identity gets `lanes_v1` with `SPLIT; weight=100.0`, 8 receipt with a cleanup plan, 9 rollback plan ready, 10 cleanup refused while code reads the flag, then the flag archived after the code change, 11 final receipt ([`demo/receipt.md`](flagsmith-preregistered-rollout/demo/receipt.md)). The run is `run-demo.sh` executing SKILL.md's commands in order, not an agent session. Test: `test_whole_job_ships_the_winner_and_leaves_a_trail` ([`tests/unit/test_flagsmith_skill.py:182`](../tests/unit/test_flagsmith_skill.py#L182)) |
 | **Token efficiency** | [The token table below](#token-count-of-the-demo-run), per step in [`demo/tokens.md`](flagsmith-preregistered-rollout/demo/tokens.md), counted with tiktoken `cl100k_base` (and `o200k_base`) by [`demo/count_tokens.py`](flagsmith-preregistered-rollout/demo/count_tokens.py) against the same job with plain CLI calls ([`demo/naive-transcript.md`](flagsmith-preregistered-rollout/demo/naive-transcript.md)). Every script prints one JSON line built from `--jq`-selected fields, e.g. the results filter at [`scripts/status.sh:43`](flagsmith-preregistered-rollout/scripts/status.sh#L43) |
 | **Creative use of the CLI** | [The techniques list below](#cli-techniques), each with its file and line |
-| **Safety around production changes** | [The safety list below](#safety); the gate at [`scripts/lib.sh:197`](flagsmith-preregistered-rollout/scripts/lib.sh#L197); transcript steps 2a, 4a and 7a (dry runs with the exact calls), 7b (approval without the typed environment name refused, exit 13) and 9 (one-command rollback planned from the saved state). Tests: `test_approval_gate`, `test_production_needs_its_name_typed`, `test_rollback_*`, `test_flagsmith_error_is_shown_as_is_and_not_retried` |
+| **Safety around production changes** | [The safety list below](#safety), including [what the gate does not prevent](#what-the-gate-does-not-prevent); the gate at [`scripts/lib.sh:200`](flagsmith-preregistered-rollout/scripts/lib.sh#L200); transcript steps 2a, 4a, 7a and 10b (dry runs with the exact calls), 7b (approval without the typed environment name refused, exit 13), 9 (one-command rollback planned from the saved state) and 10a (cleanup refused while code still reads the flag). Tests: `test_approval_gate`, `test_production_needs_its_name_typed`, `test_change_request_environment_is_never_changed_directly`, `test_rollback_*`, `test_cleanup_waits_for_the_code_then_archives`, `test_flagsmith_error_is_shown_as_is_and_not_retried` |
 
 ## flagsmith-preregistered-rollout
 
@@ -24,7 +24,9 @@ covers Track 04's "set up an experiment and roll the winner out to everyone" ide
 6. apply the pre-written rule to Flagsmith's numbers;
 7. stop for the human before ending, stating exactly what will change, then end with the rollout
    decision and check that a fresh identity gets the winner;
-8. leave a receipt (hash, results, decision, approvals, rollback state, every CLI call).
+8. leave a receipt (hash, results, decision, approvals, rollback state, a cleanup plan listing
+   every place the code reads the flag, every CLI call);
+9. optionally, once a code change that keeps only the winner has merged, archive the flag.
 
 ```text
 flagsmith-preregistered-rollout/
@@ -40,7 +42,8 @@ flagsmith-preregistered-rollout/
 │   ├── end.sh            gated: end with the rollout decision, then verify
 │   ├── verify.sh         weights + a fresh identity's evaluation
 │   ├── rollback.sh       gated: back to control from the saved state
-│   └── receipt.sh        receipt.md, optionally posted with gh
+│   ├── receipt.sh        receipt.md with the cleanup plan, optionally posted with gh
+│   └── cleanup.sh        gated, optional: archive the flag once no code at a ref reads it
 ├── references/           loaded only when needed
 │   ├── errors.md         Flagsmith messages met on this job, exit codes, behaviour
 │   └── cli-calls.md      the CLI call behind every step
@@ -50,7 +53,8 @@ flagsmith-preregistered-rollout/
 ### Install
 
 The skill is a folder; installing it is copying it where the agent looks for skills, e.g. the
-project's `.agents/skills/` (or the agent's own skills folder):
+project's `.agents/skills/` (or the agent's own skills folder). SKILL.md calls that installed
+folder `<skill>` and its scripts `<skill>/scripts/...`.
 
 ```sh
 mkdir -p .agents/skills
@@ -59,8 +63,9 @@ rm -rf .agents/skills/flagsmith-preregistered-rollout/demo   # optional: the dem
 ```
 
 It needs the Flagsmith CLI v2 (`curl -fsSL https://get.flagsmith.com | sh`), `jq`, a POSIX shell,
-and `git` (for the registration tag). `gh` is only used by `receipt.sh --pr`. The agent then picks
-the skill up from its `description` when asked to A/B test a flag or ship an experiment's winner.
+and `git` (for the registration tag and the cleanup check). `gh` is only used by
+`receipt.sh --pr`. The agent then picks the skill up from its `description` when asked to A/B
+test a flag or ship an experiment's winner.
 
 ### Run the demo yourself
 
@@ -75,53 +80,61 @@ cp /tmp/skill-demo/out/* skills/flagsmith-preregistered-rollout/demo/
 uv run --with tiktoken python skills/flagsmith-preregistered-rollout/demo/count_tokens.py
 ```
 
-`run-demo.sh` installs the skill into a fresh git repo by copying the folder, runs every step as
-an agent would (the human's "yes" and typed environment name are given by the operator, and
-recorded as notes in the transcript), drives 200 **simulated** identities through the Flagsmith
-Python SDK with `forkbill demo` (no model is called), and then does the same job with plain CLI
-calls and full JSON output on a second flag for the comparison. The recorded run used
-self-hosted Flagsmith 2.295.2 and CLI v2.0.0 on a cloud VM, bound to 127.0.0.1, and was torn
-down with `docker compose down -v` afterwards.
+**What the demo is.** `run-demo.sh` is a script, not an agent session. It installs the skill into
+a fresh git repo by copying the folder, then runs SKILL.md's commands in order, exactly as written
+there, and records each command with its full output. At every gate the operator answers in the
+human's place (the "yes", the plan id, the typed environment name); those answers are notes in the
+transcript. It drives 200 **simulated** identities through the Flagsmith Python SDK with
+`forkbill demo` (no model is called), stands in for the code change before the cleanup step (a
+commit that replaces the two files reading the flag with a constant), and then does the same job
+with plain CLI calls and full JSON output on a second flag for the comparison. So the transcript
+shows what an agent following SKILL.md would run and read; it does not show an agent's own
+reasoning or tool choices. The recorded run used self-hosted Flagsmith 2.295.2 and CLI v2.0.0 on a
+cloud VM, bound to 127.0.0.1, and was torn down with `docker compose down -v` afterwards.
 
 ## Token count of the demo run
 
 Counted with tiktoken **`cl100k_base`** (`o200k_base` in brackets), offline, by
 [`demo/count_tokens.py`](flagsmith-preregistered-rollout/demo/count_tokens.py) from
-[`demo/steps.jsonl`](flagsmith-preregistered-rollout/demo/steps.jsonl): every command the agent wrote and
-everything it printed, exactly as in the two transcripts.
+[`demo/steps.jsonl`](flagsmith-preregistered-rollout/demo/steps.jsonl): every command the demo ran
+(what an agent following SKILL.md would write) and everything it printed (what that agent would
+read), exactly as in the two transcripts.
 
 | Demo run, whole job | skill | same job, plain CLI with full JSON |
 |---|---:|---:|
-| Commands the agent writes | 586 | 1,895 |
-| Output the agent reads | 1,705 | 5,325 |
-| `SKILL.md`, loaded once on use | 1,642 | - |
-| **Total** | **3,933** [3,947] | **7,220** [7,237] |
+| Commands (an agent would write) | 736 | 1,978 |
+| Output (an agent would read) | 2,045 | 6,200 |
+| `SKILL.md`, loaded once on use | 1,894 | - |
+| **Total** | **4,675** [4,680] | **8,178** [8,180] |
 
-The skill's steps cost 2,291 tokens against 7,220, 68% less; with `SKILL.md` itself the whole job
-is 46% less, while doing more: three dry-run plans, the production check, the registration's git
-check, verification and a ready rollback plan. The name and description, always in context, are
-140 tokens. `references/` (1,823 tokens) is read only after a failure and wasn't needed here.
+The skill's steps cost 2,781 tokens against 8,178, 66% less; with `SKILL.md`
+itself the whole job is 43% less, while doing more: five dry-run plans (one of them the ready
+rollback), the production check, the registration's git check, two verifications and a cleanup
+refused until the code changed. The name and description, always in context, are 156 tokens.
+`references/` (2,006 tokens) is read only after a failure and wasn't needed here.
 
 | Phase | skill | plain CLI |
 |---|---:|---:|
-| 1. Inspect | 98 | 1,368 |
-| 2. Flag, variant, metrics (plan + apply) | 470 | 1,144 |
-| 3. Pre-register | 184 | 409 |
-| 4. Create and start (plan + apply) | 347 | 1,164 |
-| 5. Progress and results | 165 | 1,235 |
-| 6. Apply the rule | 283 | 0 (the agent reads the numbers itself) |
-| 7. End with the rollout decision, verify (plan, refused approval, apply) | 458 | 1,144 |
-| 8. Receipt | 105 | 756 (written by hand) |
-| 9. Rollback plan (dry run) | 181 | - |
+| 1. Inspect | 99 | 1,358 |
+| 2. Flag, variant, metrics (plan + apply) | 472 | 1,144 |
+| 3. Pre-register | 177 | 407 |
+| 4. Create and start (plan + apply) | 349 | 1,158 |
+| 5. Progress and results | 167 | 1,233 |
+| 6. Apply the rule | 281 | 0 (the plain run reads the numbers itself) |
+| 7. End with the rollout decision, verify (plan, refused approval, apply) | 457 | 1,142 |
+| 8. Receipt | 106 | 781 (written by hand) |
+| 9. Rollback plan (dry run) | 182 | - |
+| 10. Cleanup (refused, plan, apply) | 401 | 955 |
+| 11. Final receipt | 90 | - |
 
 How the comparison was made: the plain run did the same job on the same instance with a second
 flag and its own metrics, calling the CLI without `--jq` (`--json` where the command has it), and
 is counted the same way. Writing the registration and a receipt by hand is counted as the skill's
-`prereg.md` and the receipt's summary without its call log. Not counted on either side: the
-human's replies, the simulated traffic, and the help text or docs the plain run would need to
-find the Experimentation endpoints. The results response here is small because the experiment ran
-for a minute; its time series grows with every day an experiment runs, and the skill's reduced
-view does not.
+`prereg.md` and the receipt's summary without its cleanup plan or call log. Not counted on either
+side: the operator's answers at the gates, the simulated traffic, the stand-in code change, and
+the help text or docs the plain run would need to find the Experimentation endpoints. The results
+response here is small because the experiment ran for a minute; its time series grows with every
+day an experiment runs, and the skill's reduced view does not.
 
 ## CLI techniques
 
@@ -133,34 +146,43 @@ view does not.
   ([`end.sh:64`](flagsmith-preregistered-rollout/scripts/end.sh#L64)).
 - `flagsmith evaluate <flag> --identity <fresh id>` to check what a new user is served after the
   rollout, with `reason` showing `SPLIT; weight=100.0` ([`verify.sh:23`](flagsmith-preregistered-rollout/scripts/verify.sh#L23)).
-- `flagsmith environment get` to name the environment and decide whether it counts as production
-  ([`lib.sh:177`](flagsmith-preregistered-rollout/scripts/lib.sh#L177)).
+- `flagsmith environment get` to name the environment, decide whether it counts as production and
+  read whether it requires change request approvals ([`lib.sh:177`](flagsmith-preregistered-rollout/scripts/lib.sh#L177)).
 - `git grep` to count tracked files that mention the flag and each event before anything is
-  created ([`inspect.sh:38`](flagsmith-preregistered-rollout/scripts/inspect.sh#L38)).
+  created ([`inspect.sh:38`](flagsmith-preregistered-rollout/scripts/inspect.sh#L38)), and to list
+  every place the code reads the flag for the receipt's cleanup plan ([`lib.sh:252`](flagsmith-preregistered-rollout/scripts/lib.sh#L252)).
+- `git grep <ref>` against the merged branch as the condition for `flagsmith feature update <flag> --archive`
+  ([`cleanup.sh:34`](flagsmith-preregistered-rollout/scripts/cleanup.sh#L34)).
 - `git commit -- prereg.md` and `git tag prereg-<flag>-<sha8>` for the registration, then
   `git show <tag>:prereg.md | sha256sum` and `git log -1 --format=%ct <tag>` to prove it predates
   the start ([`prereg.sh:84`](flagsmith-preregistered-rollout/scripts/prereg.sh#L84), [`decide.sh:28`](flagsmith-preregistered-rollout/scripts/decide.sh#L28)).
 - `gh pr comment <n> --body-file receipt.md` to put the receipt on the pull request
-  ([`receipt.sh:75`](flagsmith-preregistered-rollout/scripts/receipt.sh#L75)).
+  ([`receipt.sh:91`](flagsmith-preregistered-rollout/scripts/receipt.sh#L91)).
 - `flagsmith flag update <flag> --weight <key>=0 --yes` as the one-command revert after a rollout
   ([`rollback.sh`](flagsmith-preregistered-rollout/scripts/rollback.sh)).
 
 ## Safety
 
-- **Dry run by default.** `setup.sh`, `start.sh`, `end.sh` and `rollback.sh` change nothing until
-  they are rerun with `--approve <plan_id> --by <name>`. The plan id is a hash of the saved plan,
-  so an approval only works for the plan the person saw; if anything changed (decision, variant
-  value, flag), the old id is refused with exit 11 ([`lib.sh:197`](flagsmith-preregistered-rollout/scripts/lib.sh#L197)).
+- **Dry run by default.** `setup.sh`, `start.sh`, `end.sh`, `rollback.sh` and `cleanup.sh` change
+  nothing until they are rerun with `--approve <plan_id> --by <name>`. The plan id is a hash of the
+  saved plan, so an approval only works for the plan the person saw; if anything changed
+  (decision, variant value, flag), the old id is refused with exit 11 ([`lib.sh:200`](flagsmith-preregistered-rollout/scripts/lib.sh#L200)).
 - **The exact change is shown first**: `will` says what changes for whom in which environment,
-  `sends` lists the exact calls (transcript 2a, 4a, 7a).
+  `sends` lists the exact calls (transcript 2a, 4a, 7a, 10b).
 - **Production needs its name typed.** An environment counts as production when
   `FLAGSMITH_PRODUCTION_ENVIRONMENTS` lists it, its name or dashboard banner says prod or live,
   or it requires change request approvals. Then `--confirm-env` must equal its name as the person
   typed it, or the script stops with exit 13 (transcript 7b, [`lib.sh:177`](flagsmith-preregistered-rollout/scripts/lib.sh#L177)).
-- **Rollback recorded and one command away.** Before start, end and rollback the flag's value,
-  enabled state and variant weights are saved ([`lib.sh:229`](flagsmith-preregistered-rollout/scripts/lib.sh#L229));
+- **Change requests are respected.** In an environment with `minimum_change_request_approvals`
+  above 0, starting, ending or rolling back is never sent directly: the script prints the change
+  for a Flagsmith change request and exits 14, even with an approval
+  (`test_change_request_environment_is_never_changed_directly`).
+- **Rollback recorded and one command away.** Before start, end, rollback and cleanup the flag's
+  value, enabled state and variant weights are saved ([`lib.sh:244`](flagsmith-preregistered-rollout/scripts/lib.sh#L244));
   `rollback.sh` ends a running experiment with control, or restores the saved weights after a
   rollout, and checks a fresh identity gets control (transcript 9).
+- **Cleanup waits for the code.** `cleanup.sh` refuses to archive while any tracked file at the
+  given ref still mentions the flag, and lists the places (transcript 10a).
 - **The rule decides, once.** The decision rule is hashed and git-tagged before the experiment
   exists, the hash is in Flagsmith's hypothesis, and every later step refuses if the file changed.
   The first `ship` or `keep_control` is final ([`decide.sh:13`](flagsmith-preregistered-rollout/scripts/decide.sh#L13)).
@@ -172,15 +194,36 @@ view does not.
 - **Verified after the change**: weights and a fresh identity's evaluation; exit 12 if the flag
   doesn't serve what it should, with the instruction to report rather than "fix" it.
 
+### What the gate does not prevent
+
+The gate is plan hashing plus instructions, not access control. The plan id is printed in the
+same output the agent reads, so an agent with a shell could pass it back and approve its own
+plan, or call `flagsmith` directly and skip the scripts altogether. What the gate guarantees is
+narrower: nothing changes without a second, explicit command naming the plan that was shown; an
+approval for a stale plan is refused; and every approval is recorded with the name given. SKILL.md
+tells the agent never to approve for the human, but that is an instruction, not a lock.
+
+For anything that matters, keep production writes out of the agent's reach:
+
+- run the agent with a credential that cannot change production (in Flagsmith, an API key or
+  user whose role has no write permission on the production environment, where your plan has
+  roles), and let a person run the approved commands with their own credential;
+- turn on change requests for production environments where your plan supports them; the
+  skill then never changes that environment directly (exit 14) and hands over the exact change to
+  raise as a change request;
+- mark production environments with `FLAGSMITH_PRODUCTION_ENVIRONMENTS` (or a name or banner that
+  says so) so that every change there also needs the environment's name typed.
+
 ## Tests
 
 `tests/unit/test_flagsmith_skill.py` runs the scripts under `/bin/sh` against a fake `flagsmith`
 on `PATH` ([`tests/fixtures/fake_flagsmith.py`](../tests/fixtures/fake_flagsmith.py)) that keeps
-state, applies `--jq` with the real `jq` and prints errors the way CLI v2 does. Nine tests: the
+state, applies `--jq` with the real `jq` and prints errors the way CLI v2 does. Eleven tests: the
 whole job, a Flagsmith error shown as-is and not retried, the refresh rate limit, the approval
 gate (dry run, wrong id, changed plan, missing `--by`, already ended), production confirmation,
-rollback after a rollout and while running, each metric judged on its own numbers, and an edited
-registration refused.
+change requests respected, rollback after a rollout and while running, cleanup waiting for the
+code and then archiving, each metric judged on its own numbers, and an edited registration
+refused.
 
 ```sh
 uv run pytest tests/unit/test_flagsmith_skill.py -q
