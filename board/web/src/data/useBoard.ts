@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import seedJson from "../seed.json";
 import type { FlagChange } from "./flags";
+import { attachSiteFlagsFeed, pushSiteFlags } from "../site/siteFlags";
 import type { Board, Connection, Seed, Snapshot } from "./types";
 import { repo } from "../site/data";
 import { CURRENT, batchOf } from "../site/batches";
@@ -89,6 +90,8 @@ function useLive(enabled: boolean, experiment: string) {
     if (!enabled) return;
     let es: EventSource | null = null;
     let cancelled = false;
+    // This stream also carries the site's own flags, so the notice sign does not open a second one.
+    let detach: (() => void) | null = null;
     setSnapshot(null);
     void resolveApi().then(async (base) => {
       if (cancelled || !base) return;
@@ -116,6 +119,14 @@ function useLive(enabled: boolean, experiment: string) {
       ]);
       if (cancelled) return;
       es = new EventSource(`${base}/stream?${exp}`);
+      detach = attachSiteFlagsFeed();
+      es.addEventListener("site_flags", (ev) => {
+        try {
+          pushSiteFlags(JSON.parse((ev as MessageEvent<string>).data));
+        } catch {
+          // ignore a malformed frame
+        }
+      });
       es.addEventListener("open", () => setConnection("open"));
       es.addEventListener("error", () => setConnection("retrying"));
       es.addEventListener("snapshot", (ev) => {
@@ -138,6 +149,7 @@ function useLive(enabled: boolean, experiment: string) {
     return () => {
       cancelled = true;
       es?.close();
+      detach?.();
     };
   }, [enabled, experiment]);
 

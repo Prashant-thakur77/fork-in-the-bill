@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { NoticeSign } from "./NoticeSign";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -224,6 +225,7 @@ export function Footer() {
           <p className="footer-h">Updates window</p>
           <BoothLineForm source="footer" />
         </div>
+        <NoticeSign compact />
         <div className="footer-meta">
           <StatusLine />
           <p>

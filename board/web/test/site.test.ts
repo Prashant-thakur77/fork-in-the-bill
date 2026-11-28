@@ -11,6 +11,7 @@ import { PY_QUICKSTART } from "../src/site/quickstart";
 // @ts-expect-error plain ESM build script without types
 import { figuresFrom, loadRepoData, merkleRoot, sections, blocks } from "../scripts/repo-data.mjs";
 import keys from "../src/data/keys.json";
+import { asSiteFlags, signLines, signPages } from "../src/site/siteFlags";
 
 const REPO = resolve(__dirname, "../../..");
 
@@ -146,3 +147,36 @@ describe("repo data", () => {
     expect(signalOf("blocked on 7")).toBe("wait");
   });
 });
+
+describe("the notice sign's text", () => {
+  it("cuts a notice into sign lines on word boundaries, in the sign's own characters", () => {
+    expect(signLines("Both experiments are decided. The registered rule kept lanes_v1 on the routing flag.", 30)).toEqual([
+      "BOTH EXPERIMENTS ARE DECIDED.",
+      "THE REGISTERED RULE KEPT",
+      "LANES_V1 ON THE ROUTING FLAG.",
+    ]);
+    expect(signLines("it's 50% done — \u{1F6A7} ok", 20)).toEqual(["IT S 50% DONE OK"]);
+    expect(signLines("supercalifragilistic", 8)).toEqual(["SUPERCAL", "IFRAGILI", "STIC"]);
+    expect(signLines("   ", 10)).toEqual([]);
+    for (const line of signLines("a much longer notice than any one line of the sign could ever hold at once", 17)) expect(line.length).toBeLessThanOrEqual(17);
+  });
+
+  it("pages the lines two at a time, like a message sign", () => {
+    expect(signPages(["A", "B", "C"], 2)).toEqual([["A", "B"], ["C"]]);
+    expect(signPages([], 2)).toEqual([]);
+  });
+
+  it("accepts only the worker's shape for the site's flags", () => {
+    expect(asSiteFlags({ available: true, fetched_at: 1, site_notice: null, agent_routing: null })).not.toBeNull();
+    expect(asSiteFlags({ error: "not found" })).toBeNull();
+    expect(asSiteFlags(null)).toBeNull();
+  });
+
+  it("is on the home page and in the footer, labelled as a flag, before any flag has been read", () => {
+    const html = render("/");
+    expect(html.match(/Notice sign, set in Flagsmith/g)?.length).toBe(2);
+    expect(html).toContain("Set in Flagsmith");
+    expect(render("/method")).toContain("Notice sign, set in Flagsmith");
+  });
+});
+

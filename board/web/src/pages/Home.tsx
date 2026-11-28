@@ -12,6 +12,7 @@ import { repo, type ExperimentNumbers } from "../site/data";
 import { LivePanel } from "../site/LivePanel";
 import { ResultPair } from "../site/ResultPair";
 import { Booth } from "../site/Booth";
+import { NoticeSign } from "../site/NoticeSign";
 import { HEADLINE } from "./Scale";
 import { ROWS } from "./Different";
 import { Bill, Checks, FourJobs, Money, UseStrip } from "./HomeMore";
@@ -494,6 +495,9 @@ export default function Home() {
         </div>
         <HeroJunction />
       </section>
+
+      {/* 1a. a message sign whose text is a Flagsmith flag */}
+      <NoticeSign />
 
       {/* 1b. the problem, as a bill */}
       <Bill />

@@ -1,6 +1,7 @@
 import { dedupeKey, parseFlagWebhook, type StoredFlagChange } from "./flags";
 import { verifyFlagsmithSignature, verifySignature } from "./hmac";
 import { parseSnapshot } from "./payload";
+import { SITE_FLAG_FEATURES, SITE_FLAGS_FRESH_MS, siteFlagsKey, type SiteFlags, type SiteFlagsReader } from "./siteflags";
 import type { Store, StoredSnapshot } from "./store";
 import {
   attemptKey,
@@ -25,6 +26,10 @@ export interface AppOptions {
   /** FLAGSMITH_WEBHOOK_SECRET; the webhook route fails closed without it. */
   flagsmithSecret?: string;
   allowedOrigins: string[];
+  /** Reads the two flags the site shows from Flagsmith; without it /site/flags answers "not available". */
+  siteFlags?: SiteFlagsReader;
+  /** How long after a reported change the streams keep re-reading Flagsmith for the new value. */
+  siteFlagsSettleMs?: number;
   /** Salt for the hashed address key used to rate-limit sign-ups; falls back to `secret`. */
   waitlistSalt?: string;
   now?: () => number; // unix seconds
@@ -93,14 +98,24 @@ function flagsEvent(changes: StoredFlagChange[]): string {
   return `event: flags\ndata: ${JSON.stringify({ changes })}\n\n`;
 }
 
+function siteFlagsEvent(f: SiteFlags): string {
+  return `event: site_flags\ndata: ${JSON.stringify(f)}\n\n`;
+}
+
 const lastId = (changes: StoredFlagChange[]) => changes.reduce((m, c) => Math.max(m, c.id), 0);
+const isSiteFlag = (feature: string | null) => !!feature && SITE_FLAG_FEATURES.includes(feature);
+/** The newest stored change to a flag the site shows. */
+const lastSiteFlagId = (changes: StoredFlagChange[]) => lastId(changes.filter((c) => isSiteFlag(c.feature)));
+const NOT_CONFIGURED: SiteFlags = { available: false, fetched_at: null, site_notice: null, agent_routing: null };
 
 export function createApp(opts: AppOptions) {
   const now = opts.now ?? (() => Math.floor(Date.now() / 1000));
   const pollMs = opts.pollMs ?? 2000;
   const heartbeatMs = opts.heartbeatMs ?? 15000;
   const maxStreamMs = opts.maxStreamMs ?? 10 * 60 * 1000;
+  const settleMs = opts.siteFlagsSettleMs ?? 20_000;
   const { store } = opts;
+  const siteFlags = (maxAgeMs?: number): Promise<SiteFlags> => (opts.siteFlags ? opts.siteFlags.get(maxAgeMs) : Promise.resolve(NOT_CONFIGURED));
 
   async function ingest(request: Request): Promise<Response> {
     const length = Number(request.headers.get("Content-Length") ?? "0");
@@ -154,6 +169,8 @@ export function createApp(opts: AppOptions) {
     const change = await parseFlagWebhook(parsed, nowS);
     if (!change.ok) return json({ error: change.error }, 400);
     const stored = await store.addFlagChange(change.value, await dedupeKey(change.value), nowS);
+    // A change to a flag the site shows: forget the held copy so the next read asks Flagsmith.
+    if (isSiteFlag(change.value.feature)) opts.siteFlags?.drop();
     // A duplicate is answered 200 so Flagsmith does not keep retrying a delivery we already hold.
     return json({ ok: true, stored }, 200);
   }
@@ -223,6 +240,19 @@ export function createApp(opts: AppOptions) {
       await write(sseEvent(current));
       let flags = await store.flagHistory({ feature });
       await write(flagsEvent(flags));
+      // The flags the site itself shows: sent on connect, and again whenever their values change.
+      let siteKey = "";
+      let siteChangeId = opts.siteFlags ? lastSiteFlagId(feature ? await store.flagHistory({}) : flags) : 0;
+      let settleUntil = 0;
+      const sendSiteFlags = async () => {
+        if (!opts.siteFlags) return;
+        const next = await siteFlags(Date.now() < settleUntil ? SITE_FLAGS_FRESH_MS : undefined);
+        const key = siteFlagsKey(next);
+        if (key === siteKey) return;
+        siteKey = key;
+        await write(siteFlagsEvent(next));
+      };
+      await sendSiteFlags();
       let lastVersion = await store.version();
       let lastBeat = Date.now();
       while (!closed && Date.now() - started < maxStreamMs) {
@@ -244,7 +274,18 @@ export function createApp(opts: AppOptions) {
               await write(flagsEvent(flags));
               lastBeat = Date.now();
             }
+            if (opts.siteFlags) {
+              // The webhook may have arrived in another isolate, so the change is read from the store;
+              // Flagsmith's edge can take a moment to serve the new value, so keep asking for a while.
+              const id = lastSiteFlagId(feature ? await store.flagHistory({}) : nextFlags);
+              if (id !== siteChangeId) {
+                siteChangeId = id;
+                settleUntil = Date.now() + settleMs;
+                opts.siteFlags.drop();
+              }
+            }
           }
+          await sendSiteFlags();
         } catch {
           // A transient D1 error should not end the stream; try again on the next poll.
         }
@@ -310,6 +351,9 @@ export function createApp(opts: AppOptions) {
         const limit = Number.isInteger(limitParam) && limitParam > 0 ? limitParam : undefined;
         return json({ changes: await store.flagHistory({ feature, limit }) }, 200, cors);
       }
+      if (url.pathname === "/site/flags" && request.method === "GET") {
+        return json(await siteFlags(), 200, cors);
+      }
       if (url.pathname === "/state" && request.method === "GET") {
         const s = await store.latest(experiment);
         return json(s ? s.snapshot : null, 200, {
@@ -323,7 +367,7 @@ export function createApp(opts: AppOptions) {
         return res;
       }
       if (url.pathname === "/" && request.method === "GET") {
-        return json({ ok: true, endpoints: ["POST /ingest", "POST /flagsmith/webhook", "GET /state", "GET /flags/history", "GET /stream", "POST /waitlist", "GET /waitlist/count"] }, 200, cors);
+        return json({ ok: true, endpoints: ["POST /ingest", "POST /flagsmith/webhook", "GET /state", "GET /flags/history", "GET /stream", "GET /site/flags", "POST /waitlist", "GET /waitlist/count"] }, 200, cors);
       }
       return json({ error: "not found" }, 404, cors);
     },

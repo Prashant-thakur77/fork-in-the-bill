@@ -12,11 +12,14 @@ routes = [{ pattern = "forkbill.prashantthakur.dev", custom_domain = true }]
 directory = "../web/dist"
 html_handling = "auto-trailing-slash"
 not_found_handling = "404-page"
-run_worker_first = ["/ingest", "/flagsmith/*", "/flags/*", "/state", "/stream", "/waitlist", "/waitlist/*"]
+run_worker_first = ["/ingest", "/flagsmith/*", "/flags/*", "/site/*", "/state", "/stream", "/waitlist", "/waitlist/*"]
 
 [vars]
 # Comma-separated origins allowed to read /state and /stream.
 ALLOWED_ORIGINS = "https://forkbill.prashantthakur.dev,http://localhost:5173,http://localhost:4173"
+# The Flagsmith environment's client-side key. It is public by design (it only reads flags) and is
+# what /site/flags uses to read site_notice and agent_routing.
+FLAGSMITH_CLIENT_KEY = "TkfiiwRdZ8nirWdGFGTzPx"  # gitleaks:allow (client-side key, public by design; also in runs/*/env/*.json)
 
 [[d1_databases]]
 binding = "DB"

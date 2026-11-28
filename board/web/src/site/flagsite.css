@@ -1,0 +1,131 @@
+/* ---------- the notice sign: a message sign whose text is a Flagsmith flag ---------- */
+.notice {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(16px, 3vw, 48px);
+  align-items: center;
+  padding: clamp(10px, 2vw, 28px) var(--gutter) clamp(22px, 3vw, 44px);
+  max-width: 1500px;
+  margin-inline: auto;
+}
+.notice-sign {
+  position: relative;
+  padding-top: 22px;
+}
+.notice-hang {
+  position: absolute;
+  inset: 0 12% auto;
+  height: 22px;
+  display: flex;
+  justify-content: space-between;
+  border-top: 6px solid var(--steel);
+}
+.notice-hang i {
+  width: 6px;
+  height: 100%;
+  background: var(--steel);
+}
+.notice-panel {
+  position: relative;
+  background: var(--housing);
+  border-radius: var(--r-small);
+  padding: 10px 12px;
+  box-shadow:
+    inset 0 0 0 2px #262a28,
+    0 0 0 4px var(--asphalt-2),
+    0 10px 0 -4px rgba(27, 33, 30, 0.14);
+}
+.notice-leds {
+  display: grid;
+  gap: 2px;
+}
+.notice.is-dark .notice-leds {
+  opacity: 0.55;
+}
+.notice-meta {
+  display: grid;
+  gap: 10px;
+  align-content: center;
+}
+.notice-line,
+.routing-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  font-size: 15px;
+  line-height: 1.45;
+  max-width: 60ch;
+}
+.notice-line code,
+.routing-now code {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+.notice-tag,
+.routing-k {
+  flex: none;
+  padding: 3px 9px 2px;
+  border-radius: 4px;
+  font-size: var(--t-label);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.notice-tag {
+  background: var(--paint-yellow);
+  color: var(--text);
+}
+.routing-k {
+  color: var(--sign);
+  box-shadow: inset 0 0 0 2px var(--sign);
+}
+.routing-now b {
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 17px;
+}
+.routing-now b.is-off {
+  color: var(--quiet);
+}
+.routing-v {
+  flex-basis: 100%;
+  color: var(--quiet);
+}
+
+/* in the footer: one row of lamps, on asphalt */
+.notice.is-compact {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 0;
+  margin: 28px 0 0;
+  max-width: 720px;
+}
+.notice.is-compact .notice-sign {
+  padding-top: 0;
+}
+.notice.is-compact .notice-panel {
+  padding: 6px 10px;
+  box-shadow: inset 0 0 0 2px #3a3f3c;
+}
+.site-footer .notice-line,
+.site-footer .routing-now {
+  color: #dcdfd8;
+  font-size: 14px;
+}
+.site-footer .routing-v {
+  color: #c3c7c0;
+}
+.site-footer .routing-k {
+  color: var(--sheet);
+  box-shadow: inset 0 0 0 2px #7d837e;
+}
+
+@media (max-width: 900px) {
+  .notice {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .notice-hang {
+    inset-inline: 8%;
+  }
+}
