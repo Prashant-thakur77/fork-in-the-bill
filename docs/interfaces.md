@@ -214,3 +214,10 @@ Never stored: `changed_by`, `author`, identity identifiers, the audit `log` text
 ## Budget
 
 `BUDGET_USD_TOTAL` is the hard global cap. It is a Redis key `budget:spent_usd`, incremented with INCRBYFLOAT before each call's committed cost is recorded. Before each model call the worker reserves the call's worst-case cost (max input estimate plus max_tokens output at list price) with a Lua script that refuses the reservation if `spent + reserved + worst_case > cap`. When the call returns, the reservation is settled at actual cost. With no Redis (unit tests, dry runs), a file-locked JSON counter in `runs/budget.json` does the same job.
+
+
+## Site flags read from Flagsmith
+
+- `GET /site/flags` (Worker): `{"available", "fetched_at", "site_notice": {"enabled", "value"}, "agent_routing": {"enabled", "policy", "main", "delegate"}}`, read from Flagsmith's Edge API with the environment's client-side key and held for 30 seconds. `site_notice.value` is cleaned and capped at 160 characters; `agent_routing` exposes only the policy label and the model per lane.
+- `GET /badge/routing.json`: a shields.io endpoint document (`schemaVersion`, `label`, `message`, `color`, `cacheSeconds`) with the routing policy label, or a grey "flag off" / "unknown" / "unavailable".
+- `/stream` sends a `site_flags` event with the same body on connect and whenever a Flagsmith webhook delivery for `site_notice` or `agent_routing` clears the held copy.

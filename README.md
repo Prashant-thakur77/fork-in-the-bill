@@ -24,6 +24,7 @@ uv run python -m analysis.check_consistency                                   # 
 
 [Paper (PDF)](docs/paper.pdf) · [slide deck (PDF)](docs/deck.pdf) · [live site and board](https://forkbill.prashantthakur.dev) · [full results](analysis/results.md) · [releases](https://github.com/Prashant-thakur77/fork-in-the-bill/releases) · [references](docs/references.md)
 
+[![routing (Flagsmith)](https://img.shields.io/endpoint?url=https%3A%2F%2Fforkbill.prashantthakur.dev%2Fbadge%2Frouting.json)](https://forkbill.prashantthakur.dev/live)
 [![ci](https://github.com/Prashant-thakur77/fork-in-the-bill/actions/workflows/ci.yml/badge.svg)](https://github.com/Prashant-thakur77/fork-in-the-bill/actions/workflows/ci.yml)
 [![release](https://img.shields.io/github/v/release/Prashant-thakur77/fork-in-the-bill.svg)](https://github.com/Prashant-thakur77/fork-in-the-bill/releases)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
@@ -261,6 +262,8 @@ These are not needed to run or to check the experiment. They are here because a 
 #### Webhooks to the live board
 
 The board's Cloudflare Worker receives Flagsmith's environment webhooks at `/flagsmith/webhook`: payloads are signed with HMAC-SHA256 and checked before anything is stored ([`board/worker/src/flags.ts`](board/worker/src/flags.ts), [`docs/interfaces.md`](docs/interfaces.md#flag-history-flagsmith-webhooks)). The board shows each flag change on a timeline, with weights and value hashes only: no author, no identity and no raw policy is kept. The webhook was left unconnected while the experiments ran, because adding one changes the environment in the middle of a run; it was connected on 28 November after experiment 2 ended, and its first delivery (the smoke-test flag being switched off) is on the [public flag history](https://forkbill.prashantthakur.dev/flags/history?feature=fib_smoke).
+
+The site reads two flags live from Flagsmith: `site_notice` sets the text of the notice sign on every page, and `agent_routing`'s policy label drives the "Routing now" indicator and the routing badge at the top of this README. Both come through a cached Worker route (`/site/flags`, `/badge/routing.json`), and a webhook delivery for either flag clears the cache and pushes the new value to open pages, so a change made in Flagsmith shows on the site within seconds.
 
 The flag also carries its own record in Flagsmith: the description of `agent_routing` lists each experiment's registration tag and hash and the decision the rule made, so anyone looking at the flag in Flagsmith can trace its current value back to this repository.
 

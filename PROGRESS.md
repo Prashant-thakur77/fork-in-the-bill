@@ -32,3 +32,5 @@ A phase is done only when its gate passes. Evidence is command output, file path
 - 2026-11-27: Experiment 2 registered (tag `prereg-exp2`, 12:53Z), created (1423) and started at 12:56Z on the pools `exp2` and `exp2b` (D26, D27).
 
 - 2026-11-28: Experiment 2 analysed: `lanes_v2` cut mean cost per task but solved fewer tasks, so cost per solved task rose; the registered rule kept `lanes_v1`. Applied in Flagsmith by `analysis/decide.py` at 18:59Z (D30).
+- 2026-11-28: Flagsmith environment webhook connected to the board (first delivery: `fib_smoke` switched off); smoke-test experiment ended and `fib_smoke` archived; `agent_routing`'s description now records both experiments' registrations and decisions; new flag `site_notice` drives the site's notice sign.
+- 2026-11-28: Experiment 3 (replication of experiment 1 on 183 unused tasks) registered (tag `prereg-exp3`, 19:25Z), created (1774) and started at 19:26Z, with the flag's environment value set back to the control policy as registered.
