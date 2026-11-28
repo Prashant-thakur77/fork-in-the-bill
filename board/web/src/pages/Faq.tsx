@@ -235,7 +235,8 @@ const GROUPS: { id: string; title: string; sign: string; items: QA[] }[] = [
             <p>
               {SPEND ? (
                 <>
-                  Model spend across the whole study so far is {usd2(SPEND.total_usd)}: {usd2(SPEND.by_experiment.exp1 ?? 0)} for experiment 1,{" "}
+                  Model spend across the whole study is {usd2(SPEND.total_usd)}: {usd2(SPEND.by_experiment.exp1 ?? 0)} for experiment 1,{" "}
+                  {SPEND.by_experiment.exp2 ? `${usd2(SPEND.by_experiment.exp2)} for experiment 2, ` : ""}
                   {usd2((SPEND.by_experiment["pilot-control"] ?? 0) + (SPEND.by_experiment["pilot-lanes_v1"] ?? 0))} for the pilot,{" "}
                   {usd2(SPEND.by_experiment.rollout ?? 0)} for the rollout batch and the rest for dry runs.
                 </>
@@ -247,7 +248,7 @@ const GROUPS: { id: string; title: string; sign: string; items: QA[] }[] = [
             </p>
             <p>
               That figure is model calls only. The run also used a rented Linux machine for the task containers and Flagsmith's free plan; neither is in the
-              number above. Experiment 2's spend is added when its analysis runs.
+              number above.{SPEND && !SPEND.by_experiment.exp2 ? " Experiment 2's spend is added when its analysis runs." : ""}
             </p>
           </>
         ),

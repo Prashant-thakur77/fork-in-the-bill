@@ -87,8 +87,20 @@ describe("timeline", () => {
   it("reports a running experiment and the empty and unknown cases", () => {
     expect(timeline([flag(START, 0, 50)]).summary).toBe("No changes since the run started.");
     expect(timeline([]).summary).toBe("No flag changes recorded yet.");
-    expect(timeline(null).summary).toBe("Posts when Flagsmith reports a change to the flag.");
+    expect(timeline(null).summary).toBe("Reading what Flagsmith has reported, from the board's API.");
     expect(timeline([flag(START, 50, 30)]).summary).toBe("No experiment start recorded yet.");
+  });
+
+  it("lists a change to another flag without counting it against a run", () => {
+    const other = flag(START + 600, 0, 0, { feature: "fib_smoke", enabled_after: false });
+    const alone = timeline([other]);
+    expect(alone.rows.map((r) => r.d.label)).toEqual(["Flag switched off"]);
+    expect(alone.start).toBeNull();
+    expect(alone.summary).toBe("1 change reported since the webhook was connected, none of them to agent_routing.");
+    const inRun = timeline([flag(START, 0, 50), other, flag(START + 86_400, 50, 100)]);
+    expect(inRun.rows).toHaveLength(3);
+    expect(inRun.during).toBe(0);
+    expect(inRun.summary).toBe("No changes during the run.");
   });
 
   it("uses the last start, so an earlier pilot does not count as the run", () => {

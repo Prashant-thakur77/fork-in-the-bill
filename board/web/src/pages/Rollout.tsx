@@ -214,7 +214,7 @@ export default function Rollout() {
             </div>
           </dl>
         </div>
-        <Shot name="experiments" caption="The experiments list in Flagsmith: experiment 1 completed, experiment 2 running on the same flag." />
+        <Shot name="experiments" caption="The experiments list in Flagsmith as it looked while experiment 2 ran on the same flag: experiment 1 completed, experiment 2 running." />
         {repo.transcripts.rollout > 0 && (
           <p className="prose">
             The planner transcript and graded patch of every task in this batch are public: <a href={ghFile("runs/rollout/transcripts")}>runs/rollout/transcripts</a>.

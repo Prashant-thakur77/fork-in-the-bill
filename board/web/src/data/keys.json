@@ -48,5 +48,6 @@
   {"key": "integrity.assignment.matched", "fmt": "int"},
   {"key": "integrity.assignment.checked", "fmt": "int"},
   {"key": "spend.by_experiment.exp1", "fmt": "usd2"},
-  {"key": "spend.by_experiment.rollout", "fmt": "usd2"}
+  {"key": "spend.by_experiment.rollout", "fmt": "usd2"},
+  {"key": "spend.by_experiment.exp2", "fmt": "usd2"}
 ]

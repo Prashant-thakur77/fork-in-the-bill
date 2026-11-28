@@ -37,8 +37,18 @@ export default function Updates() {
               <span className="up-tab">One email</span>
               <b>The experiment 2 write-up</b>
               <p>
-                Whether <code>lanes_v2</code> shipped or <code>lanes_v1</code> stayed, with the same tables as experiment 1. It is sent after the run ends and the
-                analysis has been checked. <Link to="/experiment-2">What experiment 2 tests</Link>.
+                {exp2?.state === "final" ? (
+                  <>
+                    The run is finished and decided: <code>{exp2.ship === "control" ? "lanes_v1" : exp2.ship}</code> {exp2.ship === "control" ? "stayed" : "shipped"}.
+                    The write-up has the same tables as experiment 1 and is sent once, when it is published.{" "}
+                    <Link to="/experiment-2">The result of experiment 2</Link>.
+                  </>
+                ) : (
+                  <>
+                    Whether <code>lanes_v2</code> shipped or <code>lanes_v1</code> stayed, with the same tables as experiment 1. It is sent after the run ends and
+                    the analysis has been checked. <Link to="/experiment-2">What experiment 2 tests</Link>.
+                  </>
+                )}
               </p>
             </li>
             <li>

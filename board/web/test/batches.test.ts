@@ -5,7 +5,7 @@ import { batchPhase, batchStatus, gapBetween, utcStamp } from "../src/site/batch
 import type { Batch } from "../src/site/data";
 import type { Snapshot } from "../src/data/types";
 // @ts-expect-error plain ESM build script without types
-import { batchesFrom, loadRepoData } from "../scripts/repo-data.mjs";
+import { batchesFrom, loadRepoData, runMarks } from "../scripts/repo-data.mjs";
 
 const REPO = resolve(__dirname, "../../..");
 const HASHES = [
@@ -78,7 +78,10 @@ describe("pages against this repository's numbers", () => {
     const html = text("/live");
     for (const b of data.batches.filter((x: Batch) => x.state !== "planned")) expect(html).toContain(b.label);
     expect(render("/live")).toContain("batch-switch");
-    if (data.currentExperiment === "exp2") expect(html).toContain("Experiment 2, running now");
+    const exp2 = data.batches.find((x: Batch) => x.id === "exp2")!;
+    if (data.currentExperiment === "exp2") expect(html).toContain(exp2.state === "final" ? "Experiment 2, finished" : "Experiment 2, running now");
+    // A finished batch never reads as running or waiting anywhere on its board.
+    if (exp2.state === "final") expect(html).not.toMatch(/running now|link not published yet|EXP2 · RUNNING/);
     if (exp1.state === "final") expect(html).not.toMatch(/EXP1 · RUNNING/);
   });
 
@@ -102,5 +105,24 @@ describe("pages against this repository's numbers", () => {
     expect(html).toContain(exp2.preregSha);
     expect(html).not.toMatch(/Experiment 2: lanes_v\d (ships|stays)/);
     expect(Object.keys(data.figures).filter((k) => k.startsWith("exp2.") && !k.startsWith("exp2.prereg"))).toEqual([]);
+  });
+});
+
+describe("run marks read from a ledger", () => {
+  it("finds the end snapshot of a committed run and no applied decision where none was recorded", () => {
+    const m = runMarks(REPO, "rollout");
+    expect(m?.finishedAt).toMatch(/^2026-11-27T12:33:\d\dZ$/);
+    expect(m?.applied).toBeNull();
+    expect(runMarks(REPO, "no-such-run")).toBeNull();
+  });
+
+  it("lists milestones in time order, each with the file or tag it was read from", () => {
+    const { milestones, batches } = loadRepoData(REPO);
+    expect(milestones.length).toBeGreaterThan(4);
+    expect([...milestones].sort((a: { at: string }, b: { at: string }) => a.at.localeCompare(b.at))).toEqual(milestones);
+    for (const m of milestones) expect(m.source).toBeTruthy();
+    const exp2 = batches.find((b: Batch) => b.id === "exp2")!;
+    // A decision applied by code is a milestone exactly when the run's ledger holds its record.
+    expect(milestones.some((m: { decision?: string }) => m.decision === "D30")).toBe(!!exp2.applied);
   });
 });

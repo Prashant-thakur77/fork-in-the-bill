@@ -9,10 +9,11 @@ import { useLiveState } from "../site/live";
 import { PolicyDiff } from "../art/PriceBoard";
 import { ResultPair } from "../site/ResultPair";
 import { Shot } from "../site/Shot";
+import { format } from "../data/format";
 
-// Experiment 2, told in the order it happened: the question, the two roles, the registration,
-// the run as it stands, and what will count as ship or keep. No figure from the run's analysis
-// appears until numbers.json holds its decision; running totals are labelled as such.
+// Experiment 2. Once numbers.json holds its decision the page opens on the result, how the rule
+// read it and how the decision was applied; then the question, the two roles, the registration
+// and the run. Before that, no figure from the analysis appears and totals are labelled running.
 
 const B2 = batchOf("exp2")!;
 const B1 = batchOf("exp1")!;
@@ -123,7 +124,7 @@ function RegLine({ label, tag, sha, registeredAt, startedAt, file }: { label: st
           <i aria-hidden="true" />
           <b>First worker started</b>
           {startedAt ? <time dateTime={startedAt}>{utcStamp(startedAt, true, true)}</time> : <span>posts here when the run's records are committed</span>}
-          <span>{startedAt ? "from the run's meta.json" : "the run is still going"}</span>
+          <span>{startedAt ? "from the run's meta.json" : "not in this build"}</span>
         </li>
       </ol>
       {sha && file && (
@@ -147,6 +148,153 @@ function LiveLine() {
   );
 }
 
+/* ---------- the decided result: two signs, the table, the three conditions, how it was applied ---------- */
+
+const CHECKS: [string, string | undefined, string | undefined][] = N2
+  ? [
+      ["Flagsmith: chance lanes_v2 is cheaper", repo.figures["exp2.flagsmith.chance_to_beat_control_cost"], `bar ${format(N2.decision.bars.flagsmith_chance, "prob1")}`],
+      ["Our posterior: solve-rate drop within the margin", repo.figures["exp2.delta.p_solve_drop_within_m"], `bar ${format(N2.decision.bars.guardrail_posterior, "prob1")}`],
+      ["Flagsmith: no loss on the solve-rate guardrail", undefined, undefined],
+    ]
+  : [];
+const CHECK_KEYS = ["flagsmith_95", "guardrail_90", "no_guardrail_loss"];
+const UNMET = CHECK_KEYS.filter((k) => repo.decisions[`exp2.decision.rule_met.${k}`] !== "true").length;
+// The sentences about a cheaper task and a dearer solved bug are written only when the numbers say so.
+const CHEAPER_BUT_WORSE = !!N2 && SHIP2 === "control" && N2.delta.cost_mean_pct < 0 && N2.delta.solve_rate_pp < 0 && N2.delta.cost_per_solve_pct > 0;
+
+function Decided() {
+  if (!N2 || !SHIP2) return null;
+  const f = repo.figures;
+  const kept = SHIP2 === "control";
+  const c = N2.arms.control!;
+  const t = N2.arms.lanes_v2!;
+  const applied = B2.applied;
+  const d30 = repo.decisionsLog.some((x) => x.id === "D30");
+  const rows: [string, string | undefined, string | undefined, string | undefined][] = [
+    ["Tasks analysed", f["exp2.arms.control.n_analysed"], f["exp2.arms.lanes_v2.n_analysed"], undefined],
+    ["Solved", String(c.solves), String(t.solves), undefined],
+    ["Solve rate", f["exp2.arms.control.solve_rate"], f["exp2.arms.lanes_v2.solve_rate"], f["exp2.delta.solve_rate_pp"]],
+    ["Mean cost per task", f["exp2.arms.control.cost_mean"], f["exp2.arms.lanes_v2.cost_mean"], f["exp2.delta.cost_mean_pct"]],
+    ["Cost per solved task", f["exp2.arms.control.cost_per_solve"], f["exp2.arms.lanes_v2.cost_per_solve"], f["exp2.delta.cost_per_solve_pct"]],
+  ];
+  return (
+    <section className="x2-sec x2-verdict" aria-labelledby="x2-result">
+      <div className="x2-copy wide">
+        <p className="eyebrow-sign">The result</p>
+        <Kinetic id="x2-result" text={kept ? "lanes_v1 stays" : `${SHIP2} ships`} />
+        {CHEAPER_BUT_WORSE ? (
+          <p>
+            Letting the small model write the first draft made a task cheaper, {f["exp2.delta.cost_mean_pct"]} on the mean, and solved fewer of them: the solve
+            rate went from {f["exp2.arms.control.solve_rate"]} to {f["exp2.arms.lanes_v2.solve_rate"]}. Cost per solved task came out at{" "}
+            {f["exp2.delta.cost_per_solve_pct"]}. The rule registered before the first task kept the rolled-out winner.
+          </p>
+        ) : (
+          <p>
+            Letting the small model write the first draft changed the mean cost of a task by {f["exp2.delta.cost_mean_pct"]} and the solve rate by{" "}
+            {f["exp2.delta.solve_rate_pp"]}. The rule registered before the first task {kept ? "kept the rolled-out winner" : "shipped it"}.
+          </p>
+        )}
+      </div>
+      <ResultPair exp="exp2" treatment="lanes_v2" n={N2} />
+      <div className="table-wrap x2-table" tabIndex={0} role="region" aria-label="Experiment 2 results by arm">
+        <table className="data-table">
+          <caption className="sr-only">Experiment 2 results by arm, from analysis/out/numbers.json</caption>
+          <thead>
+            <tr>
+              <th scope="col">Measure</th>
+              <th scope="col" className="num">
+                control
+              </th>
+              <th scope="col" className="num">
+                lanes_v2
+              </th>
+              <th scope="col" className="num">
+                change
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([label, ...vals]) => (
+              <tr key={label}>
+                <th scope="row">{label}</th>
+                {vals.map((v, i) => (
+                  <td key={i} className="num">
+                    {v ?? "—"}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ol className="result-checks x2-checks" aria-label="The three registered conditions" data-reveal="row">
+        {CHECKS.map(([text, fig, bar], i) => {
+          const met = repo.decisions[`exp2.decision.rule_met.${CHECK_KEYS[i]}`] === "true";
+          return (
+            <li key={i} className={met ? "is-met" : "is-not-met"}>
+              <span className="rule-n" aria-hidden="true">
+                <b>{i + 1}</b>
+              </span>
+              <span className="rc-text">
+                {text}
+                {bar ? <small> · {bar}</small> : null}
+              </span>
+              {fig && <span className="rc-fig">{fig}</span>}
+              <span className="rule-state">{met ? "met" : "not met"}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="x2-after">
+        {kept && (
+          <div className="x2-neg" data-reveal="hang">
+            <span className="x2-neg-tab">A negative result</span>
+            <p>
+              {CHEAPER_BUT_WORSE
+                ? "Read on cost per task alone, lanes_v2 looks like a win. It is not one: the saving came with fewer solved bugs, and the number that pays the bill, cost per solved task, went up. "
+                : ""}
+              {UNMET} of the three registered conditions {UNMET === 1 ? "was" : "were"} not met, so nothing shipped. The result is published as it came out, with
+              the same tables and the same checks as experiment 1.
+            </p>
+          </div>
+        )}
+        {(applied || repo.decideScript) && (
+          <div className="x2-applied" data-reveal="hang">
+            <span className="x2-neg-tab">Applied by code</span>
+            <p>
+              The registered rule ended this experiment, not a person. <code>analysis/decide.py</code> reads the decision the analysis computed, refuses to act if
+              the registration file no longer has its registered hash or the Flagsmith experiment is not running, sends End Experiment with the rollout decision
+              the rule chose, and appends a <code>decision_applied</code> record to the run's hash-chained ledger.
+              {applied?.at && (
+                <>
+                  {" "}
+                  Experiment {applied.flagsmithId ?? B2.flagsmithId} was ended this way at <time dateTime={applied.at}>{utcStamp(applied.at, true, true)}</time>,
+                  with <code>{applied.rollout ?? SHIP2}</code> as the rollout decision.
+                </>
+              )}
+            </p>
+            <p className="x2-applied-links">
+              <a href={ghFile("analysis/decide.py")}>analysis/decide.py</a>
+              {d30 && (
+                <>
+                  {" · "}
+                  <Link to="/method#d30">Decision D30</Link>
+                </>
+              )}
+              {applied && (
+                <>
+                  {" · "}
+                  <a href={ghFile("runs/exp2")}>the run's ledger</a>
+                </>
+              )}
+            </p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export default function Experiment2() {
   const root = useRef<HTMLDivElement>(null);
   useReveals(root);
@@ -157,7 +305,11 @@ export default function Experiment2() {
         route={pageMeta("/experiment-2")}
         lead={
           decided ? (
-            <>Experiment 2 is decided by the rule registered before its first task. Every figure is read from the analysis output.</>
+            <>
+              Experiment 1 moved the reading to a small model. Experiment 2 asked whether it can also write the first draft. The run is finished and decided by the
+              rule registered before its first task: {CHEAPER_BUT_WORSE ? "it cannot, not at this price per solved bug" : SHIP2 === "control" ? "the winner stays" : "it can"}. Every figure is read from the
+              analysis output.
+            </>
           ) : (
             <>
               Experiment 1 moved the reading to a small model. Experiment 2 asks whether it can also write the first draft. It is running now, and nothing here is a
@@ -166,6 +318,8 @@ export default function Experiment2() {
           )
         }
       />
+
+      {decided && <Decided />}
 
       <section className="x2-sec x2-question" aria-labelledby="x2-q">
         <div className="x2-copy">
@@ -221,7 +375,7 @@ export default function Experiment2() {
         </div>
         <Shot
           name="experiment-2-running"
-          caption="Experiment 2 in the Flagsmith dashboard at its start: running on agent_routing with the registered hypothesis, 50% control, 50% lanes_v2, lanes_v1 at 0%, results still collecting."
+          caption="Experiment 2 in the Flagsmith dashboard while it ran: on agent_routing with the registered hypothesis, 50% control, 50% lanes_v2, lanes_v1 at 0%, results still collecting at that point."
         />
         <div className="x2-pool prose">
           <Blocks blocks={repo.prereg2.units} base="prereg/" className="x2-pool-list" />
@@ -234,7 +388,10 @@ export default function Experiment2() {
             <p className="eyebrow-sign is-dark">{decided ? "The run" : "Running totals"}</p>
             <Kinetic id="x2-live" text={decided ? "What each lane spent" : "Where the run is now"} />
             <p>
-              <LiveLine /> Read from the board's API. {decided ? "The decision is below." : "These totals move as tasks finish. They are not the result, and no decision is read from them."}
+              <LiveLine />{" "}
+              {decided
+                ? "The board's own totals for the run, as its API holds them. The analysed figures above come from the ledger, after the registered exclusions."
+                : "Read from the board's API. These totals move as tasks finish. They are not the result, and no decision is read from them."}
             </p>
           </div>
           <LivePanel experiment="exp2" />
@@ -243,10 +400,9 @@ export default function Experiment2() {
 
       <section className="x2-sec" aria-labelledby="x2-rule">
         <div className="x2-copy wide">
-          <p className="eyebrow-sign">{decided ? "The decision" : "Ship or keep"}</p>
-          <Kinetic id="x2-rule" text={decided ? (SHIP2 === "control" ? "lanes_v1 stays" : `${SHIP2} ships`) : "What will count as a win"} />
+          <p className="eyebrow-sign">{decided ? "The rule, as registered" : "Ship or keep"}</p>
+          <Kinetic id="x2-rule" text={decided ? "What counted as a win" : "What will count as a win"} />
         </div>
-        {decided && N2 && <ResultPair exp="exp2" treatment="lanes_v2" n={N2} />}
         <div className="x2-fork">
           <div className="x2-out is-ship" data-reveal="hang">
             <span className="x2-out-tab">Ship lanes_v2</span>
@@ -281,7 +437,7 @@ export default function Experiment2() {
         </div>
         <p className="doc-next">
           <Link to="/live" className="text-link">
-            Watch both lanes on the live board <span aria-hidden="true">→</span>
+            {decided ? "See both lanes on the board" : "Watch both lanes on the live board"} <span aria-hidden="true">→</span>
           </Link>{" "}
           <a className="text-link" href={ghFile("prereg/experiment-2.md")}>
             Read the registration file <span aria-hidden="true">↗</span>

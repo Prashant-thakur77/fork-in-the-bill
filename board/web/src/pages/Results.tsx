@@ -286,6 +286,16 @@ function Exp2() {
             ] as Row[]
           }
         />
+        <p className="prose">
+          {ship === "control" ? (
+            <>
+              A negative result, published as run
+              {n.delta.cost_mean_pct < 0 && n.delta.cost_per_solve_pct > 0 ? ": the drafting lane cost less per task and more per solved task, and" : ":"} the
+              registered rule kept the winner of experiment 1.{" "}
+            </>
+          ) : null}
+          <Link to="/experiment-2">The whole of experiment 2, with how the decision was applied</Link>.
+        </p>
       </Section>
     );
   }
@@ -430,7 +440,12 @@ export default function Results() {
         ready ? (
           <>
             Experiment 1 is decided, by the rule fixed before the first task. The winner is rolled out.{" "}
-            {exp2?.state === "open" ? "Experiment 2 is running now and has no verdict yet. " : ""}Every figure is read from the analysis output.
+            {exp2?.state === "open"
+              ? "Experiment 2 is running now and has no verdict yet. "
+              : d["exp2.decision.ship"]
+                ? `Experiment 2 is decided too: ${d["exp2.decision.ship"] === "control" ? "the winner stays" : `${d["exp2.decision.ship"]} ships`}. `
+                : ""}
+            Every figure is read from the analysis output.
           </>
         ) : (
           <>The run is in progress. Results post when the analysis script runs. Nothing on this page is typed by hand: it fills itself from the analysis output.</>

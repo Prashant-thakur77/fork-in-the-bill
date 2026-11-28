@@ -24,7 +24,10 @@ function Rule({ board }: { board: Board }) {
   const sha = batch?.preregSha ?? (exp === "exp1" ? repo.hashes.find((h) => h.file === "prereg/experiment-1.md")?.sha256 : undefined);
   const f = board.figures;
   const d = board.decisions;
-  const m = f[`${exp}.prereg.m`];
+  // The margin is a share of the solve rate (0.2 = 20 points); the replay fixture carries its own text.
+  const mShare = board.mode === "replay" ? undefined : (exp === "exp2" ? repo.numbers?.exp2 : repo.numbers?.exp1)?.prereg.m;
+  const mFixture = board.mode === "replay" ? f[`${exp}.prereg.m`] : undefined;
+  const m = mShare != null ? `${Math.round(mShare * 100)} points` : mFixture ? mFixture.replace(/^\+/, "") : "the margin m";
   const rows: { text: string; figure?: string; figureLabel: string; state: Tri }[] = [
     {
       text: `Flagsmith gives ${t} at least a 95% chance of a lower mean cost per task.`,
@@ -33,7 +36,7 @@ function Rule({ board }: { board: Board }) {
       state: triOf(d[`${exp}.decision.rule_met.flagsmith_95`]),
     },
     {
-      text: `Our own posterior gives at least 90% that the solve rate drops by less than ${m ? m.replace(/^\+/, "") : "the margin m"}.`,
+      text: `Our own posterior gives at least 90% that the solve rate drops by less than ${m}.`,
       figure: f[`${exp}.delta.p_solve_drop_within_m`],
       figureLabel: "P(drop within margin)",
       state: triOf(d[`${exp}.decision.rule_met.guardrail_90`]),
@@ -131,7 +134,9 @@ function Verdict({ board, phase }: { board: Board; phase: Phase }) {
         <h2 id="verdict-title">Verdict</h2>
         <p>
           {ready
-            ? "Decided by the rule above, then rolled out on the same Flagsmith flag."
+            ? ship === "control"
+              ? `Decided by the rule above. Nothing shipped: the flag keeps serving ${KEEP[exp] ?? "control"}.`
+              : "Decided by the rule above, then rolled out on the same Flagsmith flag."
             : phase === "running"
               ? "Posts when the run ends. Numbers come from the analysis, not from this page."
               : "Posts when the run ends."}
@@ -367,7 +372,7 @@ export function Sections({ board, phase }: { board: Board; phase: Phase }) {
       )}
       {exp === "exp1" && (board.mode === "replay" ? <ReplayExp2 board={board} /> : <Next board={board} />)}
       <Proof board={board} />
-      <FlagHistory board={board} />
+      <FlagHistory flags={board.flags} replay={board.mode === "replay"} />
     </>
   );
 }

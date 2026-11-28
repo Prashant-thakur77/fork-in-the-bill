@@ -61,11 +61,28 @@ function ModeBadge({ board }: { board: Board }) {
   return <span className="badge badge-static">Not started</span>;
 }
 
-function FlagsmithLink({ url, started }: { url: string; started: boolean }) {
+// The Flagsmith project is private, so a finished batch links to a real screenshot of its dashboard.
+const DASHBOARD_SHOT: Record<string, [string, string]> = {
+  exp1: ["results", "results, screenshot"],
+  rollout: ["experiments", "experiments list, screenshot"],
+  exp2: ["experiment-2-running", "screenshot, while running"],
+};
+
+function FlagsmithLink({ url, experiment, started }: { url: string; experiment: string | null; started: boolean }) {
   if (!url) {
+    const [name, note] = (experiment && DASHBOARD_SHOT[experiment]) || [];
+    const shot = name ? repo.shots[name] : undefined;
+    if (started && shot) {
+      return (
+        <a className="fs-link is-shot" href={`/img/${shot.file}`} target="_blank" rel="noopener noreferrer">
+          Flagsmith dashboard <small>{note}</small>
+        </a>
+      );
+    }
+    if (started) return null;
     return (
       <span className="fs-link is-pending" aria-disabled="true">
-        Flagsmith results <small>{started ? "link not published yet" : "link posts at start"}</small>
+        Flagsmith results <small>link posts at start</small>
       </span>
     );
   }
@@ -160,7 +177,7 @@ function BatchSwitch({ experiment, onPick }: { experiment: string; onPick(id: st
   );
 }
 
-const COPY: Record<string, { title: [string, string]; lead: string; question: string }> = {
+const COPY: Record<string, { title: [string, string]; lead: string; leadOpen?: string; question: string }> = {
   exp1: {
     title: ["Two lanes.", "One bill."],
     lead: "Experiment 1, finished. Every task was a real bug fix from a public repo, split 50/50 by Flagsmith. Each lane's sign shows that arm's final cost per solved task.",
@@ -173,7 +190,9 @@ const COPY: Record<string, { title: [string, string]; lead: string; question: st
   },
   exp2: {
     title: ["Two lanes.", "One bill."],
-    lead: "Experiment 2, running now on the same flag. Control is the rolled-out winner. In lanes_v2 the small model drafts the patch and the frontier model reviews it. Each lane's sign shows what that arm has spent so far.",
+    lead: "Experiment 2, finished, on the same flag. Control was the rolled-out winner. In lanes_v2 the small model drafted the patch and the frontier model reviewed it. Each lane's sign shows that arm's final cost per solved task.",
+    leadOpen:
+      "Experiment 2, running now on the same flag. Control is the rolled-out winner. In lanes_v2 the small model drafts the patch and the frontier model reviews it. Each lane's sign shows what that arm has spent so far.",
     question: "Does letting the small model draft the fix cut the cost per task further, without solving fewer bugs?",
   },
 };
@@ -277,7 +296,7 @@ export default function Live() {
         </div>
         <div className="masthead-end">
           <ModeBadge board={board} />
-          <FlagsmithLink url={board.flagsmithUrl} started={phase !== "awaiting"} />
+          <FlagsmithLink url={board.flagsmithUrl} experiment={board.mode === "replay" ? null : experiment} started={phase !== "awaiting"} />
         </div>
       </div>
 
@@ -292,7 +311,9 @@ export default function Live() {
                 <span>{copy.title[1]}</span>
               </span>
             </h1>
-            <p className="lead">{board.mode === "replay" ? "A replay of the board on recorded fixture data. Nothing here is a result." : copy.lead}</p>
+            <p className="lead">
+              {board.mode === "replay" ? "A replay of the board on recorded fixture data. Nothing here is a result." : batch?.state === "final" ? copy.lead : (copy.leadOpen ?? copy.lead)}
+            </p>
             <p className="question">{copy.question}</p>
             {st && !replay && (
               <p className="batch-line" aria-live="polite">

@@ -1,33 +1,30 @@
-import type { Board } from "../data/types";
-import { EXPERIMENT_FLAG, timeline, utcMinute } from "../data/flags";
+import { EXPERIMENT_FLAG, isExperimentFlag, timeline, utcMinute, type FlagChange } from "../data/flags";
 
 const SHOW = 12;
 
-/** Changes Flagsmith reported for the experiment flag, read as mileposts along one line. */
-export function FlagHistory({ board }: { board: Board }) {
-  const t = timeline(board.flags);
-  const state = t.during > 0 ? "changed" : t.start && t.end ? "unchanged" : t.start ? "watching" : "pending";
+/** Changes Flagsmith reported for the environment's flags, read as mileposts along one line. */
+export function FlagHistory({ flags, replay = false, heading = "h2" }: { flags: FlagChange[] | null; replay?: boolean; heading?: "h2" | "h3" }) {
+  const t = timeline(flags);
+  const ownRows = t.rows.filter((r) => isExperimentFlag(r.change)).length;
+  const state = t.during > 0 ? "changed" : t.start && t.end ? "unchanged" : t.start ? "watching" : t.rows.length && !ownRows ? "connected" : flags === null ? "reading" : "pending";
   const rows = t.rows.slice(-SHOW);
-  // Nothing has been reported yet: say why, and where the flag's state is recorded meanwhile.
-  const waiting = board.mode !== "replay" && t.rows.length === 0;
+  // Connected and nothing reported: say so, instead of an empty list.
+  const waiting = !replay && flags !== null && t.rows.length === 0;
   const hidden = t.rows.length - rows.length;
+  const H = heading;
   return (
     <section className="block flags" aria-labelledby="flags-title">
       <div className="block-head">
-        <h2 id="flags-title">Flag history</h2>
+        <H id="flags-title">Flag history</H>
         <p>
-          Every change Flagsmith reported for <code>{EXPERIMENT_FLAG}</code>, through a signed webhook. Who made a
-          change is never stored, and flag values only as hashes.
+          Every change Flagsmith reported for this environment's flags, through a signed webhook. Who made a change is never stored, and flag values only as
+          hashes.
         </p>
       </div>
       <div className={`flaglog is-${state}`} data-reveal="hang">
         <p className="flaglog-summary" aria-live="polite">
-          <span className="flaglog-tag">{waiting ? "after experiment 2" : state}</span>
-          <span>
-            {waiting
-              ? "The webhook that feeds this list is connected once experiment 2 has ended, because nothing about the flag is touched while an experiment runs. Until then the flag's state is in each run's ledger, as hashed environment snapshots taken at the start, every 15 minutes and at the end."
-              : t.summary}
-          </span>
+          <span className="flaglog-tag">{waiting ? "connected" : state}</span>
+          <span>{waiting ? "The webhook is connected and has reported no change yet." : t.summary}</span>
         </p>
         {rows.length > 0 && (
           <ol className="flaglog-list">
@@ -39,13 +36,27 @@ export function FlagHistory({ board }: { board: Board }) {
                 </time>
                 <span className="flaglog-mark" aria-hidden="true" />
                 <span className="flaglog-what">
-                  <b>{d.label}</b>
+                  <b>
+                    {d.label}
+                    {c.feature && c.feature !== EXPERIMENT_FLAG ? (
+                      <>
+                        {": "}
+                        <code>{c.feature}</code>
+                      </>
+                    ) : null}
+                  </b>
                   {d.detail && <small>{d.detail}</small>}
                 </span>
                 {during && <span className="flaglog-state">during run</span>}
               </li>
             ))}
           </ol>
+        )}
+        {!replay && (
+          <p className="flaglog-note">
+            The webhook was connected after experiment 2 ended, because nothing about the flag is touched while an experiment runs. For the runs themselves, the
+            state of <code>{EXPERIMENT_FLAG}</code> is in each run's ledger, as hashed environment snapshots taken at the start, every 15 minutes and at the end.
+          </p>
         )}
       </div>
     </section>

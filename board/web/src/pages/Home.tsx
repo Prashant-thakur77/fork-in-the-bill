@@ -8,7 +8,7 @@ import { RolloutPreview } from "../art/RolloutPreview";
 import { SplitLab } from "../art/SplitLab";
 import { Link } from "../site/router";
 import { Kinetic, useReveals } from "../site/ui";
-import { repo } from "../site/data";
+import { repo, type ExperimentNumbers } from "../site/data";
 import { LivePanel } from "../site/LivePanel";
 import { ResultPair } from "../site/ResultPair";
 import { Booth } from "../site/Booth";
@@ -47,6 +47,8 @@ interface HeroLane {
   key: string;
   legend: string;
   sub: string;
+  /** The same line once the batch is finished, where the running wording no longer fits. */
+  subFinal?: string;
   /** What the sign's panel reads when it is not showing live spend. */
   word: string;
   wordCaption: string;
@@ -56,49 +58,83 @@ interface HeroLane {
 }
 
 function HeroSign({ lane }: { lane: HeroLane }) {
+  // A finished batch reads its sign from the analysis output; a running one from the board's API.
+  const fin = HERO_FINAL?.arms[lane.key];
   const live = useLiveState(CURRENT);
-  const arm = live.kind === "ok" ? live.snapshot?.arms[lane.key] : undefined;
+  const arm = !fin && live.kind === "ok" ? live.snapshot?.arms[lane.key] : undefined;
   const spent = useTween(arm?.usd ?? 0);
-  // Like a real message sign, the panel alternates: the lane's job, then its live spend.
+  // Like a real message sign, the panel alternates: the lane's job, then its figure.
   const [phase, setPhase] = useState<"word" | "spend">("word");
-  const hasArm = !!arm;
+  const hasFig = !!arm || !!fin;
   useEffect(() => {
-    if (!hasArm || prefersReducedMotion()) return;
+    if (!hasFig || prefersReducedMotion()) return;
     const id = window.setInterval(() => setPhase((p) => (p === "word" ? "spend" : "word")), 4200);
     return () => window.clearInterval(id);
-  }, [hasArm]);
-  const showSpend = hasArm && (phase === "spend" || (typeof window !== "undefined" && prefersReducedMotion()));
+  }, [hasFig]);
+  const showFig = hasFig && (phase === "spend" || (typeof window !== "undefined" && prefersReducedMotion()));
+  const closed = !!fin && !!HERO_BATCH.ship && lane.key !== HERO_BATCH.ship;
+  const figText = fin ? format(fin.cost_per_solve, "usd4") : money(spent);
+  const figCaption = fin ? "Per solved task, final" : "Spent, live";
+  const figLabel = fin ? `${figText} per solved task, final` : `${money(arm?.usd ?? 0)} spent so far`;
   return (
-    <article className="sign" aria-label={`${lane.key} lane`}>
+    <article className={`sign ${closed ? "is-closed" : ""}`} aria-label={`${lane.key} lane`}>
       <div className="sign-tab">{lane.key}</div>
+      {closed && (
+        <div className="closed-plate" role="status">
+          Lane closed
+        </div>
+      )}
       <div className="sign-face">
         <h2 className="sign-legend">{lane.legend}</h2>
-        <p className="sign-sub">{lane.sub}</p>
+        <p className="sign-sub">{fin ? (lane.subFinal ?? lane.sub) : lane.sub}</p>
         <div className="led-housing">
           <span className="led-caption">
-            {showSpend ? "Spent, live" : lane.wordCaption}
-            {hasArm && <i className="led-live" aria-hidden="true" />}
+            {showFig ? figCaption : lane.wordCaption}
+            {!!arm && <i className="led-live" aria-hidden="true" />}
           </span>
-          <Led text={showSpend ? money(spent) : lane.word} cols={46} align="center" scan={!showSpend} label={showSpend ? `${money(arm.usd)} spent so far` : lane.wordLabel} />
+          <Led text={showFig ? figText : lane.word} cols={46} align="center" scan={!showFig} label={showFig ? figLabel : lane.wordLabel} />
         </div>
-        <dl className="sign-stats">
-          {lane.stat && (
+        {fin ? (
+          <dl className="sign-stats">
+            {lane.stat && (
+              <div>
+                <dt>{lane.stat[0]}</dt>
+                <dd>{lane.stat[1]}</dd>
+              </div>
+            )}
             <div>
-              <dt>{lane.stat[0]}</dt>
-              <dd>{lane.stat[1]}</dd>
+              <dt>Solved, final</dt>
+              <dd>
+                {fin.solves} of {fin.n_analysed}
+              </dd>
             </div>
-          )}
-          <div>
-            <dt>Done, live</dt>
-            <dd>{arm ? arm.done.toLocaleString("en-US") : "—"}</dd>
-          </div>
-          {!lane.stat && (
+            {!lane.stat && (
+              <div>
+                <dt>Solve rate, final</dt>
+                <dd>{format(fin.solve_rate, "prob1")}</dd>
+              </div>
+            )}
+          </dl>
+        ) : (
+          <dl className="sign-stats">
+            {lane.stat && (
+              <div>
+                <dt>{lane.stat[0]}</dt>
+                <dd>{lane.stat[1]}</dd>
+              </div>
+            )}
             <div>
-              <dt>Solved, live</dt>
-              <dd>{arm ? arm.solved.toLocaleString("en-US") : "—"}</dd>
+              <dt>Done, live</dt>
+              <dd>{arm ? arm.done.toLocaleString("en-US") : "—"}</dd>
             </div>
-          )}
-        </dl>
+            {!lane.stat && (
+              <div>
+                <dt>Solved, live</dt>
+                <dd>{arm ? arm.solved.toLocaleString("en-US") : "—"}</dd>
+              </div>
+            )}
+          </dl>
+        )}
       </div>
     </article>
   );
@@ -106,7 +142,7 @@ function HeroSign({ lane }: { lane: HeroLane }) {
 
 const priceIn = (m?: { input: number }) => (m ? `$${m.input.toFixed(2)}` : "—");
 
-// The hero signs read the batch that is running now, and say which one it is.
+// The hero signs read the batch that is running now, or the latest finished one, and say which.
 const HERO_SIGNS: Record<string, HeroLane[]> = {
   exp1: [
     {
@@ -141,6 +177,7 @@ const HERO_SIGNS: Record<string, HeroLane[]> = {
       key: "lanes_v2",
       legend: "Small model drafts",
       sub: "The small model writes a first patch. The frontier model reviews it.",
+      subFinal: "The small model wrote a first patch. The frontier model reviewed it.",
       word: "DRAFTS",
       wordCaption: "Small model's job",
       wordLabel: "In lanes_v2 the small model drafts the patch",
@@ -150,9 +187,14 @@ const HERO_SIGNS: Record<string, HeroLane[]> = {
 const HERO_BATCH = batchOf(HERO_SIGNS[CURRENT] ? CURRENT : "exp1")!;
 const HERO_SET = HERO_SIGNS[HERO_BATCH.id]!;
 
+const HERO_NUMBERS: ExperimentNumbers | null = (HERO_BATCH.id === "exp2" ? repo.numbers?.exp2 : repo.numbers?.exp1) ?? null;
+/** The finished batch's figures, when the batch the hero shows is finished. */
+const HERO_FINAL = HERO_BATCH.state === "final" ? HERO_NUMBERS : null;
+const heroClosed = (key: string) => !!HERO_FINAL && !!HERO_BATCH.ship && key !== HERO_BATCH.ship;
+
 const HERO_LANES = [
-  { key: HERO_SET[0]!.key, x: 250, cars: 4, closed: false },
-  { key: HERO_SET[1]!.key, x: 750, cars: 4, closed: false },
+  { key: HERO_SET[0]!.key, x: 250, cars: heroClosed(HERO_SET[0]!.key) ? 0 : 4, closed: heroClosed(HERO_SET[0]!.key) },
+  { key: HERO_SET[1]!.key, x: 750, cars: heroClosed(HERO_SET[1]!.key) ? 0 : 4, closed: heroClosed(HERO_SET[1]!.key) },
 ];
 
 function HeroBatchPlate() {
@@ -165,7 +207,16 @@ function HeroBatchPlate() {
         {st.label}
       </span>
       <span>
-        <b>{HERO_BATCH.label}</b> is what these signs read<span aria-hidden="true"> →</span>
+        {HERO_FINAL ? (
+          <>
+            <b>{HERO_BATCH.label}</b>, the latest run, is finished. These signs read its final figures
+          </>
+        ) : (
+          <>
+            <b>{HERO_BATCH.label}</b> is what these signs read
+          </>
+        )}
+        <span aria-hidden="true"> →</span>
       </span>
     </Link>
   );
@@ -173,7 +224,7 @@ function HeroBatchPlate() {
 
 function HeroJunction() {
   return (
-    <div className="junction hero-junction" data-phase="running">
+    <div className="junction hero-junction" data-phase={HERO_FINAL ? "rolled_out" : "running"}>
       <HeroBatchPlate />
       <div className="gantry">
         <div className="beam" aria-hidden="true">
@@ -189,11 +240,9 @@ function HeroJunction() {
           ))}
         </div>
         <div className="signals" aria-hidden="true">
-          {[0, 1].map((i) => (
-            <div className="signal signal-open" key={i}>
-              <svg viewBox="0 0 40 40">
-                <path d="M20 6 V30 M10 21 L20 32 L30 21" />
-              </svg>
+          {HERO_SET.map((lane) => (
+            <div className={`signal ${heroClosed(lane.key) ? "signal-closed" : "signal-open"}`} key={lane.key}>
+              <svg viewBox="0 0 40 40">{heroClosed(lane.key) ? <path d="M9 9 L31 31 M31 9 L9 31" /> : <path d="M20 6 V30 M10 21 L20 32 L30 21" />}</svg>
             </div>
           ))}
         </div>
@@ -205,12 +254,16 @@ function HeroJunction() {
           <div className="fs-gantry-panel">
             <Led text="FLAGSMITH" cols={62} align="center" label="Flagsmith" />
           </div>
-          <span className="fs-gantry-cap">{split !== null ? `splits ${100 - split} / ${split}` : "splits the traffic"}</span>
+          <span className="fs-gantry-cap">
+            {split !== null ? (HERO_FINAL ? `split ${100 - split} / ${split} while it ran` : `splits ${100 - split} / ${split}`) : "splits the traffic"}
+          </span>
         </div>
       </div>
       <p className="hero-art-note">
-        The road is an illustration: each car is a task, each lane an arm. The signs read live from {HERO_BATCH.label.toLowerCase()}
-        {HERO_BATCH.state === "open" ? ", which is running now" : ""}.
+        The road is an illustration: each car is a task, each lane an arm.{" "}
+        {HERO_FINAL
+          ? `The signs read ${HERO_BATCH.label.toLowerCase()}'s final figures from the analysis output${HERO_BATCH.ship ? `; the lane that lost is closed` : ""}.`
+          : `The signs read live from ${HERO_BATCH.label.toLowerCase()}${HERO_BATCH.state === "open" ? ", which is running now" : ""}.`}
       </p>
     </div>
   );
@@ -268,7 +321,7 @@ function Result() {
   return (
     <section className="hsec result-sec" aria-labelledby="result-h">
       <div className="result-head">
-        <p className="eyebrow-sign">The result so far</p>
+        <p className="eyebrow-sign">The result</p>
         <Kinetic id="result-h" text={SHIP1 === "control" ? "Experiment 1 is decided: control stays" : `Experiment 1 is decided: ${SHIP1} shipped`} />
         <p>
           The small model did the grunt work for {cheaper}% {d.cost_mean_pct < 0 ? "less" : "more"} per task. It solved {pts} points{" "}
@@ -317,6 +370,19 @@ function Result() {
             <Link to="/experiment-2" className="next-row">
               <span className="next-k">Now: experiment 2</span>
               <span className="next-v">The winner against lanes_v2, where the small model drafts the patch. Registered before its first task. No verdict yet.</span>
+              <span className="next-go" aria-hidden="true">
+                →
+              </span>
+            </Link>
+          )}
+          {exp2?.state === "final" && f["exp2.delta.cost_mean_pct"] && (
+            <Link to="/experiment-2" className="next-row">
+              <span className="next-k">Then: experiment 2</span>
+              <span className="next-v">
+                The winner against lanes_v2, where the small model drafts the patch. {exp2.ship === "control" ? "The winner stayed" : `${exp2.ship} shipped`}: mean
+                cost per task {f["exp2.delta.cost_mean_pct"]}, solve rate {f["exp2.delta.solve_rate_pp"]}, cost per solved task{" "}
+                {f["exp2.delta.cost_per_solve_pct"]}.
+              </span>
               <span className="next-go" aria-hidden="true">
                 →
               </span>
@@ -499,11 +565,13 @@ export default function Home() {
       <section className="hsec live-sec" aria-labelledby="live-h">
         <div className="live-sec-inner">
           <div className="hsec-copy">
-            <p className="eyebrow-sign is-dark">{open ? "Live now" : "Latest totals"}</p>
+            <p className="eyebrow-sign is-dark">{open ? "Live now" : "The last run"}</p>
             <Kinetic id="live-h" text={open ? `${HERO_BATCH.label} is on the road` : "What each lane spent"} />
             <p>
               {HERO_BATCH.id === "exp2"
-                ? "The rolled-out winner against lanes_v2, on the same flag. Read from the board's API as the run goes."
+                ? open
+                  ? "The rolled-out winner against lanes_v2, on the same flag. Read from the board's API as the run goes."
+                  : "Experiment 2, finished: the rolled-out winner against lanes_v2, on the same flag. These are the board's totals as the run left them; the full board has the lanes, the signals and the flag history."
                 : "Read from the board's API. The full board has the lanes, the signals and the flag history."}
             </p>
           </div>

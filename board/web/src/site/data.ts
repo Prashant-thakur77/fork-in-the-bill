@@ -60,7 +60,20 @@ export interface Batch {
   registeredAt: string | null;
   /** When the run's first worker started (UTC, ISO), from runs/<id>/meta.json once committed. */
   startedAt: string | null;
+  /** When the runner wrote its "end" snapshot after the last task, from the run's ledger. */
+  finishedAt: string | null;
+  /** The record analysis/decide.py appended when it applied the registered rule in Flagsmith. */
+  applied: { at: string | null; ship: string | null; statusBefore: string | null; statusAfter: string | null; rollout: string | null; flagsmithId: string | null } | null;
   flagsmithId: string | null;
+}
+
+/** One dated milestone read from a file or a tag in the repository. */
+export interface Milestone {
+  at: string;
+  label: string;
+  source: string;
+  file?: string | null;
+  decision?: string;
 }
 
 /** Per-arm block of numbers.json (docs/interfaces.md, ARM). */
@@ -341,6 +354,9 @@ export interface RepoData {
   pilotReport: Block[];
   decisionsLog: { id: string; title: string; blocks: Block[] }[];
   progress: { phases: { n: number; phase: string; status: string; evidence: string }[]; log: { date: string; text: string }[] };
+  milestones: Milestone[];
+  /** analysis/decide.py when it is in the repository: the script that applies the registered rule. */
+  decideScript: string | null;
   ledgers: { run: string; records: number; taskDone: number; merkleRoot: string }[];
   harness: { delegateMaxTurns: number | null; viewMaxLines: number | null; delegateOutputBytes: number | null };
   versions: { flagEngine: string | null; pythonSdk: string | null; nodeSdk: string | null; flagsmithImage: string | null; edgeProxy: string | null };

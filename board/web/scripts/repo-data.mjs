@@ -285,6 +285,67 @@ function tagTime(root, tag) {
 }
 
 /**
+ * What a run's own ledger says about when it ended: the "end" environment snapshot the runner
+ * writes after its last task, and the record analysis/decide.py appends when it applies the
+ * registered rule in Flagsmith. Null when the run's ledger is not in the repository.
+ */
+const marksCache = new Map();
+export function runMarks(root, run) {
+  const key = `${root}\0${run}`;
+  if (!marksCache.has(key)) marksCache.set(key, readRunMarks(root, run));
+  return marksCache.get(key);
+}
+function readRunMarks(root, run) {
+  const text = read(root, `runs/${run}/ledger.jsonl`);
+  if (!text) return null;
+  let finishedAt = null;
+  let applied = null;
+  for (const line of text.split("\n")) {
+    if (!line) continue;
+    const head = line.slice(0, 200);
+    const ts = /"ts":\s*"([^"]+)"/.exec(head)?.[1] ?? null;
+    if (/"kind":\s*"env_snapshot"/.test(head) && /"label":\s*"end"/.test(head)) finishedAt = isoSecond(ts);
+    else if (/"kind":\s*"config"/.test(head) && /"event":\s*"decision_applied"/.test(head)) {
+      const p = JSON.parse(line).payload;
+      applied = {
+        at: isoSecond(ts),
+        ship: p.ship ?? null,
+        statusBefore: p.status_before ?? null,
+        statusAfter: p.status_after ?? null,
+        rollout: p.rollout_decision ?? null,
+        flagsmithId: p.flagsmith_experiment_id != null ? String(p.flagsmith_experiment_id) : null,
+      };
+    }
+  }
+  return { finishedAt, applied };
+}
+
+/**
+ * Dated milestones, each read from a file or a tag in the repository: registration tags, run
+ * starts from meta.json, run ends and applied decisions from the ledgers, release tags.
+ */
+function milestonesFrom(root, batches) {
+  const out = [];
+  const add = (at, label, source, extra = {}) => at && out.push({ at, label, source, ...extra });
+  for (const b of batches) {
+    if (b.preregTag) add(b.registeredAt, `${b.label} registered`, `tag ${b.preregTag}`, { file: b.preregFile });
+    add(b.startedAt, `${b.label}: first worker started`, `runs/${b.id}/meta.json`, { file: `runs/${b.id}/meta.json` });
+    add(b.finishedAt, `${b.label}: worker finished`, `runs/${b.id}/ledger.jsonl, the end snapshot`, { file: `runs/${b.id}` });
+    if (b.applied) {
+      const what = b.applied.ship === "control" ? "control stays" : `${b.applied.ship} ships`;
+      add(b.applied.at, `${b.label} decided by the registered rule and ended in Flagsmith by code: ${what}`, `runs/${b.id}/ledger.jsonl, the decision_applied record`, {
+        file: "analysis/decide.py",
+        decision: "D30",
+      });
+    }
+  }
+  for (const tag of git(root, "tag --list 'v*'").split("\n").filter((t) => /^v\d+\.\d+\.\d+$/.test(t))) {
+    add(tagTime(root, tag), `Release ${tag} published`, `tag ${tag}`);
+  }
+  return out.sort((a, b) => a.at.localeCompare(b.at));
+}
+
+/**
  * The batches the board API serves by name, with what the repository says about each at build
  * time. A batch is finished when numbers.json holds its result; the API's own status field is
  * not used for that, because nothing posts a final status when a run stops.
@@ -299,6 +360,9 @@ export function batchesFrom(root, numbers, hashes) {
   const m1 = meta("exp1");
   const mr = meta("rollout");
   const m2 = meta("exp2");
+  const k1 = runMarks(root, "exp1");
+  const kr = runMarks(root, "rollout");
+  const k2 = runMarks(root, "exp2");
   const batches = [
     {
       id: "exp1",
@@ -311,6 +375,8 @@ export function batchesFrom(root, numbers, hashes) {
       preregSha: sha("prereg/experiment-1.md"),
       registeredAt: tagTime(root, "prereg-exp1"),
       startedAt: isoSecond(m1?.started_at),
+      finishedAt: k1?.finishedAt ?? null,
+      applied: k1?.applied ?? null,
       flagsmithId: m1?.flagsmith_experiment_id ?? null,
     },
     {
@@ -324,6 +390,8 @@ export function batchesFrom(root, numbers, hashes) {
       preregSha: null,
       registeredAt: null,
       startedAt: isoSecond(mr?.started_at),
+      finishedAt: kr?.finishedAt ?? null,
+      applied: null,
       flagsmithId: null,
     },
     {
@@ -337,6 +405,8 @@ export function batchesFrom(root, numbers, hashes) {
       preregSha: sha("prereg/experiment-2.md"),
       registeredAt: exp2Registered ? tagTime(root, "prereg-exp2") : null,
       startedAt: isoSecond(m2?.started_at),
+      finishedAt: k2?.finishedAt ?? null,
+      applied: k2?.applied ?? null,
       flagsmithId: m2?.flagsmith_experiment_id ?? null,
     },
   ];
@@ -683,6 +753,8 @@ export function loadRepoData(root = REPO_ROOT) {
     pilotReport: blocks(read(root, "prereg/pilot-report.md")?.split("\n").slice(1).join("\n")),
     decisionsLog: decisionList(read(root, "DECISIONS.md")),
     progress: progressLog(read(root, "PROGRESS.md")),
+    milestones: milestonesFrom(root, batches),
+    decideScript: existsSync(join(root, "analysis/decide.py")) ? "analysis/decide.py" : null,
     ledgers: ledgers(root),
     harness: {
       delegateMaxTurns: constant(root, "harness/agent.py", "DELEGATE_MAX_TURNS"),

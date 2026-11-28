@@ -105,17 +105,26 @@ export interface Timeline {
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
-/** Finds the run window (last start, then the first end or rollout after it) and what changed inside it. */
+/** A change to the experiment's own flag (an audit entry with no feature name counts too). */
+export const isExperimentFlag = (c: FlagChange) => c.feature === null || c.feature === EXPERIMENT_FLAG;
+
+/**
+ * Finds the run window (last start, then the first end or rollout after it) and what changed
+ * inside it. The window is read from the experiment flag alone; changes to the environment's
+ * other flags are listed and never counted against a run.
+ */
 export function timeline(changes: FlagChange[] | null): Timeline {
   const list = [...(changes ?? [])].sort((a, b) => a.at - b.at || a.id - b.id);
   const ds = list.map((c) => ({ change: c, d: describe(c) }));
-  const startIdx = ds.map((x) => x.d.kind).lastIndexOf("start");
-  const start = startIdx >= 0 ? ds[startIdx]!.change : null;
-  const endRow = startIdx >= 0 ? ds.slice(startIdx + 1).find((x) => x.d.kind === "end" || x.d.kind === "rollout") : undefined;
+  const own = ds.filter((x) => isExperimentFlag(x.change));
+  const startIdx = own.map((x) => x.d.kind).lastIndexOf("start");
+  const start = startIdx >= 0 ? own[startIdx]!.change : null;
+  const endRow = startIdx >= 0 ? own.slice(startIdx + 1).find((x) => x.d.kind === "end" || x.d.kind === "rollout") : undefined;
   const end = endRow?.change ?? null;
   const flagSaves = list.filter((c) => c.source === "flag");
 
-  const inWindow = (c: FlagChange) => !!start && c !== start && c !== end && c.at >= start.at && (!end || c.at <= end.at);
+  const inWindow = (c: FlagChange) =>
+    !!start && isExperimentFlag(c) && c !== start && c !== end && c.at >= start.at && (!end || c.at <= end.at);
   const rows = ds.map(({ change, d }) => {
     let during = false;
     if (inWindow(change)) {
@@ -131,8 +140,9 @@ export function timeline(changes: FlagChange[] | null): Timeline {
   const during = rows.filter((r) => r.during).length;
 
   let summary: string;
-  if (changes === null) summary = "Posts when Flagsmith reports a change to the flag.";
+  if (changes === null) summary = "Reading what Flagsmith has reported, from the board's API.";
   else if (!list.length) summary = "No flag changes recorded yet.";
+  else if (!own.length) summary = `${plural(list.length, "change")} reported since the webhook was connected, none of them to ${EXPERIMENT_FLAG}.`;
   else if (!start) summary = "No experiment start recorded yet.";
   else if (!end) summary = during ? `${plural(during, "change")} since the run started.` : "No changes since the run started.";
   else summary = during ? `${plural(during, "change")} during the run.` : "No changes during the run.";

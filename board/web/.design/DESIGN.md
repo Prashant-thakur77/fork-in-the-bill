@@ -274,3 +274,10 @@ Three pages and one play piece, all in the same kit. 22 pages now; exits renumbe
   4. *Four ways the result could have been wrong*: the later checks as four plates with the analysis' own charts as thumbnails.
   5. *Put your own agent on the same road*: a terminal with the three install lines.
   The numbers strip gained a second row. Order: hero, bill, four jobs, journey, split lab, decision, result, per thousand, checks, numbers, how this is different, use it, live strip, updates window, exit sign.
+
+## Round 6: both experiments decided
+- **Nothing reads as running.** A finished batch is drawn from the analysis output everywhere: the home hero signs alternate the lane's job with its final cost per solved task, the lane that lost carries the orange "Lane closed" plate and a closed signal, and the plate above the gantry says which run the signs read. Live wording (dots, "live", "so far") appears only while a batch is open.
+- **`/experiment-2` opens on the result** once `numbers.json` holds its decision: the two signs, the table, the three registered conditions with each figure and its bar, then two black-keyline plates with yellow tabs: "A negative result" and "Applied by code" (the script, decision D30 and the ledger record, with the time read from the run's own ledger). The question, the roles, the registration and the rule follow.
+- **`/timeline`** gains a milestones line, timed to the second, each entry read from a tag, a `meta.json` or a ledger record at build, and the flag history list.
+- **Flag history** lists every change Flagsmith has reported for the environment and names the flag when it is not `agent_routing`; the run window is still read from `agent_routing` alone. The board's dashboard button opens a real screenshot, since the project is private.
+

@@ -1,6 +1,12 @@
+import { useEffect, useState } from "react";
 import { DocPage } from "../site/DocPage";
 import { Md, Section } from "../site/ui";
+import { Link } from "../site/router";
 import { ghFile, repo } from "../site/data";
+import { utcStamp } from "../site/batches";
+import { resolveApi } from "../data/useBoard";
+import type { FlagChange } from "../data/flags";
+import { FlagHistory } from "../components/FlagHistory";
 
 // Read from PROGRESS.md: the phase table becomes milestone signs along one road, the log
 // becomes mileposts. Status words map to lane-use signals.
@@ -25,8 +31,34 @@ function Signal({ kind }: { kind: ReturnType<typeof signalOf> }) {
   );
 }
 
+/** The board's flag history, read once from its API: every change Flagsmith has reported. */
+function useFlagChanges(): FlagChange[] | null {
+  const [flags, setFlags] = useState<FlagChange[] | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void resolveApi().then((base) => {
+      if (!base || cancelled) return;
+      fetch(`${base}/flags/history`, { cache: "no-store" })
+        .then((res) => res.json())
+        .then((body: unknown) => {
+          const list = (body as { changes?: unknown } | null)?.changes;
+          if (!cancelled && Array.isArray(list)) setFlags(list as FlagChange[]);
+        })
+        .catch(() => {
+          // the list stays in its waiting state
+        });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return flags;
+}
+
 export default function Timeline() {
   const { phases, log } = repo.progress;
+  const marks = repo.milestones;
+  const flags = useFlagChanges();
   return (
     <DocPage
       path="/timeline"
@@ -71,6 +103,35 @@ export default function Timeline() {
           })}
         </ol>
       </Section>
+      {marks.length > 0 && (
+        <Section id="milestones" title="Milestones" kicker="Timed to the second, each read from a file or a tag in the repository when this site was built.">
+          <ol className="flaglog-list tl-log tl-marks">
+            {marks.map((m) => (
+              <li key={`${m.at}-${m.label}`} className={`flaglog-row${m.decision ? " is-rollout" : ""}`}>
+                <time className="flaglog-time" dateTime={m.at}>
+                  {utcStamp(m.at, true, true)}
+                </time>
+                <span className="flaglog-mark" aria-hidden="true" />
+                <span className="flaglog-what">
+                  <b>{m.label}</b>
+                  <small>
+                    {m.file ? <a href={ghFile(m.file)}>{m.source}</a> : m.source}
+                    {m.decision && (
+                      <>
+                        {" · "}
+                        <Link to={`/method#${m.decision.toLowerCase()}`}>Decision {m.decision}</Link>
+                      </>
+                    )}
+                  </small>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </Section>
+      )}
+      <div className="tl-flags" id="flag-history">
+        <FlagHistory flags={flags} heading="h2" />
+      </div>
       <Section id="log" title="Log" kicker="Dated notes from the run, oldest first.">
         <ol className="flaglog-list tl-log">
           {log.map((l, i) => (

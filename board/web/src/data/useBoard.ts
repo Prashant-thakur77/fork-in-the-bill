@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import seedJson from "../seed.json";
-import { EXPERIMENT_FLAG, type FlagChange } from "./flags";
+import type { FlagChange } from "./flags";
 import type { Board, Connection, Seed, Snapshot } from "./types";
 import { repo } from "../site/data";
 import { CURRENT, batchOf } from "../site/batches";
@@ -94,7 +94,6 @@ function useLive(enabled: boolean, experiment: string) {
       if (cancelled || !base) return;
       setApi(base);
       setConnection("connecting");
-      const feature = `feature=${EXPERIMENT_FLAG}`;
       const exp = `experiment=${experiment}`;
       await Promise.all([
         fetch(`${base}/state?${exp}`, { cache: "no-store" })
@@ -105,7 +104,7 @@ function useLive(enabled: boolean, experiment: string) {
           .catch(() => {
             // the stream below retries on its own
           }),
-        fetch(`${base}/flags/history?${feature}`, { cache: "no-store" })
+        fetch(`${base}/flags/history`, { cache: "no-store" })
           .then((res) => res.json())
           .then((body: unknown) => {
             const f = flagsOf(body);
@@ -116,7 +115,7 @@ function useLive(enabled: boolean, experiment: string) {
           }),
       ]);
       if (cancelled) return;
-      es = new EventSource(`${base}/stream?${feature}&${exp}`);
+      es = new EventSource(`${base}/stream?${exp}`);
       es.addEventListener("open", () => setConnection("open"));
       es.addEventListener("error", () => setConnection("retrying"));
       es.addEventListener("snapshot", (ev) => {

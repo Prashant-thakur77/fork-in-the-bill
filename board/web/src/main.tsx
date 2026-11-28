@@ -16,6 +16,7 @@ import "./site/newpages.css";
 import "./site/scale.css";
 import "./site/merge.css";
 import "./site/home2.css";
+import "./site/decided.css";
 import { Site } from "./site/Shell";
 
 const root = document.getElementById("root")!;
