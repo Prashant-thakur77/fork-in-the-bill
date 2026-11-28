@@ -4,8 +4,14 @@ Notable changes to this project, newest first. Versions are git tags. Result fig
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-28
+
 ### Added
 
+- Track 03: `selfhost/quickstart.sh`, a one-command experimentation starter for self-hosted Flagsmith (a sample app on a flag, a pre-registered experiment on simulated visitors, a local results dashboard fed by Flagsmith's results and webhook, `--decide`, `--down`, an export script and a smoke test), documented with a verified cold start in `docs/self-hosted-starter.md`.
+- Track 04: `skills/flagsmith-preregistered-rollout/`, an Agent Skill that takes an agent through a whole Flagsmith job with the CLI, from a pre-registered experiment to the winner rolled out and the flag cleaned up, with dry-run plans, production confirmation, change-request refusal and a one-command rollback, plus a recorded demo and token counts (`skill` in `numbers.json`).
+- Experiment 3's registration (`prereg/experiment-3.md`, tag `prereg-exp3`): a replication of experiment 1 on 183 unused tasks, and the `exp3` pool.
+- The site reads two Flagsmith flags live (`site_notice`, `agent_routing`) through cached Worker routes, pushes changes from the webhook, serves a routing badge, and adds a savings calculator, a figure-provenance switch and a four-track overview.
 - `forkbill-mcp` 0.2.0: five tools that end an experiment with a person in the middle. `register_decision_rule` records a rule file's SHA-256 while the experiment is still `created`; `get_experiment_results` summarises Flagsmith's results per metric; `evaluate_decision_rule` applies the registered rule (and refuses any other file); `propose_rollout` writes the exact End Experiment request and sends nothing; `apply_rollout` sends it only with a valid approval for that exact proposal, then reads the experiment and the flag back. A person approves with `forkbill-mcp approve <proposal-id>` at a terminal (HMAC-signed, expiring, single use; refused when stdin is not a TTY) or, optionally, with a `/approve <proposal-id>` comment by an allowed GitHub login. Every step goes into a hash-chained audit log; `forkbill-mcp verify-log` checks it. The README states what the approval step prevents and what it does not.
 - `forkbill` 0.2.0: `Ledger`, `verifyLedger` and `canonicalJson`, the repository's ledger format in TypeScript, byte for byte compatible with `integrity/ledger.py` and tested in both directions; `parseDecisionRule`, `summarizeResults` and `evaluateDecisionRule` for a written decision rule on Flagsmith's results.
 - `examples/10-approval-rollout`: the whole flow against a self-hosted Flagsmith with simulated traffic, driven over stdio by a scripted client, with the terminal approval recorded.
@@ -104,7 +110,8 @@ Notable changes to this project, newest first. Versions are git tags. Result fig
 - The graded patch includes files the agent creates and is measured from the container's starting state.
 - Flagsmith results are parsed in the shape the API returns.
 
-[Unreleased]: https://github.com/Prashant-thakur77/fork-in-the-bill/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Prashant-thakur77/fork-in-the-bill/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Prashant-thakur77/fork-in-the-bill/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Prashant-thakur77/fork-in-the-bill/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Prashant-thakur77/fork-in-the-bill/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Prashant-thakur77/fork-in-the-bill/releases/tag/v0.1.0
