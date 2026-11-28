@@ -64,7 +64,7 @@ step() {
 }
 note() { printf '%s\n\n' "$2" >>"$OUT/$1.md"; }
 plan_id() { jq -r --arg t "$1" 'select(.kind == "transcript" and .title == $t) | .stdout | fromjson | .plan_id' "$OUT/steps.jsonl"; }
-yes_to() { note transcript "**The agent shows \`will\` and \`sends\` to the human and asks. The human (the demo operator) answers yes to plan \`$1\` and types the environment's name, \`Demo\`.**"; }
+yes_to() { note transcript "**Gate: the plan above is what SKILL.md says to show the human. The operator, in that role, answers yes to plan \`$1\` and types the environment's name, \`Demo\`.**"; }
 traffic() { # traffic KIND FLAG PREFIX
   note "$1" "**Simulated traffic (not part of the skill, not counted):** \`forkbill demo --n $N --prefix $3 --flag $2\` plays $N identities through the Flagsmith Python SDK. No model is called."
   "$FORKBILL" demo --n "$N" --prefix "$3" --flag "$2" --kill-flag "" \
@@ -82,10 +82,11 @@ export FLAGSMITH_PRODUCTION_ENVIRONMENTS=Demo
   echo "# Demo run: flagsmith-preregistered-rollout"
   echo
   echo "Self-hosted Flagsmith with Experimentation ($(flagsmith --version)), started $(date -u +%FT%TZ)."
-  echo "Every command below is one the agent runs from the app repository, with its full output."
-  echo "The environment key is shown as \`<env>\`. The operator set"
+  echo "This is not an agent session. \`run-demo.sh\`, a script, ran SKILL.md's commands in order"
+  echo "from the app repository, and the operator answered each gate; every command and its full"
+  echo "output are below. The environment key is shown as \`<env>\`. The operator set"
   echo "\`FLAGSMITH_PRODUCTION_ENVIRONMENTS=Demo\`, so this run treats the environment as production:"
-  echo "every change needs the plan id the human approved and the environment's name typed by them."
+  echo "every change needs the plan id the operator approved and the environment's name typed."
   echo
 } >"$OUT/transcript.md"
 
@@ -107,12 +108,21 @@ step transcript "5b. Progress after traffic" "$S/status.sh $D --refresh"
 step transcript "6b. Apply the rule" "$S/decide.sh $D"
 step transcript "7a. End with the rollout decision: the plan (dry run)" "$S/end.sh $D"
 ID=$(plan_id "7a. End with the rollout decision: the plan (dry run)")
-note transcript "**The agent shows \`will\` and \`sends\` to the human and asks. The human answers yes to plan \`$ID\`. The agent first passes the approval without the typed environment name:**"
+note transcript "**Gate: the operator answers yes to plan \`$ID\`. To show the production check, the script first passes that approval without the typed environment name:**"
 step transcript "7b. Approval without the typed name is refused" "$S/end.sh $D --approve $ID --by 'demo operator'"
-note transcript "**The human types the environment's name, \`Demo\`.**"
+note transcript "**The operator types the environment's name, \`Demo\`.**"
 step transcript "7c. End with the rollout decision and verify: approved" "$S/end.sh $D --approve $ID $BY"
 step transcript "8. Receipt" "$S/receipt.sh $D && git add $D && git commit -q -m 'Experiment receipt: agent_routing' && git log --oneline -3"
 step transcript "9. The one-command rollback is ready (dry run only; not approved, nothing changes)" "$S/rollback.sh $D"
+step transcript "10a. Cleanup while the code still reads the flag is refused" "$S/cleanup.sh $D"
+note transcript "**The operator stands in for the code change the receipt's cleanup plan asks for: the two files that read \`agent_routing\` are replaced by a constant naming the rolled-out \`lanes_v1\` policy, and the change is committed.** \`git rm -q src/lanes.py src/demo.py; echo 'POLICY = \"config/lanes_v1.json\"' > src/policy.py; git add src/policy.py; git commit -m 'Use the lanes_v1 policy directly'\`"
+(cd "$APP" && git rm -q src/lanes.py src/demo.py && mkdir -p src && echo 'POLICY = "config/lanes_v1.json"' >src/policy.py \
+  && git add src/policy.py && git commit -q -m "Use the lanes_v1 policy directly")
+step transcript "10b. Cleanup: the plan (dry run)" "$S/cleanup.sh $D --ref HEAD"
+ID=$(plan_id "10b. Cleanup: the plan (dry run)")
+yes_to "$ID"
+step transcript "10c. Cleanup: approved" "$S/cleanup.sh $D --ref HEAD --approve $ID $BY"
+step transcript "11. Final receipt" "$S/receipt.sh $D && git add $D && git commit -q -m 'Experiment cleanup: agent_routing' && git log --oneline -2"
 cp "$APP/$D/receipt.md" "$OUT/receipt.md"
 cp "$APP/$D/prereg.md" "$OUT/prereg.md"
 unset FLAGSMITH_PRODUCTION_ENVIRONMENTS
@@ -125,9 +135,10 @@ export ENV="$ENV_KEY"
 {
   echo "# The same job without the skill: plain CLI calls, full JSON"
   echo
-  echo "Same instance, same steps, flag \`agent_routing_naive\` and metrics \`naive_task_cost\` /"
-  echo "\`naive_task_solved\` on the same events: what an agent reads when it calls the CLI without"
-  echo "\`--jq\`. \`\$ENV\` holds the environment key (shown as \`<env>\` in outputs). Writing the"
+  echo "Run by the same script (\`run-demo.sh\`), not an agent: same instance, same steps, flag"
+  echo "\`agent_routing_naive\` and metrics \`naive_task_cost\` / \`naive_task_solved\` on the same events,"
+  echo "calling the CLI without \`--jq\`, which is what an agent doing the job that way would read."
+  echo "\`\$ENV\` holds the environment key (shown as \`<env>\` in outputs). Writing the"
   echo "pre-registration and the receipt by hand is counted from the skill's own files."
   echo
 } >"$OUT/naive.md"
@@ -180,5 +191,8 @@ step naive "5. Read the experiment" "flagsmith api $E/experiments/$XID/"
 step naive "7. End with the rollout decision" "flagsmith api $E/experiments/$XID/complete/ -X POST -F rollout_decision=variant -F rollout_variant=$VID"
 step naive "7. Verify: the flag" "flagsmith flag get agent_routing_naive --json"
 step naive "7. Verify: a fresh identity" "flagsmith evaluate agent_routing_naive --identity verify-naive-1 --json"
+step naive "10. Cleanup: find the flag's reads" "git grep -n -F -e agent_routing_naive -- . ':(exclude).agents' ':(exclude)experiments' ':(exclude)prereg-naive.md'"
+step naive "10. Cleanup: archive the flag" "flagsmith feature update agent_routing_naive --archive --json"
+step naive "10. Cleanup: check it is archived" "flagsmith feature list --include-archived --json"
 mv "$OUT/naive.md" "$OUT/naive-transcript.md"
 echo "demo done: $OUT"

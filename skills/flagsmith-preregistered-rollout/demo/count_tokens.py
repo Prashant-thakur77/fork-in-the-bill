@@ -4,11 +4,12 @@
 
 Reads SKILL.md and demo/steps.jsonl (written by run-demo.sh) and writes demo/tokens.json and
 demo/tokens.md. Counted for the skill run: the name and description (loaded at startup), SKILL.md
-(loaded on use), and for every step the command the agent writes plus everything the command
-prints. Counted for the naive run: every plain CLI command and its full output, plus writing the
-pre-registration and a receipt by hand (counted as the skill's prereg.md and the receipt's summary
-without its call log). Not counted in either: the human's replies, the simulated traffic, and any
-help text or docs the naive agent would read to find the endpoints.
+(loaded on use), and for every step the command run-demo.sh ran (what an agent would write) plus
+everything it printed (what the agent would read). Counted for the naive run: every plain CLI
+command and its full output, plus writing the pre-registration and a receipt by hand (counted as
+the skill's prereg.md and the receipt's summary without its call log and cleanup plan). Not
+counted in either: the operator's answers at the gates, the simulated traffic, the stand-in code
+change, and any help text or docs a plain run would need to find the endpoints.
 """
 
 from __future__ import annotations
@@ -32,6 +33,8 @@ PHASES = [
     ("7", "End with the rollout decision + verify"),
     ("8", "Receipt"),
     ("9", "Rollback ready (dry run)"),
+    ("10", "Cleanup: archive the flag once the code stops reading it"),
+    ("11", "Final receipt"),
 ]
 
 
@@ -64,10 +67,10 @@ def main() -> None:
                     "output": out,
                 }
             )
-    receipt = (HERE / "receipt.md").read_text().split("## Flagsmith CLI calls")[0]
+    receipt = (HERE / "receipt.md").read_text().split("## Cleanup plan")[0]
     by_hand = [
         ("3", "write prereg.md by hand", n((HERE / "prereg.md").read_text())),
-        ("8", "write a receipt by hand (summary, no call log)", n(receipt)),
+        ("8", "write a receipt by hand (summary, no cleanup plan or call log)", n(receipt)),
     ]
     for phase, title, count in by_hand:
         rows.append({"run": "naive", "phase": phase, "title": title, "exit": 0, "command": count, "output": n("")})
@@ -110,12 +113,14 @@ def main() -> None:
         "# Token counts for the demo run",
         "",
         f"Counted with tiktoken `{c}` (and `o200k_base` in brackets) by `count_tokens.py`, from",
-        "`steps.jsonl`: every command the agent wrote and everything it printed, exactly as in the transcripts.",
+        "`steps.jsonl`: every command `run-demo.sh` ran (what an agent following SKILL.md would write) and",
+        "everything it printed (what that agent would read), exactly as in the transcripts.",
         "",
         "| | skill | naive (plain CLI, full JSON) |",
         "|---|---:|---:|",
-        f"| Commands the agent writes | {summary['skill']['commands'][c]:,} | {summary['naive']['commands'][c]:,} |",
-        f"| Output the agent reads | {summary['skill']['outputs'][c]:,} | {summary['naive']['outputs'][c]:,} |",
+        f"| Commands (an agent would write) | {summary['skill']['commands'][c]:,} "
+        f"| {summary['naive']['commands'][c]:,} |",
+        f"| Output (an agent would read) | {summary['skill']['outputs'][c]:,} | {summary['naive']['outputs'][c]:,} |",
         f"| SKILL.md, loaded on use | {fixed['SKILL.md (whole file, on use)'][c]:,} | - |",
         f"| **Whole job** | **{skill_all[c]:,}** [{skill_all['o200k_base']:,}] "
         f"| **{naive_all[c]:,}** [{naive_all['o200k_base']:,}] |",

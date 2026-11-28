@@ -355,6 +355,7 @@ def test_cleanup_waits_for_the_code_then_archives(fake: Fake) -> None:
     assert plan["sends"] == ["flagsmith feature update agent_routing --archive"]
     done = fake.ok("cleanup.sh", "--ref", "HEAD", "--approve", plan["plan_id"], "--by", "x")
     assert done["archived"] is True
+    assert done["still_served"] == {"ok": True, "serves": "lanes_v1", "reason": "SPLIT; weight=100.0"}
     assert fake.read()["features"]["agent_routing"]["archived"] is True
     assert "archived at" in Path(fake.ok("receipt.sh")["receipt"]).read_text()
 

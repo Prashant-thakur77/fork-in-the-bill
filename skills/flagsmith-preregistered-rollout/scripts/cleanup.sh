@@ -43,7 +43,7 @@ load_env
 env_info
 PLAN=$(jq -cn --arg f "$FLAG" --arg w "$WINNER" --arg r "${REF:-work tree}" --arg h "$(git rev-parse "${REF:-HEAD}")" \
   '{cleanup: "archive", flag: $f, winner: $w, checked: $r, commit: $h, sends: ["flagsmith feature update \($f) --archive"]}')
-WILL="Archive flag $FLAG in project $PROJECT ($API_URL; every environment, not only $ENV_NAME). No tracked file at ${REF:-the work tree} ($(git rev-parse --short "${REF:-HEAD}")) mentions it. Undo: flagsmith feature update $FLAG --unarchive."
+WILL="Archive flag $FLAG in project $PROJECT ($API_URL; every environment, not only $ENV_NAME). No tracked file at ${REF:-the work tree} ($(git rev-parse --short "${REF:-HEAD}")) mentions it. It leaves the flag list but is still served as now ($WINNER), in case something outside this repository still reads it. Undo: flagsmith feature update $FLAG --unarchive."
 gate cleanup "$PLAN" "$WILL"
 
 snapshot before_cleanup
@@ -53,8 +53,16 @@ ALL=$(fsx feature list --include-archived --jq "[.[] | select(.name == \"$FLAG\"
 OK=false
 [ "$LISTED" != 0 ] || [ "$ALL" = 0 ] || OK=true
 st_put --arg at "$(now)" --argjson ok "$OK" --arg r "${REF:-work tree}" '.cleaned = {archived: $ok, checked: $r, at: $at}'
-out "$(jq -n --arg f "$FLAG" --argjson ok "$OK" '{archived: $ok, flag: $f, undo: "flagsmith feature update \($f) --unarchive"}')"
 [ "$OK" = true ] || {
+  out "$(jq -n --arg f "$FLAG" '{archived: false, flag: $f}')"
   printf 'archive not confirmed: flag %s is still in the feature list; report this\n' "$FLAG" >&2
   exit 12
 }
+SERVED=$("$HERE/verify.sh" "$DIR") || {
+  rc=$?
+  out "$(jq -n --arg f "$FLAG" --arg v "$SERVED" '{archived: true, flag: $f, still_served: ($v | fromjson? // $v)}')"
+  exit "$rc"
+}
+out "$(jq -n --arg f "$FLAG" --argjson v "$SERVED" '{archived: true, flag: $f,
+  still_served: {ok: $v.ok, serves: $v.serves, reason: $v.fresh_identity.reason},
+  undo: "flagsmith feature update \($f) --unarchive"}')"
