@@ -124,6 +124,84 @@ export function loadConfig(env: Env): ServerConfig {
   };
 }
 
+// The rollout tools -------------------------------------------------------------------------------
+
+export const ROLLOUT_ENV = {
+  adminVia: ["FORKBILL_ADMIN_VIA"],
+  adminApiUrl: ["FLAGSMITH_ADMIN_API_URL"],
+  adminApiKey: ["FLAGSMITH_ADMIN_API_KEY"],
+  flagsmithBin: ["FLAGSMITH_BIN"],
+  environment: ["FLAGSMITH_ENVIRONMENT"],
+  stateDir: ["FORKBILL_STATE_DIR"],
+  secret: ["FORKBILL_APPROVAL_SECRET"],
+  secretFile: ["FORKBILL_APPROVAL_SECRET_FILE"],
+  githubRepo: ["FORKBILL_GITHUB_REPO"],
+  approvers: ["FORKBILL_APPROVERS"],
+  ghBin: ["FORKBILL_GH_BIN"],
+  githubMinutes: ["FORKBILL_GITHUB_APPROVAL_MINUTES"],
+} as const;
+
+export interface RolloutConfig {
+  adminVia: "http" | "cli";
+  /** The Admin API base, ending in `/api/v1/`. Required with `http`. */
+  adminApiUrl: string | null;
+  adminApiKey: string | null;
+  flagsmithBin: string;
+  /** The environment's key (the client-side one), which the Admin API paths are built from. */
+  environment: string | null;
+  /** Where proposals, approvals, saved results and the audit log live. */
+  stateDir: string;
+  /** Approval by GitHub issue comment: off when null. */
+  github: { repo: string; approvers: string[]; bin: string; lifetimeMinutes: number } | null;
+}
+
+/** Read the rollout settings. Throws `ConfigError` naming the variable, never a value. */
+export function loadRolloutConfig(env: Env, home: string): RolloutConfig {
+  const via = read(env, ROLLOUT_ENV.adminVia) ?? "http";
+  if (via !== "http" && via !== "cli") throw new ConfigError("FORKBILL_ADMIN_VIA must be http or cli");
+  const repo = read(env, ROLLOUT_ENV.githubRepo);
+  let github: RolloutConfig["github"] = null;
+  if (repo !== null) {
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new ConfigError("FORKBILL_GITHUB_REPO must be owner/name");
+    const approvers = (read(env, ROLLOUT_ENV.approvers) ?? "")
+      .split(/[\s,]+/)
+      .map((a) => a.trim().replace(/^@/, ""))
+      .filter(Boolean);
+    if (approvers.length === 0) throw new ConfigError("FORKBILL_GITHUB_REPO is set, so FORKBILL_APPROVERS must list the GitHub logins whose comment approves");
+    github = {
+      repo,
+      approvers,
+      bin: read(env, ROLLOUT_ENV.ghBin) ?? "gh",
+      lifetimeMinutes: number(env, ROLLOUT_ENV.githubMinutes, 1440, { min: 1, integer: true }),
+    };
+  }
+  return {
+    github,
+    adminVia: via,
+    adminApiUrl: url(env, ROLLOUT_ENV.adminApiUrl),
+    adminApiKey: read(env, ROLLOUT_ENV.adminApiKey),
+    flagsmithBin: read(env, ROLLOUT_ENV.flagsmithBin) ?? "flagsmith",
+    environment: read(env, ROLLOUT_ENV.environment),
+    stateDir: read(env, ROLLOUT_ENV.stateDir) ?? `${home.replace(/\/$/, "")}/.forkbill`,
+  };
+}
+
+/** The approval secret, from FORKBILL_APPROVAL_SECRET or the file FORKBILL_APPROVAL_SECRET_FILE names. */
+export function approvalSecret(env: Env, readFile: (path: string) => string): string | null {
+  let secret = read(env, ROLLOUT_ENV.secret);
+  const file = read(env, ROLLOUT_ENV.secretFile);
+  if (secret === null && file !== null) {
+    try {
+      secret = readFile(file).trim();
+    } catch {
+      throw new ConfigError("FORKBILL_APPROVAL_SECRET_FILE cannot be read");
+    }
+  }
+  if (secret === null || secret === "") return null;
+  if (secret.length < 32) throw new ConfigError("the approval secret must be at least 32 characters (for example: openssl rand -hex 32)");
+  return secret;
+}
+
 function host(value: string | null, dflt: string): string {
   if (value === null) return dflt;
   const u = new URL(value);

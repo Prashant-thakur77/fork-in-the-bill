@@ -7,6 +7,8 @@ export const INSTRUCTIONS = [
   "For each task: call get_routing_policy once with a stable identity for that task, run the task with the models and caps in the policy it returns, then call report_outcome once with the same identity.",
   "Flagsmith chooses the arm. Never pick a model yourself when get_routing_policy fails: report the error. Pass fallback_policy only if the user has decided what to run when Flagsmith is unavailable.",
   "get_kill_switch, price_usage and explain_assignment send nothing to the experiment. explain_assignment and price_usage work with no Flagsmith key.",
+  "To end an experiment: register_decision_rule before it starts, then get_experiment_results, evaluate_decision_rule and propose_rollout. These decide and propose; none of them changes a flag.",
+  "After propose_rollout, stop and ask the person to run the approve command it returns at their own terminal. Never try to approve a proposal yourself. apply_rollout refuses until a valid approval for that exact proposal exists.",
 ].join(" ");
 
 export const EXAMPLE_POLICY = {

@@ -7,6 +7,7 @@
  */
 
 import { readFileSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -14,11 +15,25 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 
-import { ConfigError, describeConfig, loadConfig, logLevelOf, type ServerConfig } from "./config.js";
+import { CliAdminApi, HttpAdminApi, type AdminApi } from "./admin.js";
+import {
+  approvalSecret,
+  ConfigError,
+  describeConfig,
+  loadConfig,
+  loadRolloutConfig,
+  logLevelOf,
+  ROLLOUT_ENV,
+  type RolloutConfig,
+  type ServerConfig,
+} from "./config.js";
+import { GitHub } from "./github.js";
+import { Rollout, RolloutRefusal } from "./rollout.js";
 import { EXPOSURE_EVENT, type Fetch } from "./delivery.js";
 import { connect, describeError, engineEvaluate, kitLogger, stderrLogger, type EngineFlag, type FlagsmithHandle } from "./flagsmith.js";
 import {
   AssignmentError,
+  DecisionRuleError,
   DEFAULT_VARIANT,
   explainAssignment,
   parsePolicy,
@@ -43,6 +58,16 @@ import {
   priceUsageOutput,
   reportOutcomeInput,
   reportOutcomeOutput,
+  applyRolloutInput,
+  applyRolloutOutput,
+  evaluateRuleInput,
+  evaluateRuleOutput,
+  getResultsInput,
+  getResultsOutput,
+  proposeRolloutInput,
+  proposeRolloutOutput,
+  registerRuleInput,
+  registerRuleOutput,
 } from "./schemas.js";
 import { INSTRUCTIONS, POLICY_FORMAT, renderWorking, routingPrompt } from "./text.js";
 
@@ -53,6 +78,14 @@ export interface ServerOptions {
   env: Record<string, string | undefined>;
   /** The HTTP layer the Flagsmith client uses. Defaults to the global `fetch`. */
   fetch?: Fetch;
+  /** The HTTP layer of the Admin API calls (rollout tools). Defaults to `fetch`, then the global one. */
+  adminFetch?: Fetch;
+  /** The home directory, for the default state directory. Defaults to the OS's. */
+  home?: string;
+  /** The clock of the rollout tools. Tests pass a fixed one. */
+  now?: () => Date;
+  /** Poll interval while Flagsmith refreshes results, in ms. */
+  pollMs?: number;
 }
 
 export interface ForkbillServer {
@@ -97,9 +130,29 @@ export function createForkbillServer(options: ServerOptions): ForkbillServer {
   }
   const log = stderrLogger(config?.logLevel ?? logLevelOf(options.env));
   const key = config?.environmentKey ?? null;
-  /** Nothing the server sends may contain the environment key. */
-  const scrub = (text: string): string =>
-    key !== null && key.length >= 8 ? text.split(key).join("<environment key>") : text;
+  // The rollout settings are read now so that their secrets are known to `scrub`; a mistake in
+  // them is reported by the rollout tools only.
+  let rolloutConfig: RolloutConfig | null = null;
+  let rolloutConfigError: string | null = null;
+  try {
+    rolloutConfig = loadRolloutConfig(options.env, options.home ?? homedir());
+  } catch (err) {
+    if (!(err instanceof ConfigError)) throw err;
+    rolloutConfigError = err.message;
+  }
+  const rawSecret = options.env[ROLLOUT_ENV.secret[0]]?.trim() ?? null;
+  const hidden: Array<[string, string]> = [
+    [key ?? "", "<environment key>"],
+    [rolloutConfig?.adminApiKey ?? "", "<admin key>"],
+    [rolloutConfig?.environment ?? "", "<environment>"],
+    [rawSecret ?? "", "<approval secret>"],
+  ];
+  /** Nothing the server sends may contain a key or the approval secret. */
+  const scrub = (text: string): string => {
+    let out = text;
+    for (const [value, placeholder] of hidden) if (value.length >= 8) out = out.split(value).join(placeholder);
+    return out;
+  };
 
   const assignments = new Map<string, Assignment>();
   let handle: FlagsmithHandle | null = null;
@@ -135,7 +188,14 @@ export function createForkbillServer(options: ServerOptions): ForkbillServer {
       try {
         return await handler(args);
       } catch (err) {
-        const prefix = err instanceof ConfigError ? "Configuration: " : "";
+        const prefix =
+          err instanceof ConfigError
+            ? "Configuration: "
+            : err instanceof RolloutRefusal
+              ? "Refused: "
+              : err instanceof DecisionRuleError
+                ? "Decision rule: "
+                : "";
         return fail(`${prefix}${describeError(err)}`);
       }
     };
@@ -583,6 +643,230 @@ export function createForkbillServer(options: ServerOptions): ForkbillServer {
         over_budget: policy ? total >= policy.caps.usd_per_task : null,
         pricing: { table: prices.origin, source: prices.source, checked_on: prices.checkedOn, unit: prices.unit },
       });
+    }),
+  );
+
+  // Rollout tools -------------------------------------------------------------------------
+
+  let rollout: Rollout | null = null;
+  const rollouts = (): Rollout => {
+    if (rollout !== null) return rollout;
+    if (rolloutConfig === null) throw new ConfigError(rolloutConfigError ?? "the rollout tools are not configured");
+    const rc = rolloutConfig;
+    if (rc.environment === null) {
+      throw new ConfigError(`set ${ROLLOUT_ENV.environment[0]} to the environment key whose experiments the rollout tools read and end`);
+    }
+    let admin: AdminApi;
+    if (rc.adminVia === "cli") {
+      admin = new CliAdminApi(rc.flagsmithBin, scrub, options.env);
+    } else {
+      if (rc.adminApiUrl === null || rc.adminApiKey === null) {
+        throw new ConfigError(
+          `the rollout tools need Flagsmith's Admin API: set ${ROLLOUT_ENV.adminApiUrl[0]} (for example http://localhost:8000/api/v1/) and ${ROLLOUT_ENV.adminApiKey[0]} (an organisation API key), or ${ROLLOUT_ENV.adminVia[0]}=cli to use the Flagsmith CLI's login`,
+        );
+      }
+      admin = new HttpAdminApi(rc.adminApiUrl, rc.adminApiKey, scrub, options.adminFetch ?? options.fetch ?? fetch);
+    }
+    rollout = new Rollout({
+      admin,
+      environment: rc.environment,
+      stateDir: rc.stateDir,
+      ...(options.now ? { now: options.now } : {}),
+      ...(options.pollMs !== undefined ? { pollMs: options.pollMs } : {}),
+      ...(rc.github
+        ? { github: { client: new GitHub(rc.github.repo, rc.github.bin, options.env), approvers: rc.github.approvers, lifetimeMinutes: rc.github.lifetimeMinutes } }
+        : {}),
+    });
+    return rollout;
+  };
+  const secret = (): string | null => approvalSecret(options.env, (p) => readFileSync(p, "utf8"));
+  const approveCommand = (id: string): string => {
+    const dir = rolloutConfig?.stateDir;
+    const custom = options.env[ROLLOUT_ENV.stateDir[0]]?.trim();
+    return custom && dir ? `FORKBILL_STATE_DIR=${dir} forkbill-mcp approve ${id}` : `forkbill-mcp approve ${id}`;
+  };
+
+  server.registerTool(
+    "register_decision_rule",
+    {
+      title: "Register a decision rule before an experiment starts",
+      description:
+        "Record the SHA-256 of a decision rule file for a Flagsmith experiment that has been created but not started (status created). The record goes into the hash-chained audit log, with the rule's text. Later, evaluate_decision_rule and propose_rollout accept only a rule file with this hash, so the rule cannot be changed once results exist. Refused when the experiment is already running or finished, when the rule names a variant or metric the experiment does not have, and when a different rule is already registered. Reads the experiment from Flagsmith; changes nothing there.",
+      inputSchema: registerRuleInput,
+      outputSchema: registerRuleOutput,
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    guarded(async ({ experiment_id, rule_path }) => {
+      const r = await rollouts().registerRule(experiment_id, rule_path);
+      const reg = r["registration"] as { seq: number };
+      return ok({
+        experiment_id,
+        rule_sha256: r["rule_sha256"],
+        already_registered: r["already_registered"],
+        registration: r["registration"],
+        note: r["already_registered"]
+          ? `This rule was already registered (audit seq ${reg.seq}); nothing was added.`
+          : `Registered at audit seq ${reg.seq}. Start the experiment in Flagsmith now; from here on only a rule file with this hash is accepted for experiment ${experiment_id}.`,
+      });
+    }),
+  );
+
+  server.registerTool(
+    "get_experiment_results",
+    {
+      title: "Read an experiment's results",
+      description:
+        "Read Flagsmith's results for one experiment through the Admin API and return a compact summary per metric: identities (n), mean and standard deviation per variant, and Flagsmith's own chance to win, lift and interval for each variant against control, plus the sample-ratio p-value and exposures per variant. By default it asks Flagsmith to refresh the results and waits for the refresh. The raw answer is saved under the state directory and its SHA-256 returned. Changes nothing in Flagsmith beyond the refresh.",
+      inputSchema: getResultsInput,
+      outputSchema: getResultsOutput,
+      annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
+    },
+    guarded(async ({ experiment_id, refresh }) => {
+      const res = await rollouts().results(experiment_id, refresh);
+      const s = res.summary;
+      return ok({
+        experiment: {
+          id: res.experiment.id,
+          name: res.experiment.name,
+          status: res.experiment.status,
+          feature: res.experiment.feature,
+          variants: res.experiment.variants,
+          started_at: res.experiment.started_at,
+          ended_at: res.experiment.ended_at,
+        },
+        as_of: s.as_of,
+        is_final: s.is_final,
+        sample_ratio_p: s.srm_p_value,
+        exposures: s.exposures,
+        metrics: s.metrics.map((m) => ({
+          metric: m.name ?? String(m.metric_id),
+          aggregation: m.aggregation,
+          direction: m.direction,
+          variants: Object.fromEntries(Object.entries(m.variants).map(([k, v]) => [k, { n: v.n, mean: v.mean, sd: v.sd }])),
+          inference: Object.fromEntries(
+            Object.entries(m.inference).map(([k, v]) => [k, v === null ? null : { chance_to_win: v.chance_to_win, lift: v.lift, interval: [v.ci_low, v.ci_high] }]),
+          ),
+        })),
+        results_sha256: res.results_sha256,
+        saved_to: res.saved_to,
+      });
+    }),
+  );
+
+  server.registerTool(
+    "evaluate_decision_rule",
+    {
+      title: "Apply the registered decision rule",
+      description:
+        "Apply a decision rule file to an experiment's current Flagsmith results and return ship or keep, with the reason for each condition: the primary metric's chance to beat control against its bar, the guardrail metric's posterior probability of being no worse than the margin, and Flagsmith not reporting the guardrail as losing. The rule file's SHA-256 must equal the one registered for the experiment before it started; otherwise this refuses. The evaluation is logged. Sends nothing to Flagsmith and decides nothing on its own: use propose_rollout to turn the outcome into a proposal a person approves.",
+      inputSchema: evaluateRuleInput,
+      outputSchema: evaluateRuleOutput,
+      annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
+    },
+    guarded(async ({ experiment_id, rule_path, refresh }) => {
+      const ev = await rollouts().evaluate(experiment_id, rule_path, refresh);
+      return ok(
+        {
+          experiment_id,
+          rule_sha256: ev.rule_sha256,
+          registered: { seq: ev.registered.seq, ts: ev.registered.ts, rule_sha256: ev.registered.rule_sha256, experiment_status: ev.registered.experiment_status },
+          results_as_of: ev.results.summary.as_of,
+          results_sha256: ev.results.results_sha256,
+          evaluation: ev.evaluation,
+          audit: ev.audit,
+          note: `The rule says ${ev.evaluation.outcome} (${ev.evaluation.rollout}). Nothing was changed in Flagsmith. To act on it, call propose_rollout and ask a person to approve the proposal.`,
+        },
+        ev.evaluation.conditions.map((c) => `${c.passed ? "pass" : "FAIL"} ${c.id}: ${c.reason}`).join("\n"),
+      );
+    }),
+  );
+
+  server.registerTool(
+    "propose_rollout",
+    {
+      title: "Propose ending the experiment with the rule's outcome",
+      description:
+        "Evaluate the registered rule and write a rollout proposal: the experiment, the rule's outcome and reasons, the exact End Experiment request (rollout_decision control, or variant with the winning option's id), what the flag will serve afterwards and a short summary. Returns a proposal id and the command a person must run at a terminal to approve it. This sends nothing to Flagsmith. After calling it, stop and ask the person to review and approve; do not try to approve it yourself. Refused when the rule is not the registered one or the experiment is not running.",
+      inputSchema: proposeRolloutInput,
+      outputSchema: proposeRolloutOutput,
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    guarded(async ({ experiment_id, rule_path }) => {
+      const { stored, file, issue, audit } = await rollouts().propose(experiment_id, rule_path);
+      const p = stored.proposal;
+      const command = approveCommand(stored.proposal_id);
+      const gh = rolloutConfig?.github ?? null;
+      const viaGithub =
+        issue !== null && "url" in issue
+          ? ` Or one of ${gh?.approvers.join(", ")} comments \`/approve ${stored.proposal_id}\` on ${issue.url}.`
+          : issue !== null
+            ? ` Opening the GitHub issue failed (${issue.error}), so only the terminal approval is available.`
+            : "";
+      return ok(
+        {
+          proposal_id: stored.proposal_id,
+          proposal_sha256: stored.proposal_sha256,
+          status: "awaiting_approval",
+          outcome: p.evaluation.outcome,
+          rollout: p.evaluation.rollout,
+          request: p.request,
+          after: p.after,
+          summary: p.summary,
+          approve_command: command,
+          github_issue: issue !== null && "url" in issue ? issue : null,
+          proposal_file: file,
+          audit,
+          note: `Nothing was sent to Flagsmith. Show the person this proposal and ask them to run \`${command}\` at their own terminal.${viaGithub} Call apply_rollout with proposal_id ${stored.proposal_id} only after they say they approved it; it refuses until then.`,
+        },
+        p.summary,
+      );
+    }),
+  );
+
+  server.registerTool(
+    "apply_rollout",
+    {
+      title: "Apply an approved rollout proposal",
+      description:
+        "Send the End Experiment request of a proposal a person has approved, then read the experiment and the flag back and return a receipt. Refuses, sending nothing, unless an approval for exactly this proposal exists, verifies with this server's approval secret, has not expired and has not been used; and unless the audit log verifies, the rule is still the registered one and the experiment is still running. Approvals come from a person running `forkbill-mcp approve <proposal-id>` at a terminal or, when configured, from a `/approve <proposal-id>` comment by an allowed GitHub login on the proposal's issue; this server cannot create either. Every refusal and every apply is logged.",
+      inputSchema: applyRolloutInput,
+      outputSchema: applyRolloutOutput,
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+    },
+    guarded(async ({ proposal_id }) => {
+      const sdkCheck =
+        config?.environmentKey != null
+          ? async (flag: string) => {
+              const client = flagsmith().client;
+              const out: Array<{ identity: string; value: string | null; variant: string | null }> = [];
+              for (let i = 0; i < 3; i++) {
+                const identity = `rollout-check:${proposal_id}:${i}`;
+                const f = (await client.getIdentityFlags(identity)).getFlag(flag);
+                let value: string | null = f.value == null ? null : String(f.value);
+                try {
+                  const parsed = JSON.parse(String(f.value)) as { policy?: unknown };
+                  if (typeof parsed.policy === "string") value = `policy ${parsed.policy}`;
+                } catch {
+                  // not a policy
+                }
+                out.push({ identity, value, variant: f.variant ?? null });
+              }
+              return out;
+            }
+          : undefined;
+      let receipt;
+      try {
+        receipt = await rollouts().apply(proposal_id, secret(), sdkCheck);
+      } catch (err) {
+        if (err instanceof RolloutRefusal) {
+          const final = /already applied|, not running|was changed after it was written|not a proposal id|no proposal/.test(err.message);
+          return fail(
+            `Refused: ${err.message}. Nothing was sent to Flagsmith.${final ? "" : ` Ask the person to review the proposal and run \`${approveCommand(proposal_id)}\` if they agree.`}`,
+          );
+        }
+        throw err;
+      }
+      return ok(receipt, receipt.verified ? receipt.summary : `${receipt.summary}\nTell the person: Flagsmith does not read back as the proposal said.`);
     }),
   );
 

@@ -26,7 +26,18 @@ test("the built server over stdio: list the tools, run a task through them again
     assert.match(client.getServerVersion()?.version ?? "", /^\d+\.\d+\.\d+$/);
 
     const tools = (await client.listTools()).tools.map((t) => t.name).sort();
-    assert.deepEqual(tools, ["explain_assignment", "get_kill_switch", "get_routing_policy", "price_usage", "report_outcome"]);
+    assert.deepEqual(tools, [
+      "apply_rollout",
+      "evaluate_decision_rule",
+      "explain_assignment",
+      "get_experiment_results",
+      "get_kill_switch",
+      "get_routing_policy",
+      "price_usage",
+      "propose_rollout",
+      "register_decision_rule",
+      "report_outcome",
+    ]);
 
     const call = async (name: string, args: Record<string, unknown> = {}): Promise<Record<string, any>> => {
       const result = await client.callTool({ name, arguments: args });

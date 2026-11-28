@@ -1,6 +1,6 @@
 {
   "name": "forkbill",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Routed lanes for Node agent loops, driven by a Flagsmith experiment flag: policy per task, exposure, outcome events, pricing and offline assignment checks",
   "license": "MIT",
   "type": "module",

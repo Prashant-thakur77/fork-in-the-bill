@@ -14,6 +14,13 @@ checks that Flagsmith accepted what was sent.
 The server never chooses an arm. If Flagsmith cannot serve a valid policy, the tool returns
 Flagsmith's error and no models.
 
+Since 0.2.0 it also ends the experiment, with a person in the middle. The agent reads
+Flagsmith's results, applies a decision rule that was registered before the experiment started,
+and proposes the End Experiment call the rule calls for. Nothing changes in Flagsmith until a
+person approves that exact proposal at a terminal (or with a GitHub comment). The agent then
+applies it and gets a receipt, and every step goes into a hash-chained audit log. See
+[Rolling out the winner](#rolling-out-the-winner-after-a-person-approves).
+
 ## Run it
 
 Node 22 or later. The server speaks MCP over stdio, so an MCP client starts it:
@@ -50,6 +57,11 @@ A boolean flag named `routing_kill` is the kill switch.
 | `get_kill_switch` | Reads the kill switch flag. | yes, one read |
 | `explain_assignment` | Re-derives an identity's arm from a saved environment document and shows the working. | no |
 | `price_usage` | Turns token counts into dollars with the pricing table. | no |
+| `register_decision_rule` | Records a rule file's SHA-256 for an experiment that has not started. | reads the experiment |
+| `get_experiment_results` | Summarises Flagsmith's results per metric: n, mean, chance to win, lift, interval, sample-ratio p. | reads (and refreshes) results |
+| `evaluate_decision_rule` | Applies the registered rule and says ship or keep, with the reason per condition. | reads results |
+| `propose_rollout` | Writes a proposal with the exact End Experiment request and the approve command. | no write |
+| `apply_rollout` | Sends that request once a valid approval exists, reads it back, returns a receipt. | yes, after approval |
 
 ### get_routing_policy
 
@@ -125,6 +137,197 @@ Returns dollars per call, per lane and in total, rounded to six places as `task_
 compared with the policy's `usd_per_task` cap. Prices are flat per-token rates; a higher tier that
 a provider charges above some prompt length is not applied.
 
+## Rolling out the winner after a person approves
+
+The agent does the reading and the arithmetic, and a person makes the change. The agent can, on its
+own:
+
+- register a decision rule for an experiment that has been created but not started;
+- read the experiment's results from Flagsmith;
+- apply the registered rule to them and say ship or keep, condition by condition;
+- write a proposal: the exact End Experiment request, what the flag will serve afterwards, and
+  the command that approves it.
+
+It stops there. Ending the experiment changes what every identity gets, so `apply_rollout`
+refuses until a person has approved that exact proposal. The flow, as
+[example 10](https://github.com/Prashant-thakur77/fork-in-the-bill/tree/main/examples/10-approval-rollout)
+ran it against a self-hosted Flagsmith:
+
+```text
+register_decision_rule  experiment 1 is "created": rule.json sha256 c3ee2dd5... recorded at audit seq 0
+(the experiment is started and runs)
+get_experiment_results  task_cost lanes_v1: chance_to_win=1.000 lift=-0.320 interval=[-0.384, -0.255] ...
+evaluate_decision_rule  an edited copy of rule.json: refused, its hash is not the registered one
+evaluate_decision_rule  pass primary, pass guardrail, pass no_guardrail_loss: ship lanes_v1
+propose_rollout         rp-...: POST .../experiments/1/complete/ {"rollout_decision":"variant","rollout_variant":1}
+apply_rollout           refused: nobody has approved proposal rp-... yet. Nothing was sent to Flagsmith.
+$ forkbill-mcp approve rp-...      (a person, at a terminal: reads the proposal, types "approve")
+apply_rollout           Applied. Experiment completed with variant (lanes_v1); Flagsmith reads back as proposed.
+```
+
+### The decision rule
+
+A JSON file, written before the experiment starts. Its SHA-256 is what gets registered, so the
+bytes of the file are the rule:
+
+```json
+{
+  "forkbill_rule": 1,
+  "name": "roll out lanes_v1 if it costs less and solves no fewer tasks",
+  "control": "control",
+  "treatment": "lanes_v1",
+  "primary": { "metric": "task_cost", "min_chance_to_win": 0.95 },
+  "guardrail": { "metric": "task_solved", "margin": 0.2, "min_probability": 0.9, "prior": [1, 1] },
+  "no_guardrail_loss": { "metric": "task_solved", "losing_below": 0.05 }
+}
+```
+
+Ship the treatment only if all three hold: Flagsmith's chance to beat control on the primary
+metric is at least `min_chance_to_win`; the probability that the guardrail metric fell by no more
+than `margin` is at least `min_probability` (Beta posteriors for an occurrence metric, integrated
+numerically; a normal approximation for a mean); and Flagsmith's chance to beat control on the
+guardrail is not below `losing_below`. A metric with no verdict yet fails its condition. Unknown
+fields are refused, so a typo cannot drop a condition. The evaluation is the kit's
+`evaluateDecisionRule`; on experiment 2's saved Flagsmith answer, with the study's registered
+thresholds, it keeps control because the cost and guardrail conditions both fail, which is the
+decision the study applied.
+
+### The tools
+
+`register_decision_rule` (`experiment_id`, `rule_path`) reads the experiment and refuses unless
+its status is `created`: a rule registered after results exist is not a pre-registration. It
+also refuses a treatment that is not a variant of the flag, a metric the experiment does not
+have, and a second, different rule for the same experiment. The record, with the rule's text, goes
+into the audit log.
+
+`get_experiment_results` (`experiment_id`, `refresh`, default true) asks Flagsmith to recompute
+the results, waits for it, and returns per metric and variant the identities, mean and standard
+deviation, and Flagsmith's chance to win, lift and interval, plus exposures per variant and the
+sample-ratio p-value. The raw answer is saved under the state directory with its SHA-256.
+
+`evaluate_decision_rule` (`experiment_id`, `rule_path`, `refresh`, default false) refuses a rule
+file whose hash is not the registered one, naming both hashes, and otherwise returns `ship` or
+`keep` with each condition's value, bar and reason.
+
+`propose_rollout` (`experiment_id`, `rule_path`) evaluates the rule again and writes a proposal
+for a running experiment: the rule's hash and registration, the results' time and hash, the
+outcome with its reasons, the request (`POST .../experiments/<id>/complete/` with
+`rollout_decision: "variant"` and the winning option's id, or `rollout_decision: "control"`),
+what the flag will serve afterwards, and a one-paragraph summary. The proposal id is `rp-` and the
+first 16 hex digits of the SHA-256 of that content, so any change to it is a different proposal.
+The result carries the command a person runs to approve it. Nothing is sent to Flagsmith.
+
+`apply_rollout` (`proposal_id`) checks, in this order, that the proposal file still hashes to its
+id and is in the log, that it was not applied before, that the audit log's chain verifies, that
+the rule is still the registered one, that a valid approval exists, and that the experiment is
+still running. Then it sends the request, reads the experiment and the environment's feature
+state back, reads the flag for three new identities through the SDK when an environment key is
+configured, and returns a receipt with `checks` and `verified`. A refusal sends nothing and is
+logged with its reason.
+
+### Approving
+
+```sh
+export FORKBILL_APPROVAL_SECRET_FILE=~/.forkbill-approval-secret   # the same secret the server has
+forkbill-mcp approve rp-1a2b3c4d5e6f7a8b
+```
+
+`approve` refuses at once when stdin is not a terminal. Otherwise it checks the proposal against
+its id and the audit log, prints it (experiment, rule hash and registration, results, each
+condition, the exact request, what the flag serves afterwards), and asks for the word `approve`.
+Anything else declines, and the decline is logged. On `approve` it writes an approval signed with
+HMAC-SHA256 over the proposal id and hash, the approver (`--as`, default user@host), and the
+approval's time and expiry (`--valid-minutes`, default 60). The server holds the same secret
+only to verify approvals; it never puts it in a result, a log line or an error. One approval
+is good for one apply.
+
+Approval by GitHub comment is the other way in. Set `FORKBILL_GITHUB_REPO` (`owner/name`) and
+`FORKBILL_APPROVERS` (logins), and `propose_rollout` opens an issue holding the proposal with the
+GitHub CLI's login. A comment whose whole text is `/approve <proposal-id>`, by a listed login,
+never edited, written after the proposal and less than `FORKBILL_GITHUB_APPROVAL_MINUTES` (1440)
+old, approves it. The server reads comments and never writes one.
+
+### What the approval step prevents, and what it does not
+
+It prevents an agent that can only call this server's tools from changing the flag on its own.
+No tool sends End Experiment without an approval that verifies with a secret the agent never
+sees. An approval is bound to one proposal's hash, expires, and is used up by one apply, so it
+cannot be replayed for a different request or a second time. The rule cannot be swapped once the
+experiment is running, and an edit to an earlier audit record stops every later apply.
+
+It does not stop an agent that can run commands as the same operating-system user as the
+server. HMAC is symmetric: the server has to hold the secret to verify, so anything that can read
+the server's environment, the MCP client's configuration or the secret file can sign an approval.
+The terminal check is not a boundary either: `script(1)` gives any program a pseudo-terminal, which
+is how example 10 types the person's answer. Other limits:
+
+- The audit log is hash-chained, not signed. It shows an edited record, but someone who can write
+  the file can rewrite the whole chain consistently. Keep the last hash somewhere else (a commit,
+  a ticket) if that matters.
+- The Admin API key in the server's environment can do anything Flagsmith lets it do. An agent
+  that can read it does not need this server at all.
+- A proposal is only as right as Flagsmith's answer. The raw answer is saved and hashed so that
+  a person can check it. The approved request is sent as it was approved: if traffic continues
+  after the proposal, the results can move, and the expiry bounds how far.
+
+So run the agent without a shell as the server's user, for example with the server in its own
+container or under its own account, and keep the secret in a file only that account can read
+(`FORKBILL_APPROVAL_SECRET_FILE`). The stronger option is GitHub: the approval then comes from
+the approver's own GitHub account on another machine. The server only reads it, and if the
+server's `gh` login is a reader that is not in `FORKBILL_APPROVERS`, even an agent with that
+login cannot approve.
+
+### Configuration
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `FLAGSMITH_ENVIRONMENT` | The environment key the Admin API paths use. It is never written to a file or shown; files record a hash of it. | none |
+| `FORKBILL_ADMIN_VIA` | `http`, or `cli` to send Admin API calls through the Flagsmith CLI's own login (`flagsmith api`). | `http` |
+| `FLAGSMITH_ADMIN_API_URL` | Admin API base, for example `http://localhost:8000/api/v1/` or `https://api.flagsmith.com/api/v1/`. | none |
+| `FLAGSMITH_ADMIN_API_KEY` | An organisation API key, sent as `Authorization: Api-Key <key>`. | none |
+| `FLAGSMITH_BIN` | The Flagsmith CLI, with `FORKBILL_ADMIN_VIA=cli`. | `flagsmith` |
+| `FORKBILL_STATE_DIR` | Proposals, approvals, saved results and `audit.jsonl`. | `~/.forkbill` |
+| `FORKBILL_APPROVAL_SECRET` | The approval secret, 32 characters or more. `FORKBILL_APPROVAL_SECRET_FILE` reads it from a file instead. | none |
+| `FORKBILL_GITHUB_REPO`, `FORKBILL_APPROVERS` | Approval by issue comment: the repository and the logins allowed to approve. | off |
+| `FORKBILL_GITHUB_APPROVAL_MINUTES`, `FORKBILL_GH_BIN` | How long an approving comment counts, and the GitHub CLI. | 1440, `gh` |
+
+```json
+{
+  "mcpServers": {
+    "forkbill": {
+      "command": "npx",
+      "args": ["-y", "forkbill-mcp@0.2.0"],
+      "env": {
+        "FLAGSMITH_SERVER_KEY": "<server-side key>",
+        "FLAGSMITH_SDK_API_URL": "http://localhost:8000/api/v1/",
+        "FLAGSMITH_EVENTS_API_URL": "http://localhost:8000/api/",
+        "FLAGSMITH_ENVIRONMENT": "<environment key>",
+        "FLAGSMITH_ADMIN_API_URL": "http://localhost:8000/api/v1/",
+        "FLAGSMITH_ADMIN_API_KEY": "<organisation API key>",
+        "FORKBILL_STATE_DIR": "/home/you/.forkbill",
+        "FORKBILL_APPROVAL_SECRET_FILE": "/home/you/.forkbill-approval-secret"
+      }
+    }
+  }
+}
+```
+
+The person who approves needs the same `FORKBILL_STATE_DIR` and the same secret
+(`openssl rand -hex 32 > ~/.forkbill-approval-secret; chmod 600 ~/.forkbill-approval-secret`).
+
+### The audit log
+
+`<state>/audit.jsonl` uses the repository's ledger format (`integrity/ledger.py`): one record per
+line, `hash = sha256(prev_hash + canonical_json(payload))`, kind `config`, and the step in
+`payload.event`: `rule_registered`, `rule_evaluated`, `rollout_proposed`, `rollout_issue_opened`,
+`apply_refused`, `rollout_declined`, `rollout_approved`, `rollout_applied`, `apply_failed`. The
+canonical JSON is byte for byte Python's, so either verifier checks it:
+
+```sh
+forkbill-mcp verify-log                                  # this package
+python -m integrity.verify_ledger ~/.forkbill/audit.jsonl   # the repository's verifier
+```
+
 ## Resources and prompt
 
 | URI | Contents |
@@ -159,7 +362,8 @@ Logs go to stderr as JSON lines. The key is never logged and is stripped from ev
 and error before it leaves the server.
 
 With no key set, the server still starts: `explain_assignment` and `price_usage` work, and the
-other three tools return an error that names the variable to set.
+other routing tools return an error that names the variable to set. The rollout tools have their
+own settings, listed under [Configuration](#configuration), and say the same when one is missing.
 
 A pricing table is JSON shaped like this, in US dollars per million tokens:
 
@@ -353,7 +557,9 @@ await app.server.connect(new StdioServerTransport());
 ```
 
 `createForkbillServer` also takes a `fetch`, which is how the tests put a fake Flagsmith under
-the real SDK.
+the real SDK, and `adminFetch`, `now` and `home` for the rollout tools. `Rollout`,
+`RolloutState`, `signApproval`, `approvalProblem` and `runApprove` are exported for a host that
+wants the same flow without MCP.
 
 ## Develop and test
 
@@ -372,6 +578,15 @@ if a request goes anywhere else. The end-to-end test starts the built server ove
 points it at a fake HTTP server on `127.0.0.1`. The bucketing tests compare against values written
 by the Python implementation (`kit/ts/test/fixtures/make_fixtures.py`), and one test re-derives
 every arm recorded in the repository's committed experiment run from its saved snapshot.
+
+The rollout tests run against a fake Admin API on `127.0.0.1` that serves a real results answer
+from a self-hosted Flagsmith. They cover registration (only while `created`, only once), the
+refusal of an edited rule, the proposal's exact request and that it sends nothing, `apply_rollout`
+refusing with no approval, a wrong secret, an edited approval, another proposal's approval, an
+expired one and an edited proposal, the one End Experiment call a valid approval allows, a
+Flagsmith error on that call, `approve` refusing a pipe and signing at a stand-in terminal, the
+GitHub comment rules with a fake `gh`, and the audit log verifying in TypeScript and, when a
+Python with the repository's packages is found (`FORKBILL_PYTHON`), in `integrity/verify_ledger.py`.
 
 ## Licence
 

@@ -1,7 +1,7 @@
 {
   "name": "forkbill-mcp",
-  "version": "0.1.0",
-  "description": "MCP server that puts an agent's model routing behind a Flagsmith experiment: Flagsmith picks the arm, the agent reports the outcome, and the assignment can be re-checked offline",
+  "version": "0.2.0",
+  "description": "MCP server that puts an agent's model routing behind a Flagsmith experiment, then proposes the winner's rollout under a pre-registered rule and applies it only after a person approves",
   "license": "MIT",
   "type": "module",
   "bin": {
@@ -50,7 +50,7 @@
   "dependencies": {
     "@flagsmith/nodejs": "^9.5.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "forkbill": "^0.1.0",
+    "forkbill": "^0.2.0",
     "pino": "^10.4.0",
     "zod": "^4.6.7"
   },

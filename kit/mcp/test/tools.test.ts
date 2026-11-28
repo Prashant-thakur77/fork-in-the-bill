@@ -72,10 +72,18 @@ async function start(fakeOptions: FakeOptions = {}, env: Record<string, string> 
 test("the server lists its tools, resources and prompt", async () => {
   const h = await start();
   const tools = (await h.client.listTools()).tools;
-  assert.deepEqual(
-    tools.map((t) => t.name).sort(),
-    ["explain_assignment", "get_kill_switch", "get_routing_policy", "price_usage", "report_outcome"],
-  );
+  assert.deepEqual(tools.map((t) => t.name).sort(), [
+    "apply_rollout",
+    "evaluate_decision_rule",
+    "explain_assignment",
+    "get_experiment_results",
+    "get_kill_switch",
+    "get_routing_policy",
+    "price_usage",
+    "propose_rollout",
+    "register_decision_rule",
+    "report_outcome",
+  ]);
   for (const tool of tools) {
     assert.ok((tool.description ?? "").length > 80, tool.name);
     assert.equal(tool.inputSchema.type, "object");

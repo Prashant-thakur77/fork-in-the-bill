@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ConfigError, describeConfig, loadConfig } from "../src/index.js";
+import { approvalSecret, ConfigError, describeConfig, loadConfig, loadRolloutConfig } from "../src/index.js";
 
 test("defaults: Flagsmith Cloud, remote mode, the kit's flag names", () => {
   const c = loadConfig({});
@@ -68,6 +68,30 @@ test("bad values name the variable and never echo a secret", () => {
     () => loadConfig({ FLAGSMITH_EVENTS_API_URL: "http://user:pw@localhost:8000/api/" }),
     (err: unknown) => err instanceof ConfigError && /must not carry credentials/.test(err.message) && !err.message.includes("user:pw"),
   );
+});
+
+test("the rollout settings: defaults, the GitHub option and its checks", () => {
+  assert.deepEqual(loadRolloutConfig({}, "/home/p"), {
+    github: null,
+    adminVia: "http",
+    adminApiUrl: null,
+    adminApiKey: null,
+    flagsmithBin: "flagsmith",
+    environment: null,
+    stateDir: "/home/p/.forkbill",
+  });
+  const gh = loadRolloutConfig({ FORKBILL_GITHUB_REPO: "acme/widgets", FORKBILL_APPROVERS: "@alice bob,carol" }, "/h");
+  assert.deepEqual(gh.github, { repo: "acme/widgets", approvers: ["alice", "bob", "carol"], bin: "gh", lifetimeMinutes: 1440 });
+  assert.throws(() => loadRolloutConfig({ FORKBILL_GITHUB_REPO: "acme" }, "/h"), /owner\/name/);
+  assert.throws(() => loadRolloutConfig({ FORKBILL_GITHUB_REPO: "acme/widgets" }, "/h"), /FORKBILL_APPROVERS must list/);
+  assert.throws(() => loadRolloutConfig({ FORKBILL_ADMIN_VIA: "ssh" }, "/h"), /FORKBILL_ADMIN_VIA must be http or cli/);
+  assert.throws(
+    () => loadRolloutConfig({ FLAGSMITH_ADMIN_API_URL: "http://k:secret@localhost:8000/api/v1/" }, "/h"),
+    (err: unknown) => err instanceof ConfigError && !err.message.includes("secret"),
+  );
+  assert.equal(approvalSecret({}, () => ""), null);
+  assert.throws(() => approvalSecret({ FORKBILL_APPROVAL_SECRET: "short" }, () => ""), /at least 32 characters/);
+  assert.equal(approvalSecret({ FORKBILL_APPROVAL_SECRET_FILE: "/s" }, () => `${"x".repeat(40)}\n`), "x".repeat(40));
 });
 
 test("the described configuration says whether a key is set and never shows it", () => {

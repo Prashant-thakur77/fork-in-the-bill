@@ -241,3 +241,156 @@ export const priceUsageOutput = {
     unit: z.string(),
   }),
 };
+
+// Rollout tools ---------------------------------------------------------------------------------
+
+const experimentId = z
+  .number()
+  .int()
+  .min(1)
+  .describe("The Flagsmith experiment's numeric id, in the environment this server is configured for (FLAGSMITH_ENVIRONMENT).");
+
+const rulePath = z
+  .string()
+  .min(1)
+  .describe(
+    "Path of the decision rule file (JSON) on the machine the server runs on. Its SHA-256 is what gets registered and checked, so the bytes of the file are the rule.",
+  );
+
+const condition = z.object({
+  id: z.enum(["primary", "guardrail", "no_guardrail_loss"]),
+  metric: z.string(),
+  passed: z.boolean(),
+  value: z.number().nullable(),
+  bar: z.number(),
+  comparison: z.enum(["at_least", "not_below"]),
+  reason: z.string(),
+});
+
+const evaluation = z.object({
+  outcome: z.enum(["ship", "keep"]),
+  rollout: z.string().describe("The variant key the rule rolls out: the treatment, or control."),
+  conditions: z.array(condition),
+  reason: z.string(),
+});
+
+const audit = z.object({ seq: z.number(), hash: z.string() }).describe("The audit log record this call appended.");
+
+const endRequest = z.object({
+  method: z.literal("POST"),
+  url: z.string().describe("The End Experiment URL, with the environment key shown as {environment}."),
+  body: z.record(z.string(), z.unknown()),
+});
+
+export const registerRuleInput = { experiment_id: experimentId, rule_path: rulePath };
+
+export const registerRuleOutput = {
+  experiment_id: z.number(),
+  rule_sha256: z.string(),
+  already_registered: z.boolean(),
+  registration: z.object({ seq: z.number(), hash: z.string(), ts: z.string(), rule_sha256: z.string(), experiment_status: z.string() }),
+  note: z.string(),
+};
+
+export const getResultsInput = {
+  experiment_id: experimentId,
+  refresh: z
+    .boolean()
+    .default(true)
+    .describe("Ask Flagsmith to recompute the results first and wait for it (default true). False reads the last computed results."),
+};
+
+const metricSummary = z.object({
+  metric: z.string().describe("The metric's name, or its id when the experiment does not list it."),
+  aggregation: z.string().nullable(),
+  direction: z.string().nullable(),
+  variants: z.record(z.string(), z.object({ n: z.number(), mean: z.number().nullable(), sd: z.number().nullable() })),
+  inference: z
+    .record(
+      z.string(),
+      z.object({ chance_to_win: z.number(), lift: z.number(), interval: z.tuple([z.number(), z.number()]) }).nullable(),
+    )
+    .describe("Flagsmith's verdict for each variant against control: chance to win, relative lift and its interval. Null until there is enough data."),
+});
+
+export const getResultsOutput = {
+  experiment: z.object({
+    id: z.number(),
+    name: z.string(),
+    status: z.string(),
+    feature: z.string(),
+    variants: z.record(z.string(), z.number()).describe("Variant key to multivariate option id."),
+    started_at: z.string().nullable(),
+    ended_at: z.string().nullable(),
+  }),
+  as_of: z.string().nullable(),
+  is_final: z.boolean().nullable(),
+  sample_ratio_p: z.number().nullable().describe("Flagsmith's sample-ratio mismatch p-value; null when it computed none."),
+  exposures: z.record(z.string(), z.number()).describe("Identities exposed per variant."),
+  metrics: z.array(metricSummary),
+  results_sha256: z.string().describe("SHA-256 of Flagsmith's raw answer as canonical JSON."),
+  saved_to: z.string().describe("Where the raw answer was saved."),
+};
+
+export const evaluateRuleInput = {
+  experiment_id: experimentId,
+  rule_path: rulePath,
+  refresh: z.boolean().default(false).describe("Refresh Flagsmith's results before evaluating (default false: the last computed results)."),
+};
+
+export const evaluateRuleOutput = {
+  experiment_id: z.number(),
+  rule_sha256: z.string(),
+  registered: z.object({ seq: z.number(), ts: z.string(), rule_sha256: z.string(), experiment_status: z.string() }),
+  results_as_of: z.string().nullable(),
+  results_sha256: z.string(),
+  evaluation,
+  audit,
+  note: z.string(),
+};
+
+export const proposeRolloutInput = { experiment_id: experimentId, rule_path: rulePath };
+
+export const proposeRolloutOutput = {
+  proposal_id: z.string(),
+  proposal_sha256: z.string(),
+  status: z.literal("awaiting_approval"),
+  outcome: z.enum(["ship", "keep"]),
+  rollout: z.string(),
+  request: endRequest.describe("The exact request apply_rollout will send once a person approves. Nothing has been sent."),
+  after: z.object({ rollout: z.string(), serves: z.string(), value: z.string().nullable() }),
+  summary: z.string().describe("The proposal in a few lines: the change, the rule's three conditions with figures and bars, what the flag serves afterwards."),
+  approve_command: z.string().describe("The command a person runs at a terminal to approve this proposal."),
+  github_issue: z
+    .object({ url: z.string(), number: z.number() })
+    .nullable()
+    .describe("The issue opened for the proposal when approval by GitHub comment is configured; an allowed login approves by commenting /approve <proposal_id>."),
+  proposal_file: z.string(),
+  audit,
+  note: z.string(),
+};
+
+export const applyRolloutInput = {
+  proposal_id: z.string().regex(/^rp-[0-9a-f]{16}$/).describe("The id propose_rollout returned, rp- and 16 hex digits."),
+};
+
+export const applyRolloutOutput = {
+  proposal_id: z.string(),
+  proposal_sha256: z.string(),
+  summary: z.string().describe("The receipt in a few lines: what was sent, what Flagsmith reads back as, and each check."),
+  approval: z.object({
+    approver: z.string(),
+    via: z.enum(["tty", "github"]),
+    approved_at: z.string(),
+    expires_at: z.string(),
+    evidence: z.string().describe("sha256 of the signed approval file, or the URL of the approving GitHub comment."),
+  }),
+  sent: endRequest,
+  flagsmith_answer: z.record(z.string(), z.unknown()),
+  experiment_after: z.record(z.string(), z.unknown()),
+  flag_after: z.record(z.string(), z.unknown()),
+  sdk_check: z.unknown(),
+  checks: z.record(z.string(), z.boolean()),
+  verified: z.boolean().describe("True when Flagsmith reads back as the proposal said it would."),
+  audit: z.object({ seq: z.number(), hash: z.string(), log: z.string() }),
+};

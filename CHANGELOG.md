@@ -6,6 +6,10 @@ Notable changes to this project, newest first. Versions are git tags. Result fig
 
 ### Added
 
+- `forkbill-mcp` 0.2.0: five tools that end an experiment with a person in the middle. `register_decision_rule` records a rule file's SHA-256 while the experiment is still `created`; `get_experiment_results` summarises Flagsmith's results per metric; `evaluate_decision_rule` applies the registered rule (and refuses any other file); `propose_rollout` writes the exact End Experiment request and sends nothing; `apply_rollout` sends it only with a valid approval for that exact proposal, then reads the experiment and the flag back. A person approves with `forkbill-mcp approve <proposal-id>` at a terminal (HMAC-signed, expiring, single use; refused when stdin is not a TTY) or, optionally, with a `/approve <proposal-id>` comment by an allowed GitHub login. Every step goes into a hash-chained audit log; `forkbill-mcp verify-log` checks it. The README states what the approval step prevents and what it does not.
+- `forkbill` 0.2.0: `Ledger`, `verifyLedger` and `canonicalJson`, the repository's ledger format in TypeScript, byte for byte compatible with `integrity/ledger.py` and tested in both directions; `parseDecisionRule`, `summarizeResults` and `evaluateDecisionRule` for a written decision rule on Flagsmith's results.
+- `examples/10-approval-rollout`: the whole flow against a self-hosted Flagsmith with simulated traffic, driven over stdio by a scripted client, with the terminal approval recorded.
+
 - Experiment 2's run records, transcripts, analysis and result: the draft-review worker role (`lanes_v2`) lost to the rolled-out `lanes_v1` by the registered rule, a negative result published in full.
 - `analysis/decide.py`: applies the registered decision rule in Flagsmith (End Experiment with the rule's rollout decision) after checking the registration hash and the experiment's status, and records the call in the run ledger.
 - Four secondary analyses, added after experiment 1 had ended and been decided (D29). None was registered and none changes a decision; each runs for experiment 2 as soon as `runs/exp2` is committed.
