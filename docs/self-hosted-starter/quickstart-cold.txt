@@ -1,0 +1,109 @@
+$ COMPOSE_PROJECT_NAME=forkbill-starter FLAGSMITH_PORT=8340 STARTER_APP_PORT=8341 selfhost/quickstart.sh --no-open
+# Fresh clone at commit 7bfce79, empty volumes, no Flagsmith CLI, the sample app image removed (Docker's build cache
+# from earlier runs was still there; the Flagsmith and Postgres images were already pulled on this host).
+# Validator VM (16 cores, 61 GiB) shared with other jobs: load average 28.8 at the start, 36.3 at the end.
+# Project name and ports set because other Flagsmith stacks held 8000 on this host. "wall" is from /usr/bin/time.
+
+Experimentation starter for self-hosted Flagsmith (compose project forkbill-starter)
+
+== prerequisites
+  ok    Docker 29.10.1, daemon reachable (16 CPUs)
+  ok    Docker Compose 5.8.0
+  ok    curl, jq, openssl, tar
+  ok    Docker memory 61 GiB (the stack uses about 1 GiB)
+  ok    49220 MiB of memory available
+  ok    535 GB free for images
+  ok    port 8340 free for FLAGSMITH_PORT
+  ok    port 8341 free for STARTER_APP_PORT
+  ok    subnet 10.213.0.0/24
+  ...   Flagsmith CLI v2 not found; fetching v2.0.0 from GitHub releases into selfhost/.tools/bin
+  ok    Flagsmith CLI v2.0.0 (selfhost/.tools/bin/flagsmith)
+
+== Flagsmith with Experimentation (selfhost/bootstrap.sh)
+wrote selfhost/.env with random secrets
+== docker compose up
+waiting for http://localhost:8340/health/liveness/ ..... up
+== first-run initialisation (flagsmith bootstrap)
+Superuser "admin@forkbill.local" created successfully.
+Organisation "Fork in the Bill (self-hosted demo)" created successfully.
+Project "forkbill-selfhost-demo" created successfully.
+admin password set
+master API key created
+== CLI auth
+Instance            http://localhost:8340
+Identity            Master API key
+Organisations       Fork in the Bill (self-hosted demo) (1)
+Credential source   $FLAGSMITH_API_KEY_localhost_8340
+== environment Demo
+created
+CLI bound: {"project":1,"apiUrl":"http://localhost:8340"}
+server-side SDK key created
+Edge Proxy key pair written (start it with: docker compose -f selfhost/docker-compose.yml --profile edge up -d)
+== warehouse: Flagsmith database (Postgres, evaluation only)
+{"name":"Flagsmith database - Demo","warehouse_type":"postgres","config":{"source":"flagsmith_database"},"status":"connected"}
+
+
+== registration (hashed before the experiment exists)
+selfhost/starter/registration.md sha256 a7674c592ee985ab69a85147ab67b789d38264a8d5cfb3b3565e608ea750eecc
+recorded in selfhost/.state/starter/registration.sha256; it goes into the experiment's hypothesis
+
+== sample app image (selfhost/starter)
+built
+
+== flag, variant, metrics, experiment and webhook (selfhost/starter/experiment.json)
+  metric literals: offered by this instance
+  flag signup_button: created (1), value 'Sign up'
+  variant free_trial: created (1), value 'Start my free trial'
+  switch show_banner: created (2), off
+  metric signup: created (1), occurrence, up
+  metric seconds_on_page: created (2), mean, informational
+  experiment 1: created with registration sha256 a7674c592ee9...
+  experiment 1: started
+  webhook: created, Flagsmith posts flag changes to http://starter-app.internal:8080/webhooks/flagsmith
+
+== sample app and SIMULATED traffic
+sample app up; the traffic generator plays the 4000 registered visitors once (ids sim-00000 up)
+
+Ready after 191 s.
+
+  Sample app           http://localhost:8341/
+  Results dashboard    http://localhost:8341/results
+  Flagsmith dashboard  http://localhost:8340/  (experiment 1 is linked from the results page)
+                       log in as admin@forkbill.local; password: grep ADMIN_PASSWORD selfhost/.state/credentials.env
+
+  Try it: toggle show_banner in the Flagsmith dashboard and watch the results page and the sample app.
+  Stop and delete everything:  selfhost/quickstart.sh --down
+
+== following the experiment (Ctrl-C stops watching; the stack keeps running)
+  0 of 4000 visitors exposed () · Collecting: 0 of 4,000 planned visitors  [191 s]
+  186 of 4000 visitors exposed (control 101, 9 signed up; free_trial 85, 14 signed up) · Collecting: 186 of 4,000 planned visitors  [196 s]
+  387 of 4000 visitors exposed (control 212, 18 signed up; free_trial 175, 29 signed up) · Collecting: 387 of 4,000 planned visitors  [201 s]
+  588 of 4000 visitors exposed (control 308, 26 signed up; free_trial 280, 39 signed up) · Collecting: 588 of 4,000 planned visitors  [206 s]
+  789 of 4000 visitors exposed (control 418, 35 signed up; free_trial 371, 56 signed up) · Collecting: 789 of 4,000 planned visitors  [211 s]
+  990 of 4000 visitors exposed (control 517, 40 signed up; free_trial 473, 65 signed up) · Collecting: 990 of 4,000 planned visitors  [216 s]
+  1191 of 4000 visitors exposed (control 611, 49 signed up; free_trial 580, 71 signed up) · Collecting: 1,191 of 4,000 planned visitors  [221 s]
+  1392 of 4000 visitors exposed (control 704, 58 signed up; free_trial 688, 84 signed up) · Collecting: 1,392 of 4,000 planned visitors  [226 s]
+  1593 of 4000 visitors exposed (control 812, 70 signed up; free_trial 781, 98 signed up) · Collecting: 1,593 of 4,000 planned visitors  [231 s]
+  1794 of 4000 visitors exposed (control 931, 85 signed up; free_trial 863, 109 signed up) · Collecting: 1,794 of 4,000 planned visitors  [236 s]
+  1995 of 4000 visitors exposed (control 1041, 101 signed up; free_trial 954, 121 signed up) · Collecting: 1,995 of 4,000 planned visitors  [241 s]
+  2196 of 4000 visitors exposed (control 1140, 105 signed up; free_trial 1056, 138 signed up) · Collecting: 2,196 of 4,000 planned visitors  [246 s]
+  2398 of 4000 visitors exposed (control 1242, 115 signed up; free_trial 1156, 148 signed up) · Collecting: 2,398 of 4,000 planned visitors  [251 s]
+  2599 of 4000 visitors exposed (control 1343, 131 signed up; free_trial 1256, 162 signed up) · Collecting: 2,599 of 4,000 planned visitors  [256 s]
+  2800 of 4000 visitors exposed (control 1443, 137 signed up; free_trial 1357, 174 signed up) · Collecting: 2,800 of 4,000 planned visitors  [261 s]
+  3001 of 4000 visitors exposed (control 1547, 149 signed up; free_trial 1454, 189 signed up) · Collecting: 3,001 of 4,000 planned visitors  [266 s]
+  3203 of 4000 visitors exposed (control 1644, 158 signed up; free_trial 1559, 206 signed up) · Collecting: 3,203 of 4,000 planned visitors  [271 s]
+  3404 of 4000 visitors exposed (control 1738, 170 signed up; free_trial 1666, 224 signed up) · Collecting: 3,404 of 4,000 planned visitors  [276 s]
+  3606 of 4000 visitors exposed (control 1848, 179 signed up; free_trial 1758, 233 signed up) · Collecting: 3,606 of 4,000 planned visitors  [281 s]
+  3807 of 4000 visitors exposed (control 1951, 189 signed up; free_trial 1856, 246 signed up) · Collecting: 3,807 of 4,000 planned visitors  [286 s]
+  4000 of 4000 visitors exposed (control 2045, 197 signed up; free_trial 1955, 253 signed up) · Planned sample reached; waiting for Flagsmith's results  [291 s]
+  4000 of 4000 visitors exposed (control 2045, 197 signed up; free_trial 1955, 253 signed up) · Roll out free_trial  [312 s]
+
+== Flagsmith's results (as of 2026-11-28T20:15:23.876783Z)
+  metric           control n  control mean  free_trial n  free_trial mean  lift    95% interval      chance_to_win
+  signup           2045       0.0963        1955          0.1294           0.343   [0.107, 0.579]    0.998
+  seconds_on_page  2045       34.194        1955          31.2727          -0.085  [-0.106, -0.065]  0
+
+decision: Roll out free_trial (chance_to_win for signup is 0.998, at least 0.95.)
+registered rule: After 4,000 exposed visitors, roll out free_trial if chance_to_win for signup is at least 0.95; otherwise keep control.
+done in 312 s. To apply the decision in Flagsmith: selfhost/quickstart.sh --decide
+wall 311.66 s

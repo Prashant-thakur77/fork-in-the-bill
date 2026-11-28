@@ -1,0 +1,140 @@
+# Three of the repository's examples, run against the instance selfhost/quickstart.sh started
+# (same selfhost/.state/credentials.env, compose project forkbill-starter).
+
+$ examples/01-python-quickstart/run.sh
+ex01:task-00  arm=lanes_v1  delegate=claude-haiku-5-5   $0.1520  solved=True   sent: task_cost, task_solved, task_turns, task_seconds
+ex01:task-01  arm=control   delegate=claude-sonnet-5-5  $0.2176  solved=True   sent: task_cost, task_solved, task_turns, task_seconds
+ex01:task-02  arm=lanes_v1  delegate=claude-haiku-5-5   $0.2980  solved=False  sent: task_cost, task_turns, task_seconds
+ex01:task-03  arm=control   delegate=claude-sonnet-5-5  $0.4269  solved=False  sent: task_cost, task_turns, task_seconds
+ex01:task-04  arm=control   delegate=claude-sonnet-5-5  $0.3128  solved=False  sent: task_cost, task_turns, task_seconds
+ex01:task-05  arm=lanes_v1  delegate=claude-haiku-5-5   $0.2159  solved=True   sent: task_cost, task_solved, task_turns, task_seconds
+ex01:task-06  arm=control   delegate=claude-sonnet-5-5  $0.2974  solved=True   sent: task_cost, task_solved, task_turns, task_seconds
+ex01:task-07  arm=control   delegate=claude-sonnet-5-5  $0.2922  solved=False  sent: task_cost, task_turns, task_seconds
+arms Flagsmith served: {'control': 5, 'lanes_v1': 3}  (simulated tasks, illustrative prices)
+sent to Flagsmith: 8 exposures + 28 task events = 36
+events sent: 36; rows in Flagsmith's events table for ex01:*: 36 ($flag_exposure 8, task_cost 8, task_seconds 8, task_solved 4, task_turns 8)
+
+$ examples/05-openfeature/run.sh
+openfeature-sdk 0.9.0 | openfeature-provider-flagsmith 1.0.0 | flagsmith 6.7.0
+== part 1: the plain OpenFeature API (no exposure, no events)
+provider: FlagsmithProvider
+ex05:task-00  variant=control   delegate=claude-sonnet-5-5  reason=TARGETING_MATCH; segment=experiment-2-rollout
+ex05:task-01  variant=control   delegate=claude-sonnet-5-5  reason=TARGETING_MATCH; segment=experiment-2-rollout
+ex05:task-02  variant=control   delegate=claude-sonnet-5-5  reason=TARGETING_MATCH; segment=experiment-2-rollout
+routing_kill: value=False
+== part 2: the kit's loop over the same OpenFeature client (exposure and events sent with track())
+ex05:task-00  arm=control   delegate=claude-sonnet-5-5  $0.2573  solved=True   exposed=True  source=experiment
+ex05:task-01  arm=control   delegate=claude-sonnet-5-5  $0.3818  solved=True   exposed=True  source=experiment
+ex05:task-02  arm=control   delegate=claude-sonnet-5-5  $0.2280  solved=True   exposed=True  source=experiment
+ex05:task-03  arm=lanes_v1  delegate=claude-haiku-5-5   $0.2538  solved=True   exposed=True  source=experiment
+ex05:task-04  arm=control   delegate=claude-sonnet-5-5  $0.5901  solved=False  exposed=True  source=experiment
+ex05:task-05  arm=control   delegate=claude-sonnet-5-5  $0.2696  solved=False  exposed=True  source=experiment
+ex05:task-06  arm=control   delegate=claude-sonnet-5-5  $0.3134  solved=False  exposed=True  source=experiment
+ex05:task-07  arm=control   delegate=claude-sonnet-5-5  $0.4675  solved=False  exposed=True  source=experiment
+== check: the Flagsmith SDK on its own serves the same arms (get_identity_flags, no exposure)
+same variant from both paths: 8 of 8
+arms Flagsmith served: {'control': 7, 'lanes_v1': 1}  (simulated tasks, illustrative prices)
+sent to Flagsmith: 8 exposures + 28 task events = 36
+events sent: 36; rows in Flagsmith's events table for ex05:*: 36 ($flag_exposure 8, task_cost 8, task_seconds 8, task_solved 4, task_turns 8)
+
+$ examples/09-compare-modes/run.sh remote local edge edge-local
+== Edge Proxy (compose profile edge)
+Edge Proxy ready
+== forkbill compare: 200 identities (ex09-compare:0000 to 0199) in remote local edge edge-local
+{
+  "identities": 200,
+  "baseline": "remote",
+  "all_agree": true,
+  "first_disagreements": [],
+  "modes": {
+    "remote": {
+      "by_policy": {
+        "control": 99,
+        "lanes_v1": 101
+      },
+      "by_variant": {
+        "control": 99,
+        "lanes_v1": 101
+      },
+      "in_experiment": 200,
+      "errors": 0,
+      "same_policy_as_baseline": 200,
+      "same_variant_as_baseline": 200,
+      "variant_compared": 200
+    },
+    "local": {
+      "by_policy": {
+        "control": 99,
+        "lanes_v1": 101
+      },
+      "by_variant": {
+        "control": 99,
+        "lanes_v1": 101
+      },
+      "in_experiment": 200,
+      "errors": 0,
+      "same_policy_as_baseline": 200,
+      "same_variant_as_baseline": 200,
+      "variant_compared": 200
+    },
+    "edge": {
+      "by_policy": {
+        "control": 99,
+        "lanes_v1": 101
+      },
+      "by_variant": {
+        "(no variant)": 200
+      },
+      "in_experiment": 0,
+      "errors": 0,
+      "same_policy_as_baseline": 200,
+      "same_variant_as_baseline": 0,
+      "variant_compared": 0
+    },
+    "edge-local": {
+      "by_policy": {
+        "control": 99,
+        "lanes_v1": 101
+      },
+      "by_variant": {
+        "control": 99,
+        "lanes_v1": 101
+      },
+      "in_experiment": 200,
+      "errors": 0,
+      "same_policy_as_baseline": 200,
+      "same_variant_as_baseline": 200,
+      "variant_compared": 200
+    }
+  }
+}
+events sent: 0; rows in Flagsmith's events table for ex09-compare:*: 0 ()
+== forkbill demo --mode local: 20 simulated identities, flags evaluated in process
+deterministic fake agent loop (no model calls, illustrative prices)
+{
+  "mode": "local",
+  "client": "flagsmith",
+  "identities": 20,
+  "by_variant": {
+    "control": {
+      "n": 12,
+      "exposed": 12,
+      "cost_mean": 0.5044,
+      "solve_rate": 0.3333,
+      "cost_per_solve": 1.5131,
+      "delegate_share_cost": 0.6589
+    },
+    "lanes_v1": {
+      "n": 8,
+      "exposed": 8,
+      "cost_mean": 0.3373,
+      "solve_rate": 0.625,
+      "cost_per_solve": 0.5397,
+      "delegate_share_cost": 0.3482
+    }
+  }
+}
+events sent: 89; rows in Flagsmith's events table for ex09-local:*: 89 ($flag_exposure 20, task_cost 20, task_seconds 20, task_solved 9, task_turns 20)
+== identities Flagsmith's API has seen, by prefix (Admin API identity search)
+ex09-compare: 200
+ex09-local: 0

@@ -1,0 +1,11 @@
+$ selfhost/quickstart.sh --decide
+decision rule: Roll out free_trial (chance_to_win for signup is 0.999, at least 0.95.)
+{"id":1,"status":"completed","ended_at":"2026-11-28T20:46:11.974521Z","rollout_decision":"variant","rollout_variant":1}
+the flag now serves the outcome to everyone; the webhook shows the change on http://localhost:8341/results
+
+$ curl -s localhost:8341/ (a new visitor, 5 s later)
+data-variant="free_trial" data-exposed="false"
+id="cta">Start my free trial
+
+$ curl -s localhost:8341/api/state | jq (flag, experiment, decision, last webhook)
+{"flag":{"value":"Sign up","split":{"free_trial":100.0}},"experiment":{"status":"completed","rollout_decision":"variant","rollout_variant":1},"decision":"Ended: free_trial rolled out","last_webhook":{"feature":"signup_button","scope":"environment","at":"2026-11-28T20:46:11.990863Z","received_at":"2026-11-28T20:46:13.708130Z","split":[{"option":1,"pct":100.0,"arm":"free_trial"}]}}

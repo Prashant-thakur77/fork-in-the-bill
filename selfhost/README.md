@@ -1,7 +1,42 @@
-# Self-hosted Flagsmith: kit portability demo
+# Self-hosted Flagsmith
 
-This folder runs open-source Flagsmith with Experimentation turned on, on your own machine, and
-runs the `forkbill` kit against it. It shows that the kit works on self-hosted Flagsmith as well
+## Quickstart: one command, then open the results page
+
+```sh
+selfhost/quickstart.sh          # or: make quickstart
+```
+
+That brings up open-source Flagsmith 2.295.2 with Experimentation on 127.0.0.1, a sample app
+whose sign-up button comes from a flag, a pre-registered A/B experiment on 4,000 **simulated**
+visitors, and a local results dashboard. It needs Docker with Compose 2.24 or later, `curl`, `jq`
+and `openssl`; it fetches the Flagsmith CLI if you do not have it. Then:
+
+| | |
+|---|---|
+| http://localhost:8080/results | results dashboard: Flagsmith's results, the decision rule's outcome, the flag's value, flag changes via webhook |
+| http://localhost:8080/ | the sample app |
+| http://localhost:8000/ | the Flagsmith dashboard (`admin@forkbill.local`; password: `grep ADMIN_PASSWORD selfhost/.state/credentials.env`) |
+
+`selfhost/quickstart.sh --decide` ends the experiment with the registered rule's outcome,
+`selfhost/quickstart.sh --down` deletes everything, and `selfhost/starter/export.sh <folder>`
+copies the starter into a folder of its own. Cold start on the verified run: 5 min 12 s to a decision, ready
+to browse after 3 min 11 s. The walkthrough, with real output and screenshots, how to swap in
+your own app, hardware notes and troubleshooting: [`docs/self-hosted-starter.md`](../docs/self-hosted-starter.md).
+
+### For judges (Track 03)
+
+| Criterion | Evidence |
+|---|---|
+| Self-hosted Flagsmith | Flagsmith 2.295.2 and Postgres pinned by digest in [`docker-compose.yml`](docker-compose.yml), Experimentation on, everything on 127.0.0.1, no Flagsmith Cloud; [cold-start log](../docs/self-hosted-starter/quickstart-cold.txt), [experiment in the self-hosted dashboard](../docs/self-hosted-starter/flagsmith-experiment.png) |
+| Integrations and plugins | Signed webhook into the [results page](../docs/self-hosted-starter/results-webhook.png); Python SDK with local evaluation in the [sample app](starter/starter/app.py); the Python and TypeScript kits, OpenFeature, the Edge Proxy profile and the MCP server against the same instance ([one line each](../docs/self-hosted-starter.md#what-plugs-into-the-same-instance)) |
+| Developer tools | [`quickstart.sh`](quickstart.sh) (checks, idempotent, `--decide`, `--down`), the results dashboard, the [smoke test](starter/smoke.sh), the offline assignment check and the [examples](../examples/README.md) |
+| Easy for others to reuse | The command above; [swap in your own app](../docs/self-hosted-starter.md#swap-in-your-own-app) in 10 lines; measured cold start; [troubleshooting](../docs/self-hosted-starter.md#troubleshooting); [template export](starter/export.sh) with the MIT licence |
+
+The rest of this page is the kit portability demo that `bootstrap.sh` was first written for.
+
+## Kit portability demo
+
+This folder also runs the `forkbill` kit against the same self-hosted Flagsmith. It shows that the kit works on self-hosted Flagsmith as well
 as on Flagsmith Cloud, using the same flag, metrics, experiment, exposures and events.
 
 **This is a portability demo, not study data.** The agent loop here is a deterministic fake: no
@@ -20,6 +55,8 @@ instance with identities prefixed `kitdemo:`. Its numbers are never copied into 
 | `flagsmith` | same image | API and dashboard on `127.0.0.1:8000` |
 | `flagsmith-task-processor` | same image | Background tasks (exposure and results refreshes) |
 | `edge-proxy` (profile `edge`, optional) | `flagsmith/edge-proxy:2.24.0` (pinned by digest) | Edge Proxy on `127.0.0.1:8001`, serving flags from a polled copy of the environment document |
+| `starter-app` (profile `starter`) | built from `starter/` on `python:3.12-slim` (pinned by digest) | The quickstart's sample app, results dashboard and webhook receiver on `127.0.0.1:8080` |
+| `starter-traffic` (profile `starter`) | same image | One-shot simulated visitors for the quickstart's experiment |
 
 Experimentation settings: `EXPERIMENTATION_ENABLED=true`, `WAREHOUSE_CREDENTIALS_SECRET`
 (random, in `selfhost/.env`) and `DATABASE_URL`. First-run setup uses the documented

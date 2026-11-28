@@ -1,0 +1,60 @@
+$ selfhost/quickstart.sh --no-wait   (second run on the same instance, after the experiment ended)
+Experimentation starter for self-hosted Flagsmith (compose project forkbill-starter)
+
+== prerequisites
+  ok    Docker 29.10.1, daemon reachable (16 CPUs)
+  ok    Docker Compose 5.8.0
+  ok    curl, jq, openssl, tar
+  ok    Docker memory 61 GiB (the stack uses about 1 GiB)
+  ok    39127 MiB of memory available
+  ok    574 GB free for images
+  ok    port 8340 free for FLAGSMITH_PORT
+  ok    port 8341 free for STARTER_APP_PORT
+  ok    subnet 10.213.0.0/24
+  ok    Flagsmith CLI v2.0.0 (selfhost/.tools/bin/flagsmith)
+
+== Flagsmith with Experimentation (selfhost/bootstrap.sh)
+== docker compose up
+waiting for http://localhost:8340/health/liveness/  up
+== CLI auth
+Instance            http://localhost:8340
+Identity            Master API key
+Organisations       Fork in the Bill (self-hosted demo) (1)
+Credential source   $FLAGSMITH_API_KEY_localhost_8340
+== environment Demo
+exists
+CLI bound: {"project":1,"apiUrl":"http://localhost:8340"}
+Edge Proxy key pair written (start it with: docker compose -f selfhost/docker-compose.yml --profile edge up -d)
+== warehouse: Flagsmith database (Postgres, evaluation only)
+{"name":"Flagsmith database - Demo","warehouse_type":"postgres","config":{"source":"flagsmith_database"},"status":"connected"}
+
+
+== registration (hashed before the experiment exists)
+selfhost/starter/registration.md sha256 a7674c592ee985ab69a85147ab67b789d38264a8d5cfb3b3565e608ea750eecc (unchanged since the experiment was created)
+
+== sample app image (selfhost/starter)
+built
+
+== flag, variant, metrics, experiment and webhook (selfhost/starter/experiment.json)
+  metric literals: offered by this instance
+  flag signup_button: exists (1)
+  variant free_trial: exists (1)
+  switch show_banner: exists (2), state left as it is
+  metric signup: exists (1)
+  metric seconds_on_page: exists (2)
+  experiment 1: exists, completed, registration hash matches
+  webhook: exists, posts to http://starter-app.internal:8080/webhooks/flagsmith
+
+== sample app and SIMULATED traffic
+sample app up; the traffic generator plays the 4000 registered visitors once (ids sim-00000 up)
+
+Ready after 20 s.
+
+  Sample app           http://localhost:8341/
+  Results dashboard    http://localhost:8341/results
+  Flagsmith dashboard  http://localhost:8340/  (experiment 1 is linked from the results page)
+                       log in as admin@forkbill.local; password: grep ADMIN_PASSWORD selfhost/.state/credentials.env
+
+  Try it: toggle show_banner in the Flagsmith dashboard and watch the results page and the sample app.
+  Stop and delete everything:  selfhost/quickstart.sh --down
+wall 20.41 s

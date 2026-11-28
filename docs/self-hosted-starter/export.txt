@@ -1,0 +1,114 @@
+$ selfhost/starter/export.sh ~/starter-export
+exported to /home/ubuntu/starter-export (27 files)
+next: cd /home/ubuntu/starter-export && git init && make quickstart
+
+$ find . -type f -not -path "./.git/*" | sort
+./.gitignore
+./LICENSE
+./Makefile
+./README.md
+./flagsmith/lib.sh
+./selfhost/bootstrap.sh
+./selfhost/docker-compose.yml
+./selfhost/quickstart.sh
+./selfhost/starter/.dockerignore
+./selfhost/starter/Dockerfile
+./selfhost/starter/experiment.json
+./selfhost/starter/export.sh
+./selfhost/starter/registration.md
+./selfhost/starter/requirements.txt
+./selfhost/starter/smoke.sh
+./selfhost/starter/starter/__init__.py
+./selfhost/starter/starter/admin.py
+./selfhost/starter/starter/app.py
+./selfhost/starter/starter/provision.py
+./selfhost/starter/starter/registration.py
+./selfhost/starter/starter/results.py
+./selfhost/starter/starter/static/results.css
+./selfhost/starter/starter/static/results.html
+./selfhost/starter/starter/static/results.js
+./selfhost/starter/starter/static/sample.css
+./selfhost/starter/starter/traffic.py
+./selfhost/starter/starter/webhooks.py
+
+$ COMPOSE_PROJECT_NAME=starter-export FLAGSMITH_PORT=8350 STARTER_APP_PORT=8351 make quickstart  (with --no-wait)
+Experimentation starter for self-hosted Flagsmith (compose project starter-export)
+
+== prerequisites
+  ok    Docker 29.10.1, daemon reachable (16 CPUs)
+  ok    Docker Compose 5.8.0
+  ok    curl, jq, openssl, tar
+  ok    Docker memory 61 GiB (the stack uses about 1 GiB)
+  ok    46870 MiB of memory available
+  ok    587 GB free for images
+  ok    port 8350 free for FLAGSMITH_PORT
+  ok    port 8351 free for STARTER_APP_PORT
+  warn  10.213.0.0/24 is taken by another Docker network; SELFHOST_SUBNET=10.214.0.0/24 (saved in selfhost/.env)
+  ...   Flagsmith CLI v2 not found; fetching v2.0.0 from GitHub releases into selfhost/.tools/bin
+  ok    Flagsmith CLI v2.0.0 (selfhost/.tools/bin/flagsmith)
+
+== Flagsmith with Experimentation (selfhost/bootstrap.sh)
+wrote selfhost/.env with random secrets
+== docker compose up
+waiting for http://localhost:8350/health/liveness/ .. up
+== first-run initialisation (flagsmith bootstrap)
+Superuser "admin@forkbill.local" created successfully.
+Organisation "Fork in the Bill (self-hosted demo)" created successfully.
+Project "forkbill-selfhost-demo" created successfully.
+admin password set
+master API key created
+== CLI auth
+Instance            http://localhost:8350
+Identity            Master API key
+Organisations       Fork in the Bill (self-hosted demo) (1)
+Credential source   $FLAGSMITH_API_KEY_localhost_8350
+== environment Demo
+created
+CLI bound: {"project":1,"apiUrl":"http://localhost:8350"}
+server-side SDK key created
+Edge Proxy key pair written (start it with: docker compose -f selfhost/docker-compose.yml --profile edge up -d)
+== warehouse: Flagsmith database (Postgres, evaluation only)
+{"name":"Flagsmith database - Demo","warehouse_type":"postgres","config":{"source":"flagsmith_database"},"status":"connected"}
+
+
+== registration (hashed before the experiment exists)
+selfhost/starter/registration.md sha256 a7674c592ee985ab69a85147ab67b789d38264a8d5cfb3b3565e608ea750eecc
+recorded in selfhost/.state/starter/registration.sha256; it goes into the experiment's hypothesis
+
+== sample app image (selfhost/starter)
+built
+
+== flag, variant, metrics, experiment and webhook (selfhost/starter/experiment.json)
+  metric literals: offered by this instance
+  flag signup_button: created (1), value 'Sign up'
+  variant free_trial: created (1), value 'Start my free trial'
+  switch show_banner: created (2), off
+  metric signup: created (1), occurrence, up
+  metric seconds_on_page: created (2), mean, informational
+  experiment 1: created with registration sha256 a7674c592ee9...
+  experiment 1: started
+  webhook: created, Flagsmith posts flag changes to http://starter-app.internal:8080/webhooks/flagsmith
+
+== sample app and SIMULATED traffic
+sample app up; the traffic generator plays the 4000 registered visitors once (ids sim-00000 up)
+
+Ready after 169 s.
+
+  Sample app           http://localhost:8351/
+  Results dashboard    http://localhost:8351/results
+  Flagsmith dashboard  http://localhost:8350/  (experiment 1 is linked from the results page)
+                       log in as admin@forkbill.local; password: grep ADMIN_PASSWORD selfhost/.state/credentials.env
+
+  Try it: toggle show_banner in the Flagsmith dashboard and watch the results page and the sample app.
+  Stop and delete everything:  selfhost/quickstart.sh --down
+wall 169.44 s
+
+$ curl -s localhost:8351/api/state | jq (after 20 s)
+{"experiment":"running","flag":"signup_button","registration_matches":true,"live_exposed":786,"decision":"Collecting: 786 of 4,000 planned visitors"}
+
+$ make down
+selfhost/quickstart.sh --down
+
+== tear down compose project starter-export
+removed the containers, the database and starter volumes, and selfhost/.state/
+kept selfhost/.env (ports and secrets for the next start) and selfhost/.tools/ (the CLI)
