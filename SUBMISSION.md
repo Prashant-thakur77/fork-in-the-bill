@@ -41,7 +41,7 @@ Around that core: setup and every experiment call go through the Flagsmith CLI v
 
 **Track 03, Build on Open Source Flagsmith.** `selfhost/quickstart.sh` is one command that turns a machine with Docker into a working experimentation setup on open-source Flagsmith 2.295.2: Flagsmith with Experimentation, a sample app whose sign-up button is a flag, a pre-registered A/B experiment on simulated visitors, and a local results dashboard that reads Flagsmith's results, applies the registered rule and shows flag changes as the webhook delivers them. From a fresh clone it was ready in about three minutes and decided in about five. `--decide` rolls the winner out, `--down` removes everything, and an export script copies the starter into its own repository. The Python kit, OpenFeature and the Edge Proxy were re-run against the starter's instance (examples 01, 05 and 09); the TypeScript kit and the MCP server (examples 02, 04 and 10) ran against the same self-hosted Flagsmith stack in their own recorded runs. Walkthrough and evidence: `docs/self-hosted-starter.md`.
 
-**Track 04, Flagsmith Agent Skills.** `skills/flagsmith-prove-it-works/` takes an agent through a whole Flagsmith job with the CLI: set up the flag, variant and metrics; pre-register the hypothesis and rule (hash, git tag); create and start the experiment; read results with `--jq`; apply the rule; end the experiment and roll the winner out once a person approves the exact plan; verify a fresh identity gets the winner; write a receipt. Every change is a dry-run plan first, a production environment needs its name typed, and the flag's state is saved for a one-command rollback. The recorded demo on self-hosted Flagsmith took <!--n:skill.whole_job:int-->3,933<!--/n--> tokens for the whole job against <!--n:skill.naive_whole_job:int-->7,220<!--/n--> with plain CLI calls.
+**Track 04, Flagsmith Agent Skills.** `skills/flagsmith-preregistered-rollout/` takes an agent through a whole Flagsmith job with the CLI: set up the flag, variant and metrics; pre-register the hypothesis and rule (hash, git tag); create and start the experiment; read results with `--jq`; apply the rule; end the experiment and roll the winner out once a person approves the exact plan; verify a fresh identity gets the winner; write a receipt with a cleanup plan, and archive the flag once the code change has merged. Every change is a dry-run plan first, a production environment needs its name typed, and the flag's state is saved for a one-command rollback. The recorded demo on self-hosted Flagsmith took <!--n:skill.whole_job:int-->4,675<!--/n--> tokens for the whole job against <!--n:skill.naive_whole_job:int-->8,178<!--/n--> with plain CLI calls and full JSON. The demo is a script that runs the skill's commands in order with an operator answering each gate.
 
 ## Links
 
@@ -49,7 +49,7 @@ Around that core: setup and every experiment call go through the Flagsmith CLI v
 - Live site and board: https://forkbill.prashantthakur.dev
 - Demo video: added when uploaded
 - npm: https://www.npmjs.com/package/forkbill-mcp and https://www.npmjs.com/package/forkbill
-- Agent skill: https://github.com/Prashant-thakur77/fork-in-the-bill/tree/main/skills/flagsmith-prove-it-works
+- Agent skill: https://github.com/Prashant-thakur77/fork-in-the-bill/tree/main/skills/flagsmith-preregistered-rollout
 - Paper (PDF): https://github.com/Prashant-thakur77/fork-in-the-bill/blob/main/docs/paper.pdf
 - Releases: https://github.com/Prashant-thakur77/fork-in-the-bill/releases
 
