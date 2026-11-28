@@ -14,6 +14,7 @@ import os
 import re
 import subprocess
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -122,7 +123,7 @@ def api(state: dict[str, Any], args: list[str]) -> Any:
             raise http_error(
                 state, method, path, "400 Bad Request", {"detail": "Unable to transition experiment status."}
             )
-        exp.update(status="running", started_at="2026-11-29T00:00:00Z")
+        exp.update(status="running", started_at=datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ"))
         return experiment_view(state, exp)
     if action in ("exposures/refresh/", "results/refresh/"):
         if state.get("rate_limited"):
@@ -174,12 +175,34 @@ def run(state: dict[str, Any], args: list[str]) -> Any:
         return {
             "apiUrl": {"value": API, "source": "env"},
             "project": {"value": 1, "source": "config"},
-            "environment": {"value": state["env_key"], "name": "Test", "source": "config"},
+            "environment": {"value": state["env_key"], "name": state.get("env_name", "Test"), "source": "config"},
         }
     if head[:2] == ["auth", "status"]:
         return {"apiUrl": API, "kind": "master", "credentialSource": "$FLAGSMITH_API_KEY"}
+    if head[:2] == ["environment", "get"]:
+        if args[2] != state["env_key"]:
+            raise CliError(f'Error: environment "{args[2]}" not found\n')
+        return {
+            "name": state.get("env_name", "Test"),
+            "banner_text": state.get("banner"),
+            "minimum_change_request_approvals": None,
+            "api_key": state["env_key"],
+        }
     if head[:2] == ["flag", "get"]:
         return flag_view(state, feature(state, args[2]))
+    if head[:2] == ["flag", "update"]:
+        f = feature(state, args[2])
+        if "--yes" not in args:
+            raise CliError(f'Error: pass --yes to confirm "Update {f["name"]}?" without an interactive terminal\n')
+        for spec in opts(args, "--weight"):
+            for pair in spec.split(","):
+                key, weight = pair.split("=")
+                for v in f["variants"]:
+                    if v["key"] == key:
+                        v["weight"] = float(weight)
+        if "--enable" in args or "--disable" in args:
+            f["enabled"] = "--enable" in args
+        return flag_view(state, f)
     if head[:2] == ["feature", "get"]:
         f = feature(state, args[2])
         return {

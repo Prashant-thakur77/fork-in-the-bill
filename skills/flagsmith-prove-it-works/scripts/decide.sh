@@ -20,13 +20,28 @@ FS_CHECK=$(api GET "experiments/$EXP_ID/" --jq "{status, prereg_in_hypothesis: (
 [ "$(printf '%s' "$FS_CHECK" | jq -r .prereg_in_hypothesis)" = true ] \
   || die "the Flagsmith experiment's hypothesis does not carry this pre-registration's hash $PREREG_SHA"
 
+# With prereg.sh --git: the tagged commit must hold this exact file and predate the start.
+GITCHECK=null
+TAG=$(st '.prereg.git.tag // empty')
+if [ -n "$TAG" ]; then
+  need git
+  TAGGED=$(git -C "$DIR" show "$TAG:$(git -C "$DIR" rev-parse --show-prefix)prereg.md" | sha256 -) \
+    || die "git tag $TAG does not hold $DIR/prereg.md"
+  [ "$TAGGED" = "$PREREG_SHA" ] || die "git tag $TAG holds a different prereg.md ($TAGGED)"
+  COMMITTED=$(git -C "$DIR" log -1 --format=%ct "$TAG")
+  STARTED=$(st '.experiment.started_at // "" | sub("\\.[0-9]+"; "") | if . == "" then 0 else fromdate end')
+  [ "$STARTED" -eq 0 ] || [ "$COMMITTED" -le "$STARTED" ] \
+    || die "the registration was committed after the experiment started"
+  GITCHECK=$(jq -cn --arg t "$TAG" --arg c "$(st .prereg.git.commit)" '"tag \($t) (commit \($c)) holds this file and predates the start: ok"')
+fi
+
 RULE=$(prereg_rule)
 DECISION=$(jq -n --argjson R "$RULE" --slurpfile S "$DIR/results.json" --arg sha "$PREREG_SHA" --arg at "$(now)" \
-  --argjson fs "$FS_CHECK" '
+  --argjson fs "$FS_CHECK" --argjson git "$GITCHECK" '
   $S[0] as $S
   | ($S.metrics // []) as $M
-  | def m(name): ([$M[] | select(.metric == name)][0]);
-    def ctw(name): (m(name).inference[$R.ship].chance_to_win? // null);
+  | def m($name): ([$M[] | select(.metric == $name)][0]);
+    def ctw($name): (m($name).inference[$R.ship].chance_to_win? // null);
     def r3: if . == null then null else (. * 1000 | round / 1000) end;
     (m($R.primary.metric).n // {}) as $n
   | [ {check: "n control", value: ($n.control // 0), need: $R.min_n},
@@ -46,7 +61,8 @@ DECISION=$(jq -n --argjson R "$RULE" --slurpfile S "$DIR/results.json" --arg sha
      ship: (if $v == "ship" then $R.ship elif $v == "keep_control" then "control" else null end),
      checks: [($nchecks + $mchecks + [$srm])[]
        | "\(.check) \(.value | if type == "number" then r3 else . end) (need \(if .check == "srm_p" then "null or " else "" end)>= \(.need)): \(if .ok then "ok" else "no" end)"],
-     experiment_status: $fs.status, results_as_of: $S.as_of, prereg_sha256: $sha, decided_at: $at}')
+     experiment_status: $fs.status, results_as_of: $S.as_of, prereg_sha256: $sha, decided_at: $at}
+    + (if $git == null then {} else {prereg_git: $git} end)')
 printf '%s\n' "$DECISION" >"$DIR/decision.json"
-out "$(printf '%s' "$DECISION" | jq -c '{verdict, ship, checks}
+out "$(printf '%s' "$DECISION" | jq -c '{verdict, ship, checks} + (if .prereg_git then {prereg_git} else {} end)
   + (if .experiment_status != "running" then {experiment_status} else {} end)')"

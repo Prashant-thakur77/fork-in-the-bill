@@ -17,6 +17,16 @@ None of these is fixed by retrying the same call.
 | 401 or 403 from any call | No or wrong credentials | `flagsmith login`, or a Master API key; never paste a key into the chat |
 | `warehouse` list empty in `inspect.sh` | No warehouse connection | Results cannot be computed; the human connects one (Cloud: managed warehouse) |
 
+## The scripts' own exit codes
+
+| Exit | Meaning | Do |
+|---|---|---|
+| 1 with `refused: ...` | Stopped before sending anything | Read the reason; usually a step is missing or something differs from what was set up |
+| 10 | Dry run: a plan is waiting for approval | Show `will` and `sends`, ask, rerun with `--approve` only after a yes |
+| 11 | The plan changed after it was shown | Show the new plan and ask again |
+| 12 | After end or rollback, a fresh identity doesn't get what it should | Report it with the output; don't change the flag |
+| 13 | Production environment and `--confirm-env` missing or not its exact name | Ask the person to type the environment's name |
+
 ## Behaviour worth knowing
 
 - The experiment's control is the flag's own environment value. `start.sh` refuses if the flag no

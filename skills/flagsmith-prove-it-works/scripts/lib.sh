@@ -170,3 +170,69 @@ check_prereg() {
 
 # out JSON  Print one compact JSON line.
 out() { printf '%s\n' "$1" | jq -c .; }
+
+# env_info  Set ENV_NAME, PROJECT, API_URL and PROD: empty, or why this environment counts as
+# production (FLAGSMITH_PRODUCTION_ENVIRONMENTS lists it, its name or dashboard banner says prod
+# or live, or it requires change request approvals).
+env_info() {
+  _ctx=$(fsx config --jq '"\(.apiUrl.value) \(.project.value)"')
+  API_URL=${_ctx%% *}
+  PROJECT=${_ctx#* }
+  _e=$(fsx environment get "$ENV_KEY" --jq '{name, banner: (.banner_text // ""), approvals: (.minimum_change_request_approvals // 0)}')
+  ENV_NAME=$(printf '%s' "$_e" | jq -r .name)
+  PROD=$(printf '%s' "$_e" | jq -r --arg list "${FLAGSMITH_PRODUCTION_ENVIRONMENTS:-}" '
+    .name as $n
+    | if ($list | split(",") | map(gsub("^ +| +$"; "")) | index($n)) != null then "FLAGSMITH_PRODUCTION_ENVIRONMENTS lists it"
+    elif (.name | test("prod|live"; "i")) then "its name says so"
+    elif (.banner | test("prod|live"; "i")) then "its dashboard banner says so"
+    elif .approvals > 0 then "it requires change request approvals"
+    else "" end')
+}
+
+# gate STEP PLAN_JSON WILL  The approval gate in front of every change. PLAN_JSON holds what will
+# be sent (`sends`, plus anything the change depends on); it is saved as <dir>/plan-STEP.json and
+# PLAN_ID is its hash, so an approval only works for the plan the person saw. Without --approve:
+# print the plan and exit 10 (dry run). Wrong id: exit 11. A production environment also needs
+# --confirm-env with its exact name, typed by the person (exit 13 otherwise).
+gate() {
+  _step=$1
+  printf '%s\n' "$2" | jq -S --arg e "$ENV_NAME" --arg p "$PROJECT" --arg a "$API_URL" \
+    '. + {environment: $e, project: $p, api: $a}' >"$DIR/plan-$_step.json"
+  PLAN_ID=$(sha256 "$DIR/plan-$_step.json" | cut -c1-12)
+  if [ -z "${APPROVE:-}" ]; then
+    out "$(jq -n --arg s "$_step" --arg id "$PLAN_ID" --arg will "$3" --arg e "$ENV_NAME" --arg prod "$PROD" \
+      --arg cmd "$(basename "$0") $DIR" --slurpfile p "$DIR/plan-$_step.json" '
+      {approval_needed: true, step: $s, plan_id: $id, environment: $e}
+      + (if $prod == "" then {} else {production: $prod} end)
+      + {will: $will, sends: $p[0].sends,
+         approve_with: ("\($cmd) --approve \($id) --by <who approved>"
+           + (if $prod == "" then "" else " --confirm-env <environment name as that person typed it>" end))}')"
+    exit 10
+  fi
+  if [ "$APPROVE" != "$PLAN_ID" ]; then
+    printf 'refused: the plan changed since approval %s (current plan %s); show the new plan and ask again\n' \
+      "$APPROVE" "$PLAN_ID" >&2
+    exit 11
+  fi
+  [ -n "${BY:-}" ] || die "--by NAME is required: the receipt records who approved"
+  if [ -n "$PROD" ] && [ "${CONFIRM_ENV:-}" != "$ENV_NAME" ]; then
+    printf 'refused: environment "%s" counts as production (%s); --confirm-env must be its name, typed by the person approving\n' \
+      "$ENV_NAME" "$PROD" >&2
+    exit 13
+  fi
+  st_put --arg s "$_step" --arg id "$PLAN_ID" --arg by "$BY" --arg at "$(now)" --arg prod "$PROD" \
+    '.approvals[$s] = ({plan_id: $id, by: $by, at: $at} + (if $prod == "" then {} else {production_confirmed: $prod} end))'
+}
+
+# snapshot NAME  Save how the flag is served right now (value, enabled, variant weights) as
+# rollback.NAME in state.json; rollback.sh restores from it.
+snapshot() {
+  _snap=$(fsx flag get "$FLAG" --jq '{value: (.value | tostring), enabled,
+    weights: ([.variants[]? | {key: (.key // (.id | tostring)), value: .weight}] | from_entries)}')
+  st_put --arg n "$1" --argjson s "$_snap" --arg at "$(now)" '.rollback[$n] = ($s + {at: $at})'
+}
+
+# short TEXT  The first 60 characters of TEXT, for plans.
+short() {
+  if [ ${#1} -le 60 ]; then printf '%s' "$1"; else printf '%s...' "$(printf '%s' "$1" | cut -c1-60)"; fi
+}

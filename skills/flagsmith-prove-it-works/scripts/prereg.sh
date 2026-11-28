@@ -43,8 +43,8 @@ FLAG=$(st '.flag // empty')
 
 # Rule as data: thresholds are Flagsmith's chance_to_win against control for the shipped variant.
 RULE=$(jq -cn --arg ship "$SHIP" --arg p "$PRIMARY" --argjson g "$GUARDS" --argjson n "$MIN_N" --argjson s "$SPLIT" '
-  def metric(spec): (spec | split(":")) as $x
-    | if ($x | length) != 2 then error("metric threshold is METRIC:MIN_CHANCE, got \(spec)") else
+  def metric($spec): ($spec | split(":")) as $x
+    | if ($x | length) != 2 then error("metric threshold is METRIC:MIN_CHANCE, got \($spec)") else
         {metric: $x[0], min_chance: ($x[1] | tonumber)} end;
   {ship: $ship, split: $s, min_n: $n, primary: metric($p), guardrails: [$g[] | metric(.)], srm_alpha: 0.01}') \
   || die "could not read the thresholds"

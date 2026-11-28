@@ -1,8 +1,9 @@
 """The flagsmith-prove-it-works skill's scripts against a fake `flagsmith` CLI on PATH.
 
 Covers the whole job (inspect to receipt), a Flagsmith error (shown as Flagsmith said it, not
-retried, environment key redacted) and the approval gate (nothing is ended without the plan id the
-human saw). The fake is tests/fixtures/fake_flagsmith.py; the scripts run under /bin/sh.
+retried, environment key redacted), the approval gate (every change is a dry run until the plan id
+the person saw is passed back; production also needs its name typed) and the rollback. The fake
+is tests/fixtures/fake_flagsmith.py; the scripts run under /bin/sh.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ SCRIPTS = ROOT / "skills" / "flagsmith-prove-it-works" / "scripts"
 FAKE = ROOT / "tests" / "fixtures" / "fake_flagsmith.py"
 POLICIES = ROOT / "flagsmith" / "policies"
 ENV_KEY = "EnvKeyFake0123456789"
+GATE = 10
 
 pytestmark = pytest.mark.skipif(shutil.which("jq") is None, reason="the skill's scripts need jq")
 
@@ -29,13 +31,17 @@ pytestmark = pytest.mark.skipif(shutil.which("jq") is None, reason="the skill's 
 class Fake:
     def __init__(self, tmp: Path) -> None:
         self.tmp = tmp
+        self.repo = tmp / "repo"
         self.state_path = tmp / "fake-state.json"
-        self.dir = tmp / "repo" / "experiments" / "routing"
+        self.dir = self.repo / "experiments" / "routing"
         bin_dir = tmp / "bin"
         bin_dir.mkdir()
         exe = bin_dir / "flagsmith"
         exe.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{FAKE}" "$@"\n')
         exe.chmod(0o755)
+        gh = bin_dir / "gh"
+        gh.write_text(f'#!/bin/sh\nprintf "%s\\n" "$*" >>"{tmp}/gh-calls"\necho https://github.example/pr/12#c1\n')
+        gh.chmod(0o755)
         self.env = {
             "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
             "HOME": str(tmp),
@@ -56,8 +62,12 @@ class Fake:
                 "calls": [],
             }
         )
-        (tmp / "repo").mkdir()
-        subprocess.run(["git", "init", "-q", str(tmp / "repo")], check=True, env={**os.environ, **self.env})
+        self.repo.mkdir()
+        (self.repo / "agent.py").write_text('flag = client.get_experiment_flag("agent_routing")\ntrack("task_cost")\n')
+        git = {**os.environ, **self.env}
+        subprocess.run(["git", "init", "-q", str(self.repo)], check=True, env=git)
+        subprocess.run(["git", "-C", str(self.repo), "add", "agent.py"], check=True, env=git)
+        subprocess.run(["git", "-C", str(self.repo), "commit", "-q", "-m", "app"], check=True, env=git)
 
     def read(self) -> dict[str, Any]:
         return json.loads(self.state_path.read_text())
@@ -65,12 +75,16 @@ class Fake:
     def write(self, state: dict[str, Any]) -> None:
         self.state_path.write_text(json.dumps(state))
 
+    def update(self, **values: Any) -> None:
+        self.write({**self.read(), **values})
+
     def run(self, script: str, *args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             ["/bin/sh", str(SCRIPTS / script), str(self.dir), *args],
             capture_output=True,
             text=True,
             env=self.env,
+            cwd=self.repo,
             check=False,
             timeout=60,
         )
@@ -81,6 +95,17 @@ class Fake:
         lines = proc.stdout.strip().splitlines()
         assert len(lines) == 1, proc.stdout
         return json.loads(lines[0])
+
+    def plan(self, script: str, *args: str) -> dict[str, Any]:
+        proc = self.run(script, *args)
+        assert proc.returncode == GATE, proc.stderr
+        plan = json.loads(proc.stdout)
+        assert plan["approval_needed"] is True
+        return plan
+
+    def approved(self, script: str, *args: str, extra: tuple[str, ...] = ()) -> dict[str, Any]:
+        plan = self.plan(script, *args)
+        return self.ok(script, *args, "--approve", plan["plan_id"], "--by", "Test Approver", *extra)
 
     def calls(self, needle: str) -> list[list[str]]:
         return [c for c in self.read()["calls"] if needle in " ".join(c)]
@@ -108,37 +133,43 @@ class Fake:
         self.write(state)
 
 
+SETUP = (
+    "agent_routing",
+    "--control",
+    f"@{POLICIES / 'control.json'}",
+    "--variant",
+    f"lanes_v1=@{POLICIES / 'lanes_v1.json'}",
+    "--metric",
+    "task_cost:mean:down:decrease",
+    "--metric",
+    "task_solved:occurrence:up:not_decrease",
+)
+PREREG = (
+    "--name",
+    "lanes_v1 vs control",
+    "--hypothesis",
+    "The cheaper delegate model lowers cost per task without lowering the solve rate.",
+    "--ship",
+    "lanes_v1",
+    "--primary",
+    "task_cost:0.95",
+    "--guardrail",
+    "task_solved:0.05",
+    "--min-n",
+    "50",
+    "--git",
+)
+
+
 def setup_and_start(fake: Fake) -> None:
     fake.ok("inspect.sh", "agent_routing")
-    fake.ok(
-        "setup.sh",
-        "agent_routing",
-        "--control",
-        f"@{POLICIES / 'control.json'}",
-        "--variant",
-        f"lanes_v1=@{POLICIES / 'lanes_v1.json'}",
-        "--metric",
-        "task_cost:mean:down:decrease",
-        "--metric",
-        "task_solved:occurrence:up:not_decrease",
-    )
-    fake.ok(
-        "prereg.sh",
-        "--name",
-        "lanes_v1 vs control",
-        "--hypothesis",
-        "The cheaper delegate model lowers cost per task without lowering the solve rate.",
-        "--ship",
-        "lanes_v1",
-        "--primary",
-        "task_cost:0.95",
-        "--guardrail",
-        "task_solved:0.05",
-        "--min-n",
-        "50",
-        "--git",
-    )
-    started = fake.ok("start.sh")
+    plan = fake.plan("setup.sh", *SETUP)
+    assert not fake.calls("feature create")  # the dry run changes nothing
+    assert "create flag agent_routing" in plan["will"]
+    fake.ok("setup.sh", *SETUP, "--approve", plan["plan_id"], "--by", "Test Approver")
+    assert fake.ok("setup.sh", *SETUP)["flag"].startswith("reused")  # nothing to create: no gate
+    fake.ok("prereg.sh", *PREREG)
+    started = fake.approved("start.sh")
     assert started["status"] == "running"
     assert started["prereg_in_hypothesis"] is True
 
@@ -149,6 +180,9 @@ def fake(tmp_path: Path) -> Fake:
 
 
 def test_whole_job_ships_the_winner_and_leaves_a_trail(fake: Fake) -> None:
+    seen = fake.ok("inspect.sh", "agent_routing", "--events", "task_cost,task_solved")
+    assert seen["files_mentioning"] == {"agent_routing": 1, "task_cost": 1, "task_solved": 0}
+    assert seen["production"] is False
     setup_and_start(fake)
     state = fake.read()
     exp = state["experiments"][0]
@@ -168,25 +202,30 @@ def test_whole_job_ships_the_winner_and_leaves_a_trail(fake: Fake) -> None:
     decision = fake.ok("decide.sh")
     assert decision["verdict"] == "ship"
     assert decision["ship"] == "lanes_v1"
+    assert decision["prereg_git"].startswith(f"tag prereg-agent_routing-{sha[:8]}")
 
-    gate = fake.run("end.sh")
-    assert gate.returncode == 10, gate.stderr
-    plan = json.loads(gate.stdout)
-    assert f"rollout_variant={variant_id}" in plan["will"]
+    plan = fake.plan("end.sh")
+    assert plan["sends"] == [
+        f"flagsmith api <env>/experiments/{exp['id']}/complete/ -X POST -F rollout_decision=variant"
+        f" -F rollout_variant={variant_id}"
+    ]
     assert not fake.calls("complete/")
 
     ended = fake.ok("end.sh", "--approve", plan["plan_id"], "--by", "Test Approver")
     assert ended["ended"]["status"] == "completed"
-    assert ended["verify"]["serves_winner"] is True
+    assert ended["verify"]["ok"] is True
     complete = fake.calls("complete/")
     assert len(complete) == 1
-    assert complete[0][complete[0].index("-F") : complete[0].index("-F") + 2] == ["-F", "rollout_decision=variant"]
-    assert f"rollout_variant={variant_id}" in complete[0]
+    assert complete[0][-4:] == ["-F", f"rollout_variant={variant_id}", "--jq", complete[0][-1]]
+    saved = json.loads((fake.dir / "state.json").read_text())["rollback"]["before_end"]
+    assert saved["weights"] == {"lanes_v1": 0}
 
-    receipt = fake.ok("receipt.sh")
+    receipt = fake.ok("receipt.sh", "--pr", "12")
+    assert receipt["pr_comment"] == "https://github.example/pr/12#c1"
+    assert (fake.tmp / "gh-calls").read_text().strip() == f"pr comment 12 --body-file {fake.dir}/receipt.md"
     text = Path(receipt["receipt"]).read_text()
     assert sha in text
-    assert "approved by Test Approver" in text
+    assert "end: plan" in text and "by Test Approver" in text
     assert "complete/ -X POST -F rollout_decision=variant" in text
     tag = subprocess.run(["git", "-C", str(fake.dir), "tag"], capture_output=True, text=True, check=True).stdout
     assert tag.strip() == f"prereg-agent_routing-{sha[:8]}"
@@ -195,22 +234,17 @@ def test_whole_job_ships_the_winner_and_leaves_a_trail(fake: Fake) -> None:
 
 
 def test_flagsmith_error_is_shown_as_is_and_not_retried(fake: Fake) -> None:
-    fake.ok("inspect.sh", "agent_routing")
-    fake.ok(
-        "setup.sh", "agent_routing", "--control", "a", "--variant", "b=bee", "--metric", "task_cost:mean:down:decrease"
+    fake.approved(
+        "setup.sh", "agent_routing", "--control", "a", "--variant", "b=bee", "--metric", "task_cost:mean:down:x"
     )
     fake.ok("prereg.sh", "--name", "n", "--hypothesis", "h", "--ship", "b", "--primary", "task_cost:0.95")
-    state = fake.read()
     message = '{"experiment_rollout":["Must include all feature\'s variants."]}'
-    state["fail"] = [
-        {
-            "match": "experiments/ -X POST",
-            "stderr": f"{message}\nError: POST http://fake/api/v1/environments/{ENV_KEY}/experiments/"
-            " returned 400 Bad Request\n",
-        }
-    ]
-    fake.write(state)
-    proc = fake.run("start.sh")
+    url = f"http://fake/api/v1/environments/{ENV_KEY}/experiments/"
+    fake.update(
+        fail=[{"match": "experiments/ -X POST", "stderr": f"{message}\nError: POST {url} returned 400 Bad Request\n"}]
+    )
+    plan = fake.plan("start.sh")
+    proc = fake.run("start.sh", "--approve", plan["plan_id"], "--by", "x")
     assert proc.returncode == 1
     assert "Flagsmith error (exit 1) from: flagsmith api api/v1/environments/<env>/experiments/ -X POST" in proc.stderr
     assert message in proc.stderr
@@ -222,9 +256,7 @@ def test_flagsmith_error_is_shown_as_is_and_not_retried(fake: Fake) -> None:
 def test_refresh_rate_limit_is_reported_not_retried(fake: Fake) -> None:
     setup_and_start(fake)
     fake.set_results(cost_ctw=0.99, solved_ctw=0.4)
-    state = fake.read()
-    state["rate_limited"] = True
-    fake.write(state)
+    fake.update(rate_limited=True)
     status = fake.ok("status.sh", "--refresh")
     assert status["refresh"]["results"].startswith("refused (429): A refresh was requested recently")
     assert len(fake.calls("results/refresh/")) == 1
@@ -242,24 +274,74 @@ def test_approval_gate(fake: Fake) -> None:
     fake.set_results(cost_ctw=0.2, solved_ctw=0.4)
     fake.ok("status.sh")
     assert fake.ok("decide.sh")["ship"] == "control"
-    plan = json.loads(fake.run("end.sh").stdout)
-    assert "rollout_decision=control" in plan["will"]
+    plan = fake.plan("end.sh")
+    assert plan["sends"][0].endswith("complete/ -X POST -F rollout_decision=control")
     assert fake.run("end.sh", "--approve", "0" * 12, "--by", "x").returncode == 11
     assert fake.run("end.sh", "--approve", plan["plan_id"]).returncode == 1  # --by is required
 
     state = fake.read()  # the flag changes after the plan was shown: the old approval no longer works
+    control = state["features"]["agent_routing"]["value"]
     state["features"]["agent_routing"]["value"] = "changed"
     fake.write(state)
     assert fake.run("end.sh", "--approve", plan["plan_id"], "--by", "x").returncode == 11
     assert not fake.calls("complete/")
 
-    state["features"]["agent_routing"]["value"] = json.loads((fake.dir / "state.json").read_text())["control"]
+    state["features"]["agent_routing"]["value"] = control
     fake.write(state)
     ended = fake.ok("end.sh", "--approve", plan["plan_id"], "--by", "x")
     assert ended["ended"]["rollout_decision"] == "control"
     assert ended["verify"]["fresh_identity"]["variant"] == "control"
     assert fake.run("end.sh", "--approve", plan["plan_id"], "--by", "x").returncode == 1  # already ended
     assert len(fake.calls("complete/")) == 1
+
+
+def test_production_needs_its_name_typed(fake: Fake) -> None:
+    fake.update(env_name="Production")
+    plan = fake.plan("setup.sh", *SETUP)
+    assert plan["production"] == "its name says so"
+    assert "--confirm-env" in plan["approve_with"]
+    approve = ("--approve", plan["plan_id"], "--by", "x")
+    assert fake.run("setup.sh", *SETUP, *approve).returncode == 13
+    assert fake.run("setup.sh", *SETUP, *approve, "--confirm-env", "production").returncode == 13
+    assert not fake.calls("feature create")
+    fake.ok("setup.sh", *SETUP, *approve, "--confirm-env", "Production")
+    assert json.loads((fake.dir / "state.json").read_text())["approvals"]["setup"]["production_confirmed"]
+
+
+def test_rollback_after_rollout_restores_the_saved_weights(fake: Fake) -> None:
+    setup_and_start(fake)
+    fake.set_results(cost_ctw=0.99, solved_ctw=0.4)
+    fake.ok("status.sh")
+    fake.ok("decide.sh")
+    fake.approved("end.sh")
+    plan = fake.plan("rollback.sh")
+    assert plan["sends"] == ["flagsmith flag update agent_routing --weight lanes_v1=0 --enable --yes"]
+    back = fake.ok("rollback.sh", "--approve", plan["plan_id"], "--by", "x")
+    assert back["verify"]["ok"] is True
+    assert back["verify"]["fresh_identity"]["variant"] == "control"
+    assert fake.run("rollback.sh").returncode == 1  # already rolled back
+
+
+def test_rollback_while_running_ends_with_control(fake: Fake) -> None:
+    setup_and_start(fake)
+    plan = fake.plan("rollback.sh")
+    assert plan["sends"][0].endswith("complete/ -X POST -F rollout_decision=control")
+    back = fake.ok("rollback.sh", "--approve", plan["plan_id"], "--by", "x")
+    assert back["rolled_back"]["rollout_decision"] == "control"
+    assert fake.read()["experiments"][0]["status"] == "completed"
+
+
+def test_each_metric_is_judged_on_its_own_numbers(fake: Fake) -> None:
+    setup_and_start(fake)
+    fake.set_results(cost_ctw=0.99, solved_ctw=0.01)  # primary passes, guardrail fails
+    fake.ok("status.sh")
+    decision = fake.ok("decide.sh")
+    assert decision["verdict"] == "keep_control"
+    assert "task_cost chance 0.99 (need >= 0.95): ok" in decision["checks"]
+    assert "task_solved chance 0.01 (need >= 0.05): no" in decision["checks"]
+    fake.set_results(cost_ctw=0.2, solved_ctw=0.9)  # the first final decision is not recomputed
+    fake.ok("status.sh")
+    assert fake.ok("decide.sh")["verdict"] == "keep_control"
 
 
 def test_edited_preregistration_is_refused(fake: Fake) -> None:
@@ -269,7 +351,5 @@ def test_edited_preregistration_is_refused(fake: Fake) -> None:
     proc = fake.run("decide.sh")
     assert proc.returncode == 1
     assert "never edited" in proc.stderr
-    again = fake.run(
-        "prereg.sh", "--name", "n", "--hypothesis", "h", "--ship", "lanes_v1", "--primary", "task_cost:0.5"
-    )
+    again = fake.run("prereg.sh", "--name", "n", "--hypothesis", "h", "--ship", "lanes_v1", "--primary", "x:0.5")
     assert again.returncode == 1
