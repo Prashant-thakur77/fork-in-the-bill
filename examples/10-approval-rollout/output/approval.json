@@ -1,0 +1,11 @@
+{
+  "forkbill_approval": 1,
+  "proposal_id": "rp-098f818026336e15",
+  "proposal_sha256": "098f818026336e157fc0bbfed5c7c043b6614aebf7e2459294f9f3e7127da77b",
+  "decision": "approve",
+  "approver": "demo approver",
+  "via": "tty",
+  "approved_at": "2026-11-28T20:10:02.110Z",
+  "expires_at": "2026-11-28T21:10:02.110Z",
+  "hmac_sha256": "0b5d5a8b89dec9cf8b88444a8015344add86a07606b3c359daaf4d8995f9f9f5"
+}

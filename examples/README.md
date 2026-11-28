@@ -1,8 +1,9 @@
 # Examples
 
-Nine runnable examples of putting an agent's model routing behind a Flagsmith experiment with
-the kit in this repository. Each one was run against a real self-hosted Flagsmith 2.295.2 on
-2026-11-27, and what it printed is committed next to it in `output/`.
+Ten runnable examples of putting an agent's model routing behind a Flagsmith experiment with
+the kit in this repository, and of ending that experiment once a person approves. Each one was
+run against a real self-hosted Flagsmith 2.295.2, examples 01 to 09 on 2026-11-27 and example 10
+on 2026-11-28, and what it printed is committed next to it in `output/`.
 
 None of them needs a Flagsmith Cloud account or a model API key, and none spends money.
 
@@ -17,6 +18,7 @@ None of them needs a Flagsmith Cloud account or a model API key, and none spends
 | 07 | [Verify offline](07-verify-offline/README.md) | Every arm re-derived from the environment document in Python and in TypeScript, and a wrong key caught | `examples/07-verify-offline/run.sh` | 6 s | [run.txt](07-verify-offline/output/run.txt) |
 | 08 | [Verify a run in CI](08-ci-verify-run/README.md) | The repository's `verify-run` action on the study's committed run, passing and failing | `examples/08-ci-verify-run/run.sh` | 9 s | [run.txt](08-ci-verify-run/output/run.txt) |
 | 09 | [Compare evaluation modes](09-compare-modes/README.md) | The same 200 identities get the same arm from the API, from local evaluation and through an Edge Proxy | `examples/09-compare-modes/run.sh` | 9 s (38 s with the proxy) | [run.txt](09-compare-modes/output/run.txt), [with the proxy](09-compare-modes/output/run-with-edge-proxy.txt) |
+| 10 | [Approval before rollout](10-approval-rollout/README.md) | An agent over MCP reads the results, applies a rule registered before the start, proposes End Experiment and is refused until a person approves at a terminal; then it applies and the flag is checked | `examples/10-approval-rollout/run.sh` | 36 s | [run.txt](10-approval-rollout/output/run.txt), [terminal](10-approval-rollout/output/approve-tty.typescript), [audit log](10-approval-rollout/output/audit.jsonl) |
 | | [Task transcripts](transcripts/README.md) | What a real task looks like: planner steps, worker answers, graded patch | none, they are rendered files | | [four tasks](transcripts/README.md) |
 
 Times are wall-clock on a 16-core Linux machine that was also running another job. The
@@ -42,8 +44,10 @@ has the details, including what to do when port 8000 is taken.
 
 After that, run any example in any order. Examples 01, 02, 04, 05, 06, 07 and 09 share one
 running experiment on the flag `agent_routing`, which [`setup.sh`](setup.sh) creates the first
-time one of them runs ([its output](output/setup.txt)). Example 03 creates its own flag and
-experiment so that ending it does not stop the shared one. Example 08 needs no Flagsmith.
+time one of them runs ([its output](output/setup.txt)). Examples 03 and 10 create their own flag
+and experiment so that ending it does not stop the shared one. Example 08 needs no Flagsmith.
+Example 10 runs the server built from `kit/mcp` (`cd kit && npm ci && npm run build`) and needs
+`script` from util-linux.
 
 To stop and delete everything:
 
@@ -60,7 +64,7 @@ the task's identity:
 - [`simulated_agent.py`](simulated_agent.py) in examples 05 and 06, the same code inline in
   01, and its TypeScript twin in 02;
 - the kit's `forkbill demo` command (a "deterministic fake agent loop", as its first output
-  line says) in examples 03, 07 and 09;
+  line says) in examples 03, 07, 09 and 10;
 - three fixed numbers in example 04's client.
 
 Prices are round illustrative figures. So every dollar amount, solve rate and lift in these

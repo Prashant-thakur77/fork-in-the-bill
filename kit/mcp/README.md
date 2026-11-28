@@ -21,6 +21,15 @@ person approves that exact proposal at a terminal (or with a GitHub comment). Th
 applies it and gets a receipt, and every step goes into a hash-chained audit log. See
 [Rolling out the winner](#rolling-out-the-winner-after-a-person-approves).
 
+## For judges (Track 02: AI agents and feature flags)
+
+| Criterion | Evidence |
+|---|---|
+| Flagsmith CLI, API or MCP server | The agent works through this MCP server only (stdio, any MCP client). Behind it the server calls Flagsmith's Admin API for experiments, results, the results refresh, End Experiment and feature states, over HTTP with an organisation key or through the Flagsmith CLI (`FORKBILL_ADMIN_VIA=cli`). It reads flags with Flagsmith's Node SDK: remote, local evaluation or an Edge Proxy for the routing tools, and three new identities after a rollout. [Example 10](https://github.com/Prashant-thakur77/fork-in-the-bill/tree/main/examples/10-approval-rollout) also uses the Flagsmith CLI to create and start the experiment and to check the flag from outside the server. |
+| Saves real time | In example 10's recorded run the agent went from results to a proposal in 2.2 s and from approval to a verified rollout in 1.4 s; the person read one proposal and typed one word. When the study ended its own two experiments without this server, a person ran three or four commands, read the decision and, for experiment 1, looked up the winning option's numeric id. From the last task to End Experiment took about 10 minutes for experiment 1 and 22 hours for experiment 2, most of the 22 hours waiting overnight. The server removes the commands and the checks, not the wait for a person; [example 10's Time section](https://github.com/Prashant-thakur77/fork-in-the-bill/tree/main/examples/10-approval-rollout#time) has the sources. |
+| A human approves changes | `apply_rollout` refuses until a person approves that exact proposal with `forkbill-mcp approve <id>` at a terminal. The approval is HMAC-signed, expires and is used up by one apply, and the command refuses a piped answer. A `/approve <id>` comment from an allowed GitHub login also counts. The [trust model](#what-the-approval-step-prevents-and-what-it-does-not) says what this stops and what it does not. |
+| Clear output | The proposal and the receipt are a few lines each: what changes, why (each of the rule's three conditions with its figure and its bar), what the flag serves afterwards, and the checks read back from Flagsmith. Real excerpts are [below](#rolling-out-the-winner-after-a-person-approves). |
+
 ## Run it
 
 Node 22 or later. The server speaks MCP over stdio, so an MCP client starts it:
@@ -149,21 +158,41 @@ own:
   the command that approves it.
 
 It stops there. Ending the experiment changes what every identity gets, so `apply_rollout`
-refuses until a person has approved that exact proposal. The flow, as
+refuses until a person has approved that exact proposal. Here is the flow as
 [example 10](https://github.com/Prashant-thakur77/fork-in-the-bill/tree/main/examples/10-approval-rollout)
-ran it against a self-hosted Flagsmith:
+ran it against a self-hosted Flagsmith with simulated traffic, copied from its output. The rule
+was registered while the experiment was `created`. An edited copy of it was refused
+(`hashes to a2a46fcc..., but the rule registered for experiment 1 ... is c3ee2dd5...`). Then
+`propose_rollout` returned:
 
 ```text
-register_decision_rule  experiment 1 is "created": rule.json sha256 c3ee2dd5... recorded at audit seq 0
-(the experiment is started and runs)
-get_experiment_results  task_cost lanes_v1: chance_to_win=1.000 lift=-0.320 interval=[-0.384, -0.255] ...
-evaluate_decision_rule  an edited copy of rule.json: refused, its hash is not the registered one
-evaluate_decision_rule  pass primary, pass guardrail, pass no_guardrail_loss: ship lanes_v1
-propose_rollout         rp-...: POST .../experiments/1/complete/ {"rollout_decision":"variant","rollout_variant":1}
-apply_rollout           refused: nobody has approved proposal rp-... yet. Nothing was sent to Flagsmith.
-$ forkbill-mcp approve rp-...      (a person, at a terminal: reads the proposal, types "approve")
-apply_rollout           Applied. Experiment completed with variant (lanes_v1); Flagsmith reads back as proposed.
+SHIP lanes_v1: end experiment 1 ("example 10: approval before rollout (simulated traffic, not study data)") on flag ex10_routing with {"rollout_decision":"variant","rollout_variant":1}.
+Why: every condition of the rule registered before the experiment started (rule.json, sha256 c3ee2dd5b357) holds on Flagsmith's results as of 2026-11-28T20:09:57.309569Z:
+  [pass] primary: chance to beat control on task_cost 1.000 is at least the bar 0.95
+  [pass] guardrail: P(lanes_v1 rate - control rate > -0.2) under Beta(1,1) priors, from 60/104 and 25/96 = 1.000, at least the bar 0.9
+  [pass] no_guardrail_loss: chance to beat control on task_solved 0.998 is not below the losing line 0.05
+After: every identity gets lanes_v1 (policy lanes_v1).
+Nothing has been sent to Flagsmith. It changes only when a person approves this proposal.
 ```
+
+The agent's `apply_rollout` straight after that:
+
+```text
+Refused: nobody has approved proposal rp-098f818026336e15 yet. Nothing was sent to Flagsmith. Ask the person to review the proposal and run `forkbill-mcp approve rp-098f818026336e15` if they agree.
+```
+
+A person ran `forkbill-mcp approve rp-098f818026336e15`, read the same proposal with its
+details, and typed `approve`. The agent's next `apply_rollout` returned the receipt:
+
+```text
+APPLIED: experiment 1 is completed with rollout variant (lanes_v1). Approved by demo approver (tty) at 2026-11-28T20:10:02.110Z.
+Sent: POST http://localhost:8000/api/v1/environments/{environment}/experiments/1/complete/ {"rollout_decision":"variant","rollout_variant":1}
+Flag ex10_routing now: own value policy control, variant weights {"lanes_v1":100}; 3 new identities read through the SDK got policy lanes_v1.
+Checks: experiment_completed yes, rollout_decision_matches yes, rollout_variant_matches yes, variant_weight_100 yes, new_identities_get_rollout yes.
+```
+
+(The run's approve command and refusal carry `FORKBILL_STATE_DIR=...` in front, because the
+example keeps its state under `work/`.)
 
 ### The decision rule
 

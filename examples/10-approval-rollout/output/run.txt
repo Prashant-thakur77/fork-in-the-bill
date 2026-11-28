@@ -1,0 +1,139 @@
+== 1. forkbill init: flag ex10_routing, variant lanes_v1, kill switch ex10_kill, four metrics, experiment (created, not started)
+{"experiment":{"id":1,"status":"created"},"variants":{"ex10_routing":{"lanes_v1":1}}}
+== 2. the decision rule, registered through the server while the experiment is still 'created'
+rule.json sha256 c3ee2dd5b3570b0a8e0b2dfa0df29934ce2d387611878475b81736efec104199:
+{"forkbill_rule":1,"name":"example 10: roll out lanes_v1 if it costs less and solves no fewer tasks","control":"control","treatment":"lanes_v1","primary":{"metric":"task_cost","min_chance_to_win":0.95},"guardrail":{"metric":"task_solved","margin":0.2,"min_probability":0.9,"prior":[1,1]},"no_guardrail_loss":{"metric":"task_solved","losing_below":0.05}}
+server: forkbill-mcp 0.2.0, protocol 2025-06-18
+register_decision_rule: ok
+  Registered at audit seq 0. Start the experiment in Flagsmith now; from here on only a rule file with this hash is accepted for experiment 1.
+  rule_sha256 c3ee2dd5b3570b0a8e0b2dfa0df29934ce2d387611878475b81736efec104199, audit seq 0, experiment status created
+== 3. start the experiment
+{"id":1,"status":"running","started_at":"2026-11-28T20:09:37.854307Z"}
+== 4. forkbill demo: 200 simulated identities through the Python SDK
+deterministic fake agent loop (no model calls, illustrative prices)
+{
+  "mode": "remote",
+  "client": "flagsmith",
+  "identities": 200,
+  "by_variant": {
+    "control": {
+      "n": 96,
+      "exposed": 96,
+      "cost_mean": 0.5054,
+      "solve_rate": 0.2604,
+      "cost_per_solve": 1.9409,
+      "delegate_share_cost": 0.6489
+    },
+    "lanes_v1": {
+      "n": 104,
+      "exposed": 104,
+      "cost_mean": 0.3546,
+      "solve_rate": 0.5769,
+      "cost_per_solve": 0.6146,
+      "delegate_share_cost": 0.3702
+    }
+  }
+}
+events sent: 885; rows in Flagsmith's events table for ex10:*: 885 ($flag_exposure 200, task_cost 200, task_seconds 200, task_solved 85, task_turns 200)
+== 5. the agent: results, the rule, a proposal, and an apply nobody has approved
+server: forkbill-mcp 0.2.0, protocol 2025-06-18
+tools: get_routing_policy, report_outcome, get_kill_switch, explain_assignment, price_usage, register_decision_rule, get_experiment_results, evaluate_decision_rule, propose_rollout, apply_rollout
+get_experiment_results: experiment 1 "example 10: approval before rollout (simulated traffic, not study data)" is running, results as of 2026-11-28T20:09:57.309569Z
+  exposures {"control":96,"lanes_v1":104}, sample-ratio p null
+  task_cost (mean, down): control n=96 mean=0.5054, lanes_v1 n=104 mean=0.3546; lanes_v1: chance_to_win=1.000 lift=-0.298 interval=[-0.364, -0.233]
+  task_solved (occurrence, up): control n=96 mean=0.2604, lanes_v1 n=104 mean=0.5769; lanes_v1: chance_to_win=0.998 lift=1.215 interval=[0.380, 2.051]
+  task_turns (mean, informational): control n=96 mean=12.4896, lanes_v1 n=104 mean=15.3654; lanes_v1: chance_to_win=1.000 lift=0.230 interval=[0.123, 0.338]
+  task_seconds (mean, informational): control n=96 mean=122.5666, lanes_v1 n=104 mean=150.6898; lanes_v1: chance_to_win=1.000 lift=0.229 interval=[0.123, 0.336]
+  raw answer sha256 b1fe9facf46da831b60c7f7268df21f2bd4f2468bd25d333b48df880a7961dfd
+evaluate_decision_rule with an edited copy of the rule: refused
+  Refused: the rule file /home/ubuntu/examples-run/approve/examples/10-approval-rollout/work/rule-edited.json hashes to a2a46fcc57ff6d11009ff47330d0fdbd070600c747a7f0350d2a60173282cbaa, but the rule registered for experiment 1 (audit seq 0, 2026-11-28T20:09:37.632+00:00) is c3ee2dd5b3570b0a8e0b2dfa0df29934ce2d387611878475b81736efec104199: the rule was changed after registration
+evaluate_decision_rule: ok
+  pass primary: chance to beat control on task_cost 1.000 is at least the bar 0.95
+  pass guardrail: P(lanes_v1 rate - control rate > -0.2) under Beta(1,1) priors, from 60/104 and 25/96 = 1.000, at least the bar 0.9
+  pass no_guardrail_loss: chance to beat control on task_solved 0.998 is not below the losing line 0.05
+  outcome ship -> lanes_v1 (rule sha256 c3ee2dd5b3570b0a8e0b2dfa0df29934ce2d387611878475b81736efec104199, registered at audit seq 0)
+propose_rollout: rp-098f818026336e15 (awaiting_approval)
+  SHIP lanes_v1: end experiment 1 ("example 10: approval before rollout (simulated traffic, not study data)") on flag ex10_routing with {"rollout_decision":"variant","rollout_variant":1}.
+  Why: every condition of the rule registered before the experiment started (rule.json, sha256 c3ee2dd5b357) holds on Flagsmith's results as of 2026-11-28T20:09:57.309569Z:
+    [pass] primary: chance to beat control on task_cost 1.000 is at least the bar 0.95
+    [pass] guardrail: P(lanes_v1 rate - control rate > -0.2) under Beta(1,1) priors, from 60/104 and 25/96 = 1.000, at least the bar 0.9
+    [pass] no_guardrail_loss: chance to beat control on task_solved 0.998 is not below the losing line 0.05
+  After: every identity gets lanes_v1 (policy lanes_v1).
+  Nothing has been sent to Flagsmith. It changes only when a person approves this proposal.
+  request it would send: POST http://localhost:8000/api/v1/environments/{environment}/experiments/1/complete/ {"rollout_decision":"variant","rollout_variant":1}
+  a person must run: FORKBILL_STATE_DIR=/home/ubuntu/examples-run/approve/examples/10-approval-rollout/work/state forkbill-mcp approve rp-098f818026336e15
+apply_rollout before anyone approved: refused
+  Refused: nobody has approved proposal rp-098f818026336e15 yet. Nothing was sent to Flagsmith. Ask the person to review the proposal and run `FORKBILL_STATE_DIR=/home/ubuntu/examples-run/approve/examples/10-approval-rollout/work/state forkbill-mcp approve rp-098f818026336e15` if they agree.
+the agent's session took 2.2 s, starting the server included
+the experiment is still: {"status":"running","rollout_decision":null}
+== 6. approval without a terminal is refused
+$ printf 'approve\n' | forkbill-mcp approve rp-098f818026336e15
+forkbill-mcp approve: refused: stdin is not a terminal. Approving a rollout needs a person typing at a TTY; a script or an agent cannot pipe an answer in.
+exit 2
+== 7. the person approves at a terminal (recorded with script(1); see README for who typed)
+Rollout proposal rp-098f818026336e15
+
+SHIP lanes_v1: end experiment 1 ("example 10: approval before rollout (simulated traffic, not study data)") on flag ex10_routing with {"rollout_decision":"variant","rollout_variant":1}.
+Why: every condition of the rule registered before the experiment started (rule.json, sha256 c3ee2dd5b357) holds on Flagsmith's results as of 2026-11-28T20:09:57.309569Z:
+  [pass] primary: chance to beat control on task_cost 1.000 is at least the bar 0.95
+  [pass] guardrail: P(lanes_v1 rate - control rate > -0.2) under Beta(1,1) priors, from 60/104 and 25/96 = 1.000, at least the bar 0.9
+  [pass] no_guardrail_loss: chance to beat control on task_solved 0.998 is not below the losing line 0.05
+After: every identity gets lanes_v1 (policy lanes_v1).
+Nothing has been sent to Flagsmith. It changes only when a person approves this proposal.
+
+Details
+  proposal    sha256 098f818026336e157fc0bbfed5c7c043b6614aebf7e2459294f9f3e7127da77b, written 2026-11-28T20:09:58.595Z
+  experiment  1 "example 10: approval before rollout (simulated traffic, not study data)" on flag ex10_routing (running when proposed)
+  Flagsmith   http://localhost:8000/api/v1/ (environment sha256:82873e6006582b9f)
+  rule        rule.json "example 10: roll out lanes_v1 if it costs less and solves no fewer tasks", sha256 c3ee2dd5b3570b0a8e0b2dfa0df29934ce2d387611878475b81736efec104199
+              registered 2026-11-28T20:09:37.632+00:00 (audit seq 0) while the experiment was created
+  results     as of 2026-11-28T20:09:57.309569Z, raw answer sha256 b1fe9facf46da831b60c7f7268df21f2bd4f2468bd25d333b48df880a7961dfd
+  request     POST http://localhost:8000/api/v1/environments/{environment}/experiments/1/complete/
+              {"rollout_decision":"variant","rollout_variant":1}
+  afterwards  every identity gets lanes_v1: Flagsmith sets option 1 to 100% on the environment's own feature state and removes the experiment's segment override; the flag's own value is left as it is
+
+Approving signs an approval for exactly this proposal (sha256 098f818026336e15...), usable once, for 60 minutes.
+Type "approve" to approve it, anything else to cancel: approve
+Approved by demo approver until 2026-11-28T21:10:02.110Z.
+Approval written to /home/ubuntu/examples-run/approve/examples/10-approval-rollout/work/state/approvals/rp-098f818026336e15.json (audit seq 5).
+The agent can now call apply_rollout with proposal_id rp-098f818026336e15.
+
+== 8. the agent applies the approved proposal
+server: forkbill-mcp 0.2.0, protocol 2025-06-18
+apply_rollout after the approval: ok
+  APPLIED: experiment 1 is completed with rollout variant (lanes_v1). Approved by demo approver (tty) at 2026-11-28T20:10:02.110Z.
+  Sent: POST http://localhost:8000/api/v1/environments/{environment}/experiments/1/complete/ {"rollout_decision":"variant","rollout_variant":1}
+  Flag ex10_routing now: own value policy control, variant weights {"lanes_v1":100}; 3 new identities read through the SDK got policy lanes_v1.
+  Checks: experiment_completed yes, rollout_decision_matches yes, rollout_variant_matches yes, variant_weight_100 yes, new_identities_get_rollout yes.
+  experiment_after: {"status":"completed","rollout_decision":"variant","rollout_variant":1,"rollout_variant_key":"lanes_v1","ended_at":"2026-11-28T20:10:03.833076Z"}
+  approval evidence: sha256:8370a9842f2c6c83b584b8ed44644ea08a7e0807197cee3bb5ca55e33a65b26f; verified=true; receipt at audit seq 6
+apply_rollout a second time with the same approval: refused
+  Refused: proposal rp-098f818026336e15 was already applied (audit seq 6); an approval is good for one apply. Nothing was sent to Flagsmith.
+the agent's session took 1.4 s, starting the server included
+== 9. checked from outside the server: the experiment, the flag and five new identities
+{"id":1,"status":"completed","ended_at":"2026-11-28T20:10:03.833076Z","rollout_decision":"variant","rollout_variant":1}
+{"feature":"ex10_routing","enabled":true,"own_value":"control","segment_overrides":0,"variants":[{"key":"lanes_v1","weight":100}]}
+ex10-after:0000  policy=lanes_v1  delegate=claude-haiku-5-5  flag_source=flag  exposed=false
+ex10-after:0001  policy=lanes_v1  delegate=claude-haiku-5-5  flag_source=flag  exposed=false
+ex10-after:0002  policy=lanes_v1  delegate=claude-haiku-5-5  flag_source=flag  exposed=false
+ex10-after:0003  policy=lanes_v1  delegate=claude-haiku-5-5  flag_source=flag  exposed=false
+ex10-after:0004  policy=lanes_v1  delegate=claude-haiku-5-5  flag_source=flag  exposed=false
+== 10. the audit log: every registration, evaluation, proposal, refusal, approval and apply
+{"seq":0,"ts":"2026-11-28T20:09:37.632+00:00","event":"rule_registered"}
+{"seq":1,"ts":"2026-11-28T20:09:57.972+00:00","event":"rule_evaluated","outcome":"ship"}
+{"seq":2,"ts":"2026-11-28T20:09:58.394+00:00","event":"rule_evaluated","outcome":"ship"}
+{"seq":3,"ts":"2026-11-28T20:09:58.595+00:00","event":"rollout_proposed","proposal_id":"rp-098f818026336e15","outcome":"ship"}
+{"seq":4,"ts":"2026-11-28T20:09:58.606+00:00","event":"apply_refused","proposal_id":"rp-098f818026336e15","reason":"nobody has approved proposal rp-098f818026336e15 yet"}
+{"seq":5,"ts":"2026-11-28T20:10:02.112+00:00","event":"rollout_approved","proposal_id":"rp-098f818026336e15","approver":"demo approver"}
+{"seq":6,"ts":"2026-11-28T20:10:04.444+00:00","event":"rollout_applied","proposal_id":"rp-098f818026336e15"}
+{"seq":7,"ts":"2026-11-28T20:10:04.456+00:00","event":"apply_refused","proposal_id":"rp-098f818026336e15","reason":"proposal rp-098f818026336e15 was already applied (audit seq 6); an approval is good for one apply"}
+/home/ubuntu/examples-run/approve/examples/10-approval-rollout/work/state/audit.jsonl: 8 records, chain verifies, last hash 7c86543ac578ae4dfd8a12660a186d9ed3b5f8fd71525f399e015ec72f208e16
+records=8 task_done=0
+merkle_root=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+== 11. time, from this run's clock and the audit log's timestamps
+agent, results to proposal (step 5):  2.2 s
+agent, apply and read-back (step 8):  1.4 s
+audit log: proposed 2026-11-28T20:09:58.595+00:00, approved 2026-11-28T20:10:02.112+00:00, applied 2026-11-28T20:10:04.444+00:00
+proposal to approval: 3.517 s (the scripted keystroke waits 3 s; a person takes as long as reading takes)
+approval to applied:  2.332 s (this script then starts the agent's next session)
+saved the audit log, the proposal, the approval and Flagsmith's results to examples/10-approval-rollout/output/

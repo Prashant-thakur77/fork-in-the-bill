@@ -1,0 +1,9 @@
+{
+  "forkbill_rule": 1,
+  "name": "example 10: roll out lanes_v1 if it costs less and solves no fewer tasks",
+  "control": "control",
+  "treatment": "lanes_v1",
+  "primary": { "metric": "task_cost", "min_chance_to_win": 0.95 },
+  "guardrail": { "metric": "task_solved", "margin": 0.2, "min_probability": 0.9, "prior": [1, 1] },
+  "no_guardrail_loss": { "metric": "task_solved", "losing_below": 0.05 }
+}

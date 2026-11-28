@@ -7,6 +7,9 @@
 runs/**/*.jsonl -text linguist-generated
 runs/**/env/*.json -text linguist-generated
 
+# Terminal sessions recorded with script(1) keep their carriage returns as recorded.
+examples/*/output/*.typescript -text
+
 # Lockfiles
 uv.lock linguist-generated
 **/package-lock.json linguist-generated
