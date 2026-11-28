@@ -14,7 +14,7 @@ A phase is done only when its gate passes. Evidence is command output, file path
 | 8 | Decision, End Experiment, same-flag rollout, fresh batch | done | Decision in `analysis/results.md`; experiment 822 ended 12:05Z with `lanes_v1` rolled out (D25); `runs/rollout`, 13 tasks |
 | 9 | Exp2 prereg and run | done | `prereg/experiment-2.md`, tag `prereg-exp2`; experiment 1423 ran 12:56Z to 20:58Z on 2026-11-27, 146 tasks; decided by the registered rule (keep `lanes_v1`) and ended in Flagsmith by `analysis/decide.py` (D30) |
 | 10 | Analysis, Merkle root, consistency gate | done | `analysis/out/numbers.json`, `analysis/results.md`, secondary analyses (D29); `check_consistency` passes in CI |
-| 11 | Self-hosted portability demo, kit, board polish | done; site work continuing | `selfhost/README.md`; npm packages `forkbill` and `forkbill-mcp` 0.1.0; board live at forkbill.prashantthakur.dev |
+| 11 | Self-hosted portability demo, kit, board polish | done; site work continuing | `selfhost/README.md`; npm packages `forkbill` and `forkbill-mcp` 0.2.0; board live at forkbill.prashantthakur.dev |
 | 12 | README, video, rules check, submit | in progress | README, paper and deck published (releases v0.1.0, v0.2.0); video and final rules check to come |
 
 ## Log

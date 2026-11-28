@@ -252,7 +252,7 @@ describe("four tracks, current versions and the sign-up offer", () => {
     }
     const home = render("/");
     expect(home).toMatch(/\/blob\/[0-9a-z]+\/skills\/README\.md"/);
-    expect(home).toMatch(/\/blob\/[0-9a-z]+\/selfhost\/README\.md"/);
+    expect(home).toMatch(/\/blob\/[0-9a-z]+\/docs\/self-hosted-starter\.md"/);
     if (data.tracks.approvalExample) expect(home).toContain("examples/10-approval-rollout");
     if (data.numbers?.skill) {
       expect(plain("/")).toContain(`${data.numbers.skill.whole_job.toLocaleString("en-US")} tokens for the whole job`);
