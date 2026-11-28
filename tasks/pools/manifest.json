@@ -20,7 +20,8 @@
       "exp2": 100,
       "exp1": null,
       "exp1b": 80,
-      "exp2b": 110
+      "exp2b": 110,
+      "exp3": 183
     },
     "reserve": true,
     "stratum": {
@@ -295,6 +296,39 @@
       "jsonl_sha256": "1fdd798926e15e78bdf60aedf3fc4a02c0cac84c6dbe25f73d191eb4d16135b4",
       "txt": "/tmp/claude-1000/-home-prashant-projects-toggle/96ee01ff-c663-4c55-a263-fa0152534b27/scratchpad/pools/exp2b.txt",
       "txt_sha256": "3a664ea7761735cc0bf87af2b23411d138061c08308cf95df32a2df3cbfd8d1f"
+    },
+    "exp3": {
+      "count": 183,
+      "by_language": {
+        "c": 14,
+        "cpp": 14,
+        "cs": 7,
+        "go": 25,
+        "java": 23,
+        "js": 37,
+        "rust": 18,
+        "ts": 45
+      },
+      "by_month": {
+        "2020-06": 1,
+        "2020-11": 1,
+        "2023-01": 1,
+        "2024-02": 1,
+        "2024-12": 1,
+        "2025-01": 1,
+        "2025-05": 2,
+        "2025-06": 14,
+        "2025-07": 83,
+        "2025-08": 70,
+        "2025-10": 1,
+        "2025-11": 1,
+        "2026-01": 3,
+        "2026-02": 3
+      },
+      "jsonl": "work/pools3/exp3.jsonl.gz",
+      "jsonl_sha256": "7ebb3c167e0198d2a082951652304c833a383682a2655474c22a52e9d42fffa0",
+      "txt": "work/pools3/exp3.txt",
+      "txt_sha256": "90014216435c4d8efcfbea62933992e63192781abf5d87659967c5cc99a7048a"
     }
   },
   "validation_applied_at": "2026-11-26T21:37:29Z",
@@ -309,6 +343,11 @@
       "pool": "exp2b",
       "generated_at": "2026-11-27T12:08:21Z",
       "note": "experiment 2 pool extension: the 58 pre-cutoff tasks left after exp1b in the same seeded order, then 52 older tasks (before 2026-03-01) in a separately seeded order; existing pools unchanged"
+    },
+    {
+      "pool": "exp3",
+      "generated_at": "2026-11-28T19:24:36Z",
+      "note": "experiment 3 (replication of experiment 1): the 183 tasks after exp2b in the same seeded order, all created before 2026-03-01; existing pools unchanged"
     }
   ]
 }
