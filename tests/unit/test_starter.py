@@ -157,6 +157,8 @@ def test_decide_applies_the_threshold(ctw: float | None, state: str) -> None:
 
 def test_decide_reports_an_ended_experiment() -> None:
     assert results.decide(RULE, None, 0, experiment_status="completed").state == "ended"
+    d = results.decide(RULE, None, 0, experiment_status="completed", rolled_out="free_trial")
+    assert d.headline == "Ended: free_trial rolled out"
 
 
 def test_summary_rows_cover_every_arm() -> None:

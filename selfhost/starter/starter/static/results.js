@@ -129,11 +129,17 @@ function render(s) {
         .slice(0, 12)
         .map((h) => {
           const fresh = known && !known.has(h.received_at + h.feature) ? ' class="fresh"' : "";
-          const b = h.before || {};
+          // Flagsmith sends no previous state for some changes (a rollout, for one): then show the new state.
+          const b = h.before;
           const a = h.after || {};
-          const en = b.enabled !== a.enabled ? ` enabled ${b.enabled} → ${a.enabled}` : "";
-          const val = b.value !== a.value ? ` value “${esc(b.value)}” → “${esc(a.value)}”` : "";
-          return `<li${fresh}><b>${time(h.received_at)}</b> <code>${esc(h.feature)}</code> ${esc(h.event_type)} (${esc(h.scope)})${en}${val}</li>`;
+          const parts = [];
+          if (b && b.enabled !== a.enabled) parts.push(`enabled ${b.enabled} → ${a.enabled}`);
+          else if (!b && a.enabled != null) parts.push(`enabled ${a.enabled}`);
+          if (b && b.value !== a.value) parts.push(`value “${esc(b.value)}” → “${esc(a.value)}”`);
+          const split = (a.weights || []).filter((w) => w.pct > 0);
+          if (split.length) parts.push(`split ${split.map((w) => `${esc(w.arm ?? w.option)} ${Number(w.pct).toFixed(0)}%`).join(", ")}`);
+          const what = parts.length ? ` ${parts.join(", ")}` : "";
+          return `<li${fresh}><b>${time(h.received_at)}</b> <code>${esc(h.feature)}</code> ${esc(h.event_type)} (${esc(h.scope)})${what}</li>`;
         })
         .join("")
     : "<li>No flag changes received yet.</li>";

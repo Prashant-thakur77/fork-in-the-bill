@@ -126,6 +126,7 @@ def decide(
     *,
     sample_done_at: datetime | None = None,
     experiment_status: str | None = None,
+    rolled_out: str | None = None,
 ) -> Decision:
     """Apply the registered rule.
 
@@ -135,7 +136,13 @@ def decide(
     `live_exposures` is the sample app's own count, shown while collection runs."""
     planned = rule.planned_exposures
     if experiment_status == "completed":
-        return Decision("ended", "Experiment ended", "The experiment is completed; the flag now serves the rollout.")
+        if rolled_out:
+            return Decision(
+                "ended",
+                f"Ended: {rolled_out} rolled out",
+                f"The experiment is completed and the flag serves {rolled_out} to everyone.",
+            )
+        return Decision("ended", "Experiment ended", "The experiment is completed.")
     exposed = sum(results.exposures().values()) if results else 0
     as_of = parse_time(results.as_of) if results else None
     ready = results is not None and (

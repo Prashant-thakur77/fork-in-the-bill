@@ -47,9 +47,11 @@ curl -fsS "$app/api/state" | jq -e '.live.webhooks | map(.feature) | index("smok
   || fail "signed webhook not shown on the results page"
 pass "webhook signature checked both ways"
 
-"$QS" --no-open --no-wait >"$out"
+# Provisioning reports on stderr, so keep both streams.
+"$QS" --no-open --no-wait >"$out" 2>&1
 grep -q 'exists, running, registration hash matches' "$out" || fail "second run did not reuse the experiment"
-grep -q 'created' "$out" && fail "second run created something: $(grep created "$out")"
+# Provisioning prints "<object>: created" and bootstrap a bare "created" when they make something.
+grep -qE ': created|^created$' "$out" && fail "second run created something: $(grep -E ': created|^created$' "$out")"
 pass "second run reused everything"
 
 if [ -n "${KEEP:-}" ]; then

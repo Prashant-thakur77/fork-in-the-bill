@@ -259,6 +259,9 @@ class Starter:
             == self.feature_id
         ]
         exp = max(exps, key=lambda e: int(e["id"])) if exps else None
+        if exp:
+            # The list leaves out the rollout (the split); the detail has it.
+            exp = self.admin.get(f"api/v1/environments/{env}/experiments/{exp['id']}/")
         if not self.metric_names:
             metrics = self.admin.list(f"api/v1/environments/{env}/experiment-metrics/?page_size=100")
             self.metric_names = {int(m["id"]): str(m["name"]) for m in metrics}
@@ -378,6 +381,7 @@ class Starter:
             live["total_exposed"],
             sample_done_at=self.tallies.sample_done_at,
             experiment_status=exp.get("status") if exp else None,
+            rolled_out=self._rolled_out(exp),
         )
         arms = ["control", *self.variant_values]
         held = recorded_hash(exp.get("hypothesis")) if exp else None
@@ -443,6 +447,14 @@ class Starter:
             "errors": errors,
         }
 
+    def _rolled_out(self, exp: dict[str, Any] | None) -> str | None:
+        """The arm an ended experiment rolled out: `control`, or the variant's key."""
+        if not exp or exp.get("status") != "completed":
+            return None
+        if exp.get("rollout_decision") == "variant" and exp.get("rollout_variant") is not None:
+            return self.option_keys.get(int(exp["rollout_variant"]), f"option {exp['rollout_variant']}")
+        return "control" if exp.get("rollout_decision") == "control" else None
+
     def receive_webhook(self, body: bytes, sig: str | None) -> tuple[int, dict[str, Any]]:
         if not webhooks.verify(body, sig, self.secret):
             return 401, {"error": "bad signature"}
@@ -450,6 +462,10 @@ class Starter:
             record = webhooks.parse(json.loads(body))
         except ValueError as exc:
             return 400, {"error": str(exc)}
+        for side in ("before", "after"):
+            for w in (record.get(side) or {}).get("weights") or []:
+                if isinstance(w.get("option"), int):
+                    w["arm"] = self.option_keys.get(w["option"], f"option {w['option']}")
         record["received_at"] = iso(now())
         self.tallies.add_webhook(record)
         if self.evaluation == "local":
