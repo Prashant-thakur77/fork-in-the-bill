@@ -540,6 +540,36 @@
       "key": "exp2.srm.p",
       "fmt": "f3",
       "text": "0.455"
+    },
+    "sk_whole": {
+      "key": "skill.whole_job",
+      "fmt": "int",
+      "text": "3,933"
+    },
+    "sk_naive": {
+      "key": "skill.naive_whole_job",
+      "fmt": "int",
+      "text": "7,220"
+    },
+    "sk_saving": {
+      "key": "skill.saving_pct",
+      "fmt": "pct1",
+      "text": "−45.5%"
+    },
+    "sk_tokenizer": {
+      "key": "skill.tokenizer",
+      "fmt": "str",
+      "text": "cl100k_base"
+    },
+    "sk_skill_md": {
+      "key": "skill.skill_md",
+      "fmt": "int",
+      "text": "1,642"
+    },
+    "sk_steps": {
+      "key": "skill.steps",
+      "fmt": "int",
+      "text": "2,291"
     }
   }
 }
