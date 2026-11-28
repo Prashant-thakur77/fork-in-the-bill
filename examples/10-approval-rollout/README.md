@@ -4,15 +4,17 @@ An agent that ends a Flagsmith experiment the way the study's rule says to, but 
 person approves. The agent here is [`client.mjs`](client.mjs), a scripted MCP client with no
 dependencies. It drives `forkbill-mcp` 0.2.0 over stdio and does everything up to the change
 itself: it reads the results, applies the registered rule and writes the proposal. Its first
-attempt to apply is refused. A person approves at a terminal, and the second attempt goes through
-and is checked from outside the server.
+attempt to apply is refused. The approval is then given at a terminal (in this recorded run the
+demo script types the word into a pseudo-terminal with `script(1)`, standing in for the person;
+see [who typed it](#time)), and the second attempt goes through and is checked from outside the
+server.
 
 ## For judges
 
 | Criterion | Evidence in this example |
 |---|---|
 | Flagsmith CLI, API or MCP server | The agent's only interface is the MCP server (stdio, any MCP client). Behind it the server calls Flagsmith's Admin API for the experiment, its results, the results refresh, End Experiment and the feature state, and Flagsmith's Node SDK for the flag that three new identities get afterwards. The Flagsmith CLI creates and starts the experiment (steps 1 and 3) and checks the flag from outside the server (step 9). |
-| Saves real time | [Time](#time): in the recorded run the agent went from results to a proposal in 2.2 s, and from approval to a verified rollout in 1.4 s. The person read one proposal and typed one word. When the study did the same step without the server, a person ran three or four commands, read the decision and, for experiment 1, looked up the winning option's id. |
+| Saves real time | [Time](#time): in the recorded run the agent went from results to a proposal in 2.2 s, and from approval to a verified rollout in 1.4 s. The approver's part is to read one proposal and type one word (in this recording the demo script typed it). When the study did the same step without the server, a person ran three or four commands, read the decision and, for experiment 1, looked up the winning option's id. |
 | A human approves changes | `apply_rollout` refused before the approval ([`run.txt`](output/run.txt) step 5). A piped "approve" was refused (step 6). The approval prompt is in [`approve-tty.typescript`](output/approve-tty.typescript). Who typed into it is explained [below](#who-typed-approve), and the trust model is in [the server's README](../../kit/mcp/README.md#what-the-approval-step-prevents-and-what-it-does-not). |
 | Clear output | The proposal and the receipt below are copied from the run. Each says what changes, why (each of the rule's three conditions with its figure and bar) and what Flagsmith serves afterwards. |
 

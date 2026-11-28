@@ -1,6 +1,6 @@
 # Fork in the Bill
 
-**Toggle Wars · Track 01, Test Something Real.** One real A/B test, run on Flagsmith Experimentation: does handing a coding agent's grunt work to a small model cut the dollars spent per solved bug?
+**Toggle Wars · entered in all four tracks** ([how each track's entry maps to its criteria](#entered-in-four-tracks)). At its core, one real A/B test run on Flagsmith Experimentation (Track 01): does handing a coding agent's grunt work to a small model cut the dollars spent per solved bug?
 
 **Result.** With the worker lane on Haiku (`lanes_v1`), the agent spent <!--n:exp1.arms.lanes_v1.cost_per_solve:usd4-->$0.0837<!--/n--> per solved task against <!--n:exp1.arms.control.cost_per_solve:usd4-->$0.1753<!--/n--> for all-Sonnet `control` (<!--n:exp1.delta.cost_per_solve_pct:pct1-->−52.2%<!--/n-->), on <!--n:exp1.arms.control.n_analysed:int-->76<!--/n--> control and <!--n:exp1.arms.lanes_v1.n_analysed:int-->69<!--/n--> lanes_v1 real SWE-bench-Live bug fixes. It solved <!--n:exp1.arms.lanes_v1.solve_rate:prob1-->40.6%<!--/n--> of its tasks against <!--n:exp1.arms.control.solve_rate:prob1-->44.7%<!--/n-->: a difference of <!--n:exp1.delta.solve_rate_pp:pp1-->−4.2 pp<!--/n--> with an interval from <!--n:exp1.delta.solve_rate_ci.0:pp1-->−19.8 pp<!--/n--> to <!--n:exp1.delta.solve_rate_ci.1:pp1-->+11.8 pp<!--/n-->, so a large drop is ruled out and a small one is not, and on post-cutoff tasks alone the solve-rate check did not clear its bar ([by tier](#by-tier-secondary-not-part-of-the-decision)). The rule registered before the run said ship <!--n:exp1.decision.ship:str-->lanes_v1<!--/n-->, and Flagsmith's End Experiment rolled it out on the same flag.
 
@@ -19,7 +19,7 @@
 git clone https://github.com/Prashant-thakur77/fork-in-the-bill && cd fork-in-the-bill && uv sync --no-dev
 uv run python -m integrity.verify_ledger runs/exp1                            # hash chain and Merkle root of the run log
 uv run python -m integrity.verify_assignment --run runs/exp1 --out /dev/null  # every arm re-derived with Flagsmith's own engine
-uv run python -m analysis.check_consistency                                   # every number in this README matches the analysis output
+uv run python -m analysis.check_consistency                                   # every marked figure in this README matches the analysis output
 ```
 
 [Paper (PDF)](docs/paper.pdf) · [slide deck (PDF)](docs/deck.pdf) · [live site and board](https://forkbill.prashantthakur.dev) · [full results](analysis/results.md) · [releases](https://github.com/Prashant-thakur77/fork-in-the-bill/releases) · [references](docs/references.md)
@@ -30,7 +30,7 @@ uv run python -m analysis.check_consistency                                   # 
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/Prashant-thakur77/fork-in-the-bill)
 
-> Status: both experiments are complete and decided. Experiment 1 shipped `lanes_v1` and rolled it out on the same flag; experiment 2, a follow-up on that flag, kept it (a negative result, reported in full below).
+> Status: experiments 1 and 2 are complete and decided. Experiment 1 shipped `lanes_v1` and rolled it out on the same flag; experiment 2, a follow-up on that flag, kept it (a negative result, reported in full below). Experiment 3, a [registered](prereg/experiment-3.md) replication of experiment 1 on 183 tasks no earlier run touched (tag `prereg-exp3`), is running now. As its registration says, the flag's own value was set back to the all-Sonnet `control` policy for it, which is why the routing badge reads `control` until it is decided.
 
 ## What sets this apart
 
@@ -44,6 +44,8 @@ uv run python -m analysis.check_consistency                                   # 
 
 ## For judges
 
+Track 01 criteria first; the other three tracks follow in the last rows and in [Entered in four tracks](#entered-in-four-tracks).
+
 | Looking for | Where to look |
 |---|---|
 | **Use of Flagsmith**: do the flags and the experiment do real work? | [How Flagsmith is used](#how-flagsmith-is-used); the exposure point in [`harness/policy.py`](harness/policy.py); the experiment body [`flagsmith/experiment-1.json`](flagsmith/experiment-1.json); dashboard screenshots in this README |
@@ -54,6 +56,9 @@ uv run python -m analysis.check_consistency                                   # 
 | A metric from real events | [Metrics and events](#metrics-and-events), [`harness/events.py`](harness/events.py) |
 | Results you can explain | [Results](#results), [power and what was chosen after seeing data](#power-and-what-was-chosen-after-seeing-data), [limits](#limits) |
 | One experiment done well | Experiment 1 is the entry. Experiment 2 is a follow-up on the same flag. The kit, the MCP server and the other Flagsmith features are listed under [beyond the experiment](#beyond-the-experiment) |
+| **Track 02**: CLI, API or MCP; saves real time; a human approves; clear output | [Track 02](#track-02-an-agent-that-proposes-the-winner-and-waits-for-a-person), [`kit/mcp/README.md`](kit/mcp/README.md) (its own "For judges" table), [example 10](examples/10-approval-rollout/README.md) |
+| **Track 03**: self-hosted Flagsmith; integrations; developer tools; easy to reuse | [`selfhost/README.md`](selfhost/README.md), [examples on self-hosted Flagsmith](examples/README.md) |
+| **Track 04**: completes the whole job; token efficiency; creative CLI use; production safety | [Track 04](#track-04-the-flagsmith-skill), [`skills/README.md`](skills/README.md) (its own "For judges" table) |
 
 ## Contents
 
@@ -136,7 +141,7 @@ This is one project, entered in all four Toggle Wars tracks. Experiment 1 and it
 |---|---|---|
 | 01 Test Something Real | Three pre-registered experiments on one flag: the main one (ship `lanes_v1`), a follow-up that lost, and a replication | [Results](#results) |
 | 02 AI Agents and Feature Flags | `forkbill-mcp` 0.2.0: an agent reads Flagsmith's results, applies the written rule, proposes the rollout and stops until a person approves | [Track 02](#track-02-an-agent-that-proposes-the-winner-and-waits-for-a-person) |
-| 03 Build on Open Source Flagsmith | One command brings up self-hosted Flagsmith with Experimentation, a sample app and a results dashboard | being finished |
+| 03 Build on Open Source Flagsmith | Self-hosted Flagsmith with Experimentation: the stack, nine examples run against it, and a one-command starter with a sample app and a results dashboard | [`selfhost/README.md`](selfhost/README.md) |
 | 04 Flagsmith Agent Skills | A Flagsmith CLI skill that takes an agent from setting up an experiment to rolling out the winner, with its token count | [Track 04](#track-04-the-flagsmith-skill) |
 
 ### Track 02: an agent that proposes the winner and waits for a person
@@ -164,7 +169,7 @@ Every step goes into a hash-chained audit log in this repository's ledger format
 `integrity/verify_ledger.py` verifies. [Example 10](examples/10-approval-rollout/README.md) runs
 the whole flow against a self-hosted Flagsmith with simulated traffic: the rule registered
 before the start, an edited copy of it refused, the apply refused before anyone approved, the
-terminal approval recorded, then the rollout applied and checked from outside the server. On
+terminal approval recorded (the demo script typed the word, standing in for a person), then the rollout applied and checked from outside the server. On
 experiment 2's real saved results, the same rule code returns keep, with the cost bar and the
 guardrail both failing, which is the decision the study applied. What the approval step does
 and does not prevent is written down in
@@ -360,7 +365,7 @@ Each statistical and integrity method in this repository comes from a source in 
 | [Efron and Tibshirani, 1994](https://www.routledge.com/An-Introduction-to-the-Bootstrap/Efron-Tibshirani/p/book/9780412042317) | Resample the tasks to get an interval without assuming a distribution | `bootstrap_arm` in [`analysis/analyse.py`](analysis/analyse.py) | Mean cost per task changed by <!--n:exp1.delta.cost_mean:usd4-->−$0.0444<!--/n-->, interval <!--n:exp1.delta.cost_mean_ci.0:usd4-->−$0.0632<!--/n--> to <!--n:exp1.delta.cost_mean_ci.1:usd4-->−$0.0281<!--/n--> |
 | [Gelman et al., 2013](https://doi.org/10.1201/b16018) (BDA) | A Beta prior and binomial data give a Beta posterior for each arm's solve rate | `beta_posterior` in [`analysis/analyse.py`](analysis/analyse.py) | P(Δsolve > −m) = <!--n:exp1.delta.p_solve_drop_within_m:prob1-->97.7%<!--/n--> |
 | [Haber and Stornetta, 1991](https://doi.org/10.1007/BF00196791) | Each record carries the hash of the one before, so an edit breaks every later hash | [`integrity/ledger.py`](integrity/ledger.py), [`integrity/verify_ledger.py`](integrity/verify_ledger.py) | <!--n:integrity.task_done_records:int-->146<!--/n--> `task_done` records under the Merkle root <!--n:integrity.merkle_root:hash12-->7ed364648c75<!--/n--> |
-| [FDA, 2016](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/non-inferiority-clinical-trials) | A guardrail is a non-inferiority test against a margin fixed in advance | rule 2 of the registration, `analyse_experiment` in [`analysis/analyse.py`](analysis/analyse.py) | The posterior <!--n:exp1.delta.p_solve_drop_within_m:prob1-->97.7%<!--/n--> clears the <!--n:exp1.decision.bars.guardrail_posterior:prob1-->90.0%<!--/n--> bar at m = <!--n:exp1.prereg.m:prob1-->20.0%<!--/n--> |
+| [FDA, 2016](https://web.archive.org/web/20261117192132/https://www.fda.gov/regulatory-information/search-fda-guidance-documents/non-inferiority-clinical-trials) | A guardrail is a non-inferiority test against a margin fixed in advance | rule 2 of the registration, `analyse_experiment` in [`analysis/analyse.py`](analysis/analyse.py) | The posterior <!--n:exp1.delta.p_solve_drop_within_m:prob1-->97.7%<!--/n--> clears the <!--n:exp1.decision.bars.guardrail_posterior:prob1-->90.0%<!--/n--> bar at m = <!--n:exp1.prereg.m:prob1-->20.0%<!--/n--> |
 | [Liang, Garg and Moghaddam, 2025](https://arxiv.org/abs/2506.12286) | Models can remember benchmark tasks, so tasks created after the training cutoff are reported apart | `by_tier` in [`analysis/analyse.py`](analysis/analyse.py) | On the fresh tier alone the guardrail posterior is <!--n:exp1.by_tier.fresh.delta.p_solve_drop_within_m:prob1-->78.9%<!--/n-->, below the bar |
 | [Johari et al., 2017](https://doi.org/10.1145/3097983.3097992) | A p-value that stays valid however often a running test is looked at (mixture sequential probability ratio test) | [`analysis/always_valid.py`](analysis/always_valid.py) | Replayed in the order tasks finished, cost crossed <!--n:exp1.secondary.always_valid.alpha:f3-->0.050<!--/n--> after task <!--n:exp1.secondary.always_valid.cost.first_cross_at:int-->72<!--/n--> of <!--n:exp1.secondary.always_valid.n_tasks:int-->145<!--/n--> and ended at p = <!--n:exp1.secondary.always_valid.cost.p_final:p3--><0.001<!--/n-->. Solve rate ended at p = <!--n:exp1.secondary.always_valid.solve.p_final:p3-->0.630<!--/n-->; crossed in the harmful direction: <!--n:exp1.secondary.always_valid.solve.crossed_harmful:str-->False<!--/n--> ([chart](analysis/charts/exp1-always-valid.png)) |
 | [Kapoor et al., 2024](https://arxiv.org/abs/2407.01502) | Report an agent's cost next to its accuracy and draw the Pareto frontier | [`analysis/frontier.py`](analysis/frontier.py) | <!--n:frontier.n_on_frontier:int-->4<!--/n--> of <!--n:frontier.n_arms:int-->7<!--/n--> arms are on the frontier: <!--n:frontier.on_frontier:str-->exp1 lanes_v1, exp2 lanes_v2, rollout lanes_v1, exp2 control (lanes_v1 policy)<!--/n-->. The batches used different task pools, so this describes them and tests nothing ([chart](analysis/charts/frontier.png)) |
@@ -387,7 +392,7 @@ Every figure here is counted from the committed runs and the repository by `make
 
 | | |
 |---|---|
-| Task records across every run (pilot, dry runs, experiment 1, rollout) | <!--n:scale.tasks_run:int-->343<!--/n--> |
+| Task records across every committed run (pilot, dry runs, experiments, rollout) | <!--n:scale.tasks_run:int-->343<!--/n--> |
 | Task attempts, including infra retries | <!--n:scale.task_attempts:int-->347<!--/n--> |
 | Test results read by the grader | <!--n:scale.tests_executed:int-->1,432,649<!--/n--> |
 | Model calls, each priced | <!--n:scale.model_calls:int-->4,995<!--/n--> |
@@ -436,7 +441,7 @@ Differences, `lanes_v1` minus `control`:
 
 - Mean cost: <!--n:exp1.delta.cost_mean:usd4-->−$0.0444<!--/n--> per task (<!--n:exp1.delta.cost_mean_pct:pct1-->−56.7%<!--/n-->), bootstrap interval <!--n:exp1.delta.cost_mean_ci.0:usd4-->−$0.0632<!--/n--> to <!--n:exp1.delta.cost_mean_ci.1:usd4-->−$0.0281<!--/n-->.
 - Solve rate: <!--n:exp1.delta.solve_rate_pp:pp1-->−4.2 pp<!--/n-->, posterior interval <!--n:exp1.delta.solve_rate_ci.0:pp1-->−19.8 pp<!--/n--> to <!--n:exp1.delta.solve_rate_ci.1:pp1-->+11.8 pp<!--/n-->.
-- Posterior probability that the solve-rate drop is within m = <!--n:exp1.prereg.m:prob1-->20.0%<!--/n-->: <!--n:exp1.delta.p_solve_drop_within_m:prob1-->97.7%<!--/n-->.
+- Posterior probability that the solve-rate drop is within the registered margin m: <!--n:exp1.delta.p_solve_drop_within_m:prob1-->97.7%<!--/n-->.
 
 Flagsmith's readout and our replication:
 
@@ -530,7 +535,7 @@ uv run python -m integrity.verify_ledger runs/exp1
 # Every recorded arm recomputed with Flagsmith's flag-engine from the start-of-run snapshot
 uv run python -m integrity.verify_assignment --run runs/exp1
 
-# Every figure in this README matches numbers.json
+# Every marked figure in this README matches numbers.json
 uv run python -m analysis.check_consistency
 
 # The registration files match their published hashes
@@ -907,6 +912,7 @@ The full list of 28 sources, each checked against its own page and with a note o
 - Single provider. All calls go to the Anthropic API at list prices on one date; cached-token pricing and price changes move the dollar figures.
 - Harness design. The planner has no shell by design (D18). An agent that does its own grunt work would see a different split of cost between lanes.
 - Flagsmith Experimentation is in beta. Its results response shape is undocumented, so [`analysis/pull_results.py`](analysis/pull_results.py) parses the shape seen on Cloud and saves every raw response for re-checking.
+- Public client key. The environment's client-side key is in the committed snapshots because the offline re-derivation needs it, and experiment 3 runs in the same environment. Anyone could send identities and events to it; only identities in our ledger enter our analysis, and Flagsmith's per-arm counts and means are compared with the ledger's in the agreement check, which would show outside traffic.
 
 ## Cite
 

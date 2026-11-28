@@ -56,7 +56,7 @@ Sources for the methods used in this experiment, grouped by topic. Each entry wa
 
 ## 7. Non-inferiority margins and Bayesian decision rules
 
-- U.S. Food and Drug Administration (2016). Non-Inferiority Clinical Trials to Establish Effectiveness: Guidance for Industry. Center for Drug Evaluation and Research and Center for Biologics Evaluation and Research, November 2016. https://www.fda.gov/regulatory-information/search-fda-guidance-documents/non-inferiority-clinical-trials
+- U.S. Food and Drug Administration (2016). Non-Inferiority Clinical Trials to Establish Effectiveness: Guidance for Industry. Center for Drug Evaluation and Research and Center for Biologics Evaluation and Research, November 2016. https://web.archive.org/web/20261117192132/https://www.fda.gov/regulatory-information/search-fda-guidance-documents/non-inferiority-clinical-trials
   - Relates to the solve-rate guardrail, which is a non-inferiority test against a margin fixed before the experiment.
 - Gelman, A., Carlin, J. B., Stern, H. S., Dunson, D. B., Vehtari, A., & Rubin, D. B. (2013). Bayesian Data Analysis (3rd ed.). Chapman & Hall/CRC. https://doi.org/10.1201/b16018
   - Textbook treatment of the Beta prior with binomial data; relates to the Beta(1,1) posterior on each arm's solve rate and the posterior probability used in the decision rule.
