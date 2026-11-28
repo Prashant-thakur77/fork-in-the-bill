@@ -18,6 +18,10 @@ jfile() { if [ -f "$1" ]; then printf '%s' "$1"; else printf '%s' "$EMPTY"; fi; 
 [ -f "$LOG" ] || : >"$LOG"
 FLAG=$(st .flag)
 READS=$(flag_reads)
+# Keep the cleanup plan in state, so the receipt still shows it after the flag is archived.
+if [ -n "$READS" ] && [ "$(st '.ended != null and .cleaned == null and .rolled_back == null')" = true ]; then
+  st_put --arg r "$READS" --arg at "$(now)" '.cleanup_plan = {at: $at, places: ($r | split("\n") | map(select(length > 0)))}'
+fi
 
 jq -rn --slurpfile s "$STATE" --slurpfile res "$(jfile "$DIR/results.json")" \
   --slurpfile dec "$(jfile "$DIR/decision.json")" --slurpfile plan "$(jfile "$DIR/plan-end.json")" \
@@ -62,15 +66,20 @@ jq -rn --slurpfile s "$STATE" --slurpfile res "$(jfile "$DIR/results.json")" \
   "",
   "## Cleanup plan",
   "",
-  (if $s.cleaned then "Done: flag `\($s.flag)` archived at \($s.cleaned.at) after `git grep` found no reads at \($s.cleaned.checked)"
+  (($s.ended.serves // "") as $w
+   | def places($list): [$list[0:20][] | capture("^(?<at>[^:]+:[0-9]+):(?<text>.*)$")
+       | "- `\(.at)`: `\(.text | gsub("^\\s+"; "") | .[0:80] | gsub("`"; "'"'"'"))`"] | join("\n");
+     def asks($n): "`\($s.flag)` now serves `\($w)` to everyone. `git grep` finds it in \($n) place(s); in each, keep only the `\($w)` branch (or use its value directly) and drop the other:\n\n";
+   if $s.cleaned then
+     (if $s.cleanup_plan then "Planned in the receipt of \($s.cleanup_plan.at): " + asks($s.cleanup_plan.places | length)
+        + places($s.cleanup_plan.places) + "\n\n" else "" end)
+     + "Done: flag `\($s.flag)` archived at \($s.cleaned.at) after `git grep` found no reads at \($s.cleaned.checked)"
      + (if $s.approvals.cleanup then " (plan `\($s.approvals.cleanup.plan_id)` approved by \($s.approvals.cleanup.by | cell))" else "" end) + "."
    elif ($s.ended | not) then "After the experiment ends."
    elif $s.rolled_back then "None: the rollout was rolled back."
-   else ($reads | split("\n") | map(select(length > 0) | capture("^(?<at>[^:]+:[0-9]+):(?<text>.*)$"))) as $r
-     | ($s.ended.serves) as $w
+   else ($reads | split("\n") | map(select(length > 0))) as $r
      | if ($r | length) == 0 then "No tracked file mentions `\($s.flag)` any more: `cleanup.sh \($d)` can archive it (gated)."
-       else "`\($s.flag)` now serves `\($w)` to everyone. `git grep` finds it in \($r | length) place(s); in each, keep only the `\($w)` branch (or use its value directly) and drop the other:\n\n"
-         + ([$r[0:20][] | "- `\(.at)`: `\(.text | gsub("^\\s+"; "") | .[0:80] | gsub("`"; "'"'"'"))`"] | join("\n"))
+       else asks($r | length) + places($r)
          + "\n\nAfter that change merges, `cleanup.sh \($d) --ref <merged branch>` archives the flag (gated: dry run, approval, production name)."
        end end),
   "",

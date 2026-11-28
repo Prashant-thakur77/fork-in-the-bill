@@ -347,6 +347,7 @@ def test_cleanup_waits_for_the_code_then_archives(fake: Fake) -> None:
     assert waiting.returncode == 1
     assert json.loads(waiting.stdout)["places"] == ['agent.py:1: flag = client.get_experiment_flag("agent_routing")']
     assert not fake.calls("--archive")
+    fake.ok("receipt.sh")  # records the cleanup plan
 
     git = {**os.environ, **fake.env}
     (fake.repo / "agent.py").write_text('policy = LANES_V1\ntrack("task_cost")\n')
@@ -357,7 +358,10 @@ def test_cleanup_waits_for_the_code_then_archives(fake: Fake) -> None:
     assert done["archived"] is True
     assert done["still_served"] == {"ok": True, "serves": "lanes_v1", "reason": "SPLIT; weight=100.0"}
     assert fake.read()["features"]["agent_routing"]["archived"] is True
-    assert "archived at" in Path(fake.ok("receipt.sh")["receipt"]).read_text()
+    final = Path(fake.ok("receipt.sh")["receipt"]).read_text()
+    assert "archived at" in final
+    assert "Planned in the receipt of" in final
+    assert '- `agent.py:1`: `flag = client.get_experiment_flag("agent_routing")`' in final
 
 
 def test_change_request_environment_is_never_changed_directly(fake: Fake) -> None:
