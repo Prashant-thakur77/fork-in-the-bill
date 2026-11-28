@@ -1,0 +1,17 @@
+// The experimentation starter in a Codespace or any devcontainer host: Docker inside the
+// container, then `selfhost/quickstart.sh`. Pick this configuration when creating the Codespace.
+// Not yet run in GitHub Codespaces; see docs/self-hosted-starter.md.
+{
+  "name": "Experimentation starter for self-hosted Flagsmith",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "hostRequirements": { "cpus": 2, "memory": "4gb" },
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends jq",
+  "forwardPorts": [8000, 8080],
+  "portsAttributes": {
+    "8000": { "label": "Flagsmith dashboard and API" },
+    "8080": { "label": "Starter sample app and results page", "onAutoForward": "openBrowser" }
+  }
+}

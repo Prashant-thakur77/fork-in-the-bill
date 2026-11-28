@@ -79,6 +79,16 @@ class Client:
         with urllib.request.urlopen(req, timeout=self.timeout) as resp:
             return resp.read().decode(errors="replace")
 
+    def wait_until_up(self, seconds: float = 120) -> bool:
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            try:
+                self._call("GET", "/healthz")
+                return True
+            except (urllib.error.URLError, OSError):
+                time.sleep(1)
+        return False
+
     def visit(self, visitor: str, seed: int, attempts: int = 30) -> Visit | None:
         """Load the page until the visitor is enrolled (the app may not have the experiment yet)."""
         for _ in range(attempts):
@@ -129,6 +139,9 @@ def run(base: str, total: int, rate: float, workers: int, seed: int, state: Path
         print(f"all {total} simulated visitors were sent before; nothing to do", flush=True)
         return 0
     client = Client(base)
+    if not client.wait_until_up():
+        print(f"the sample app at {base} did not answer /healthz for 120 s; no visitors sent", flush=True)
+        return 1
     arms: Counter[str] = Counter()
     signups: Counter[str] = Counter()
     failed: list[str] = []

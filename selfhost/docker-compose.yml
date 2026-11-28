@@ -119,7 +119,8 @@ services:
         required: false
     environment:
       FLAGSMITH_URL: http://flagsmith:8000
-      FLAGSMITH_PUBLIC_URL: http://localhost:${FLAGSMITH_PORT:-8000}
+      # Where a browser reaches Flagsmith, for the results page's links (a Codespace sets its own).
+      FLAGSMITH_PUBLIC_URL: ${FLAGSMITH_PUBLIC_URL:-http://localhost:${FLAGSMITH_PORT:-8000}}
       STARTER_EVALUATION: ${STARTER_EVALUATION:-local}
     volumes:
       - starter-data:/var/lib/starter

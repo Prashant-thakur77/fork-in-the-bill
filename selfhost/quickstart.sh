@@ -216,6 +216,10 @@ load_settings() {
   FS_PORT=$(env_get FLAGSMITH_PORT)
   FS_PORT=${FS_PORT:-8000}
   APP="http://localhost:$APP_PORT"
+  # In a GitHub Codespace the browser reaches the ports through forwarded URLs.
+  if [ -z "${FLAGSMITH_PUBLIC_URL:-}" ] && [ -n "${CODESPACE_NAME:-}" ] && [ -n "${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-}" ]; then
+    export FLAGSMITH_PUBLIC_URL="https://$CODESPACE_NAME-$FS_PORT.$GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN"
+  fi
 }
 
 state_json() { curl -fsS --max-time 5 "$APP/api/state"; }
@@ -304,12 +308,14 @@ compose run --rm --no-deps -T starter-app python -m starter.provision \
 EXP_ID=$(jq -r .experiment.id "$STATE/starter/provision.json")
 
 step "sample app and SIMULATED traffic"
-compose up -d starter-app starter-traffic 2> >(quiet_progress)
-for _ in $(seq 1 60); do
+# --no-deps: Flagsmith is already up, and a plain `up` would run the one-shot migrations again.
+compose up -d --no-deps starter-app 2> >(quiet_progress)
+for _ in $(seq 1 90); do
   curl -fsS -o /dev/null --max-time 2 "$APP/healthz" 2>/dev/null && break
   sleep 1
 done
 curl -fsS -o /dev/null --max-time 2 "$APP/healthz" || die "the sample app did not come up; see: docker compose -p $PROJECT logs starter-app"
+compose up -d --no-deps starter-traffic 2> >(quiet_progress)
 PLANNED=$(state_json | jq -r .live.planned 2>/dev/null || echo "the planned")
 say "sample app up; the traffic generator plays the $PLANNED registered visitors once (ids sim-00000 up)"
 
