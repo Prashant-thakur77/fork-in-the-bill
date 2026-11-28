@@ -3716,7 +3716,7 @@
     ],
     "seed": 20260201
   },
-  "generated_at": "2026-11-28T19:08:29+00:00",
+  "generated_at": "2026-11-28T19:30:55+00:00",
   "integrity": {
     "assignment": {
       "checked": 146,
@@ -3981,7 +3981,7 @@
     "ledger_records": 943,
     "model_calls": 4995,
     "npm_packages": 2,
-    "prereg_tags": 3,
+    "prereg_tags": 4,
     "repos": 67,
     "task_attempts": 347,
     "task_attempts_by_batch": {
@@ -4051,11 +4051,11 @@
       "output": 1855135
     },
     "transcripts": 309,
-    "unit_tests": 409,
-    "unit_tests_python": 226,
+    "unit_tests": 410,
+    "unit_tests_python": 227,
     "unit_tests_ts": 183
   },
-  "source_commit": "5efa1c65858eb19325e2d1854e66380f06ba710d",
+  "source_commit": "24d2fb436b312166d186c4e76b8a7d28585f1bb2",
   "spend": {
     "by_experiment": {
       "dryrun-control": 0.145731,

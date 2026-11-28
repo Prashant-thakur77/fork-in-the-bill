@@ -460,7 +460,11 @@ def prereg_info(prereg_dir: Path, exp: str) -> dict[str, Any]:
 
 # Size per arm that each registration states its power at (prereg/experiment-1-amendment-1.md,
 # prereg/experiment-2.md), and the power.py output that statement was read from.
-REGISTERED_POWER = {"exp1": (70, "power.json"), "exp2": (65, "power-exp2/power.json")}
+REGISTERED_POWER = {
+    "exp1": (70, "power.json"),
+    "exp2": (65, "power-exp2/power.json"),
+    "exp3": (55, "power-exp2/power.json"),
+}
 
 
 def load_power(path: Path, n_per_arm: int | None = None) -> dict[str, Any]:
@@ -813,7 +817,7 @@ def build_numbers(
         exp1_m = m if m is not None else prereg_info(prereg_dir, "exp1")["m"]
         numbers["pilot"] = {**pb, "m": exp1_m, "n_per_arm": power["n_per_arm"]}
 
-    for exp in ("exp1", "exp2"):
+    for exp in ("exp1", "exp2", "exp3"):
         if exp not in available:
             continue
         prereg = prereg_info(prereg_dir, exp)
