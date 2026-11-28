@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ComponentType } from "react";
+import { SourceCard, SourceChip } from "./sources";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -156,6 +157,8 @@ export function Site({ path }: { path: string }) {
       <Header />
       <Page />
       <Footer />
+      <SourceCard />
+      <SourceChip />
     </RouterProvider>
   );
 }

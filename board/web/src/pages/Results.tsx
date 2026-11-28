@@ -1,4 +1,6 @@
 import { DocPage } from "../site/DocPage";
+import type { ReactNode } from "react";
+import { fig, figv } from "../site/sources";
 import { Link } from "../site/router";
 import { Blocks, Code, Md, Section } from "../site/ui";
 import { LivePanel } from "../site/LivePanel";
@@ -20,9 +22,9 @@ export function resultsReady(figures: Record<string, string>, decisions: Record<
   return !!decisions["exp1.decision.ship"] && Object.keys(figures).length > 0;
 }
 
-type Row = [string, string | undefined, string | undefined, string | undefined];
+type Row = [string, ReactNode, ReactNode, ReactNode];
 
-function Table({ caption, cols, rows, text = false }: { caption: string; cols: string[]; rows: (string | undefined)[][]; text?: boolean }) {
+function Table({ caption, cols, rows, text = false }: { caption: string; cols: string[]; rows: [string, ...ReactNode[]][]; text?: boolean }) {
   return (
     <div className="table-wrap" tabIndex={0} role="region" aria-label={caption}>
       <table className="data-table">
@@ -60,7 +62,7 @@ const prob = (v: number | null | undefined) => (v === null || v === undefined ? 
 const range = (ci: [number, number] | undefined, fmt: "usd4" | "prob1" | "pp1" | "pct1") => (ci ? `${format(ci[0], fmt)} to ${format(ci[1], fmt)}` : undefined);
 
 function RuleList({ exp, items }: { exp: string; items: string[] }) {
-  const figs = [f[`${exp}.flagsmith.chance_to_beat_control_cost`], f[`${exp}.delta.p_solve_drop_within_m`], undefined];
+  const figs = [fig(`${exp}.flagsmith.chance_to_beat_control_cost`), fig(`${exp}.delta.p_solve_drop_within_m`), undefined];
   return (
     <ol className="rule-list">
       {items.map((t, i) => {
@@ -143,19 +145,19 @@ function Exp1() {
           cols={["control", "lanes_v1", "change"]}
           rows={
             [
-              ["Cost per solved task", f["exp1.arms.control.cost_per_solve"], f["exp1.arms.lanes_v1.cost_per_solve"], f["exp1.delta.cost_per_solve_pct"]],
-              ["Mean cost per task", f["exp1.arms.control.cost_mean"], f["exp1.arms.lanes_v1.cost_mean"], f["exp1.delta.cost_mean_pct"]],
+              ["Cost per solved task", fig("exp1.arms.control.cost_per_solve"), fig("exp1.arms.lanes_v1.cost_per_solve"), fig("exp1.delta.cost_per_solve_pct")],
+              ["Mean cost per task", fig("exp1.arms.control.cost_mean"), fig("exp1.arms.lanes_v1.cost_mean"), fig("exp1.delta.cost_mean_pct")],
               ["Median cost per task", usd4(n?.arms.control?.cost_median), usd4(n?.arms.lanes_v1?.cost_median), undefined],
-              ["Solve rate", f["exp1.arms.control.solve_rate"], f["exp1.arms.lanes_v1.solve_rate"], f["exp1.delta.solve_rate_pp"]],
-              ["Tasks analysed", f["exp1.arms.control.n_analysed"], f["exp1.arms.lanes_v1.n_analysed"], undefined],
-              ["Worker lane's share of cost", f["exp1.arms.control.delegate_share_cost"], f["exp1.arms.lanes_v1.delegate_share_cost"], undefined],
-              ["Chance lanes_v1 is cheaper (Flagsmith)", undefined, f["exp1.flagsmith.chance_to_beat_control_cost"], undefined],
-              ["P(solve drop within m)", undefined, f["exp1.delta.p_solve_drop_within_m"], undefined],
+              ["Solve rate", fig("exp1.arms.control.solve_rate"), fig("exp1.arms.lanes_v1.solve_rate"), fig("exp1.delta.solve_rate_pp")],
+              ["Tasks analysed", fig("exp1.arms.control.n_analysed"), fig("exp1.arms.lanes_v1.n_analysed"), undefined],
+              ["Worker lane's share of cost", fig("exp1.arms.control.delegate_share_cost"), fig("exp1.arms.lanes_v1.delegate_share_cost"), undefined],
+              ["Chance lanes_v1 is cheaper (Flagsmith)", undefined, fig("exp1.flagsmith.chance_to_beat_control_cost"), undefined],
+              ["P(solve drop within m)", undefined, fig("exp1.delta.p_solve_drop_within_m"), undefined],
             ] as Row[]
           }
         />
         <p className="prose small">
-          {f["exp1.srm.p"] && <>Sample-ratio check p = {f["exp1.srm.p"]}. </>}
+          {f["exp1.srm.p"] && <>Sample-ratio check p = {fig("exp1.srm.p")}. </>}
           {n && (
             <>
               Intervals are 95%, from {n.bootstrap_resamples.toLocaleString("en-US")} bootstrap resamples for cost and {n.posterior_draws.toLocaleString("en-US")}{" "}
@@ -172,9 +174,9 @@ function Exp1() {
         <Section id="honest" title="What this does and does not show" kicker="Read the solve-rate line with the margin in mind.">
           <div className="prose">
             <p>
-              The cost result is clear: lanes_v1 cost {format(n.delta.cost_mean_pct, "pct1")} per task, and the whole interval is below zero. The solve rate
-              was {format(n.delta.solve_rate_pp, "pp1")} for lanes_v1, with an interval from {format(n.delta.solve_rate_ci[0], "pp1")} to{" "}
-              {format(n.delta.solve_rate_ci[1], "pp1")}. That interval includes no difference and it includes a real loss.
+              The cost result is clear: lanes_v1 cost {figv(n.delta.cost_mean_pct, "pct1")} per task, and the whole interval is below zero. The solve rate
+              was {figv(n.delta.solve_rate_pp, "pp1")} for lanes_v1, with an interval from {figv(n.delta.solve_rate_ci[0], "pp1")} to{" "}
+              {figv(n.delta.solve_rate_ci[1], "pp1")}. That interval includes no difference and it includes a real loss.
             </p>
             <p>
               The guardrail only rules out a drop larger than {format(n.prereg.m * 100, "pp1").replace("+", "")}, the margin fixed before the run. At this
@@ -184,10 +186,10 @@ function Exp1() {
               <>
                 <p>
                   <strong>The caveat that matters most.</strong> The decision was registered on all tasks of both tiers. On the fresh tier alone, the tasks the models
-                  cannot have seen, lanes_v1 solved {format(tierArm(n.by_tier.fresh, "lanes_v1").solve_rate, "prob1")} against{" "}
-                  {format(tierArm(n.by_tier.fresh, "control").solve_rate, "prob1")} for control: {format(n.by_tier.fresh.delta.solve_rate_pp, "pp1")}, and the
-                  guardrail's probability is {format(n.by_tier.fresh.delta.p_solve_drop_within_m, "prob1")}, under its{" "}
-                  {format(n.decision.bars.guardrail_posterior, "prob1")} bar. On that tier alone the solve-rate condition would not have held. The cost result holds on
+                  cannot have seen, lanes_v1 solved {figv(tierArm(n.by_tier.fresh, "lanes_v1").solve_rate, "prob1")} against{" "}
+                  {figv(tierArm(n.by_tier.fresh, "control").solve_rate, "prob1")} for control: {figv(n.by_tier.fresh.delta.solve_rate_pp, "pp1")}, and the
+                  guardrail's probability is {figv(n.by_tier.fresh.delta.p_solve_drop_within_m, "prob1")}, under its{" "}
+                  {figv(n.decision.bars.guardrail_posterior, "prob1")} bar. On that tier alone the solve-rate condition would not have held. The cost result holds on
                   both tiers.
                 </p>
                 <Table
@@ -239,15 +241,15 @@ function Rollout() {
       <dl className="fact-plates" data-reveal="hang">
         <div>
           <dt>Fresh tasks</dt>
-          <dd>{f["rollout.n"]}</dd>
+          <dd>{fig("rollout.n")}</dd>
         </div>
         <div>
           <dt>Mean cost per task</dt>
-          <dd>{f["rollout.cost_mean"]}</dd>
+          <dd>{fig("rollout.cost_mean")}</dd>
         </div>
         <div>
           <dt>Solve rate</dt>
-          <dd>{f["rollout.solve_rate"]}</dd>
+          <dd>{fig("rollout.solve_rate")}</dd>
         </div>
         <div>
           <dt>Arms recomputed offline</dt>
@@ -277,12 +279,12 @@ function Exp2() {
           cols={["control", "lanes_v2", "change"]}
           rows={
             [
-              ["Cost per solved task", f["exp2.arms.control.cost_per_solve"], f["exp2.arms.lanes_v2.cost_per_solve"], f["exp2.delta.cost_per_solve_pct"]],
-              ["Mean cost per task", f["exp2.arms.control.cost_mean"], f["exp2.arms.lanes_v2.cost_mean"], f["exp2.delta.cost_mean_pct"]],
-              ["Solve rate", f["exp2.arms.control.solve_rate"], f["exp2.arms.lanes_v2.solve_rate"], f["exp2.delta.solve_rate_pp"]],
-              ["Tasks analysed", f["exp2.arms.control.n_analysed"], f["exp2.arms.lanes_v2.n_analysed"], undefined],
-              ["Chance lanes_v2 is cheaper (Flagsmith)", undefined, f["exp2.flagsmith.chance_to_beat_control_cost"], undefined],
-              ["P(solve drop within m)", undefined, f["exp2.delta.p_solve_drop_within_m"], undefined],
+              ["Cost per solved task", fig("exp2.arms.control.cost_per_solve"), fig("exp2.arms.lanes_v2.cost_per_solve"), fig("exp2.delta.cost_per_solve_pct")],
+              ["Mean cost per task", fig("exp2.arms.control.cost_mean"), fig("exp2.arms.lanes_v2.cost_mean"), fig("exp2.delta.cost_mean_pct")],
+              ["Solve rate", fig("exp2.arms.control.solve_rate"), fig("exp2.arms.lanes_v2.solve_rate"), fig("exp2.delta.solve_rate_pp")],
+              ["Tasks analysed", fig("exp2.arms.control.n_analysed"), fig("exp2.arms.lanes_v2.n_analysed"), undefined],
+              ["Chance lanes_v2 is cheaper (Flagsmith)", undefined, fig("exp2.flagsmith.chance_to_beat_control_cost"), undefined],
+              ["P(solve drop within m)", undefined, fig("exp2.delta.p_solve_drop_within_m"), undefined],
             ] as Row[]
           }
         />
@@ -453,13 +455,13 @@ function Exp3() {
           caption="Experiment 3 beside experiment 1, lanes_v1 against control"
           cols={["experiment 1", "experiment 3"]}
           rows={[
-            ["Mean cost per task, change", f["exp1.delta.cost_mean_pct"], f["exp3.delta.cost_mean_pct"]],
-            ["Cost per solved task, change", f["exp1.delta.cost_per_solve_pct"], f["exp3.delta.cost_per_solve_pct"]],
-            ["Solve rate, change", f["exp1.delta.solve_rate_pp"], f["exp3.delta.solve_rate_pp"]],
-            ["Chance lanes_v1 is cheaper (Flagsmith)", f["exp1.flagsmith.chance_to_beat_control_cost"], f["exp3.flagsmith.chance_to_beat_control_cost"]],
-            ["P(solve drop within m)", f["exp1.delta.p_solve_drop_within_m"], f["exp3.delta.p_solve_drop_within_m"]],
-            ["Tasks analysed, control", f["exp1.arms.control.n_analysed"], f["exp3.arms.control.n_analysed"]],
-            ["Tasks analysed, lanes_v1", f["exp1.arms.lanes_v1.n_analysed"], f["exp3.arms.lanes_v1.n_analysed"]],
+            ["Mean cost per task, change", fig("exp1.delta.cost_mean_pct"), fig("exp3.delta.cost_mean_pct")],
+            ["Cost per solved task, change", fig("exp1.delta.cost_per_solve_pct"), fig("exp3.delta.cost_per_solve_pct")],
+            ["Solve rate, change", fig("exp1.delta.solve_rate_pp"), fig("exp3.delta.solve_rate_pp")],
+            ["Chance lanes_v1 is cheaper (Flagsmith)", fig("exp1.flagsmith.chance_to_beat_control_cost"), fig("exp3.flagsmith.chance_to_beat_control_cost")],
+            ["P(solve drop within m)", fig("exp1.delta.p_solve_drop_within_m"), fig("exp3.delta.p_solve_drop_within_m")],
+            ["Tasks analysed, control", fig("exp1.arms.control.n_analysed"), fig("exp3.arms.control.n_analysed")],
+            ["Tasks analysed, lanes_v1", fig("exp1.arms.lanes_v1.n_analysed"), fig("exp3.arms.lanes_v1.n_analysed")],
           ]}
         />
         {reg}

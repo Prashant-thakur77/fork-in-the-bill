@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { SourceToggle } from "./sources";
 import { NoticeSign } from "./NoticeSign";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -227,6 +228,7 @@ export function Footer() {
         </div>
         <NoticeSign compact />
         <div className="footer-meta">
+          <SourceToggle />
           <StatusLine />
           <p>
             Toggle Wars · Track 01: Test Something Real.{" "}

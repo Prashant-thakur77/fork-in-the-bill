@@ -1,4 +1,5 @@
 import { Led } from "../led/Led";
+import { figk, figv, NumPanel } from "./sources";
 import { armInfo } from "../data/arms";
 import { format } from "../data/format";
 import type { ExperimentNumbers } from "./data";
@@ -26,23 +27,25 @@ export function ResultPair({ exp, treatment, n, deltas = true, heading = "h3" }:
                 <H className="sign-legend">{info.legend}</H>
                 <div className="led-housing">
                   <span className="led-caption">Mean cost per task</span>
-                  <Led text={mean} cols={50} label={`${mean} mean cost per task`} />
+                  <NumPanel k={`${exp}.arms.${key}.cost_mean`} text={mean}>
+                    <Led text={mean} cols={50} label={`${mean} mean cost per task`} />
+                  </NumPanel>
                 </div>
                 <p className="res-ci">95% interval {range(a.cost_mean_ci, "usd4")}</p>
                 <dl className="sign-stats">
                   <div>
                     <dt>Solved</dt>
                     <dd>
-                      {a.solves} of {a.n_analysed}
+                      {figk(`${exp}.arms.${key}.solves`, a.solves)} of {figk(`${exp}.arms.${key}.n_analysed`, a.n_analysed)}
                     </dd>
                   </div>
                   <div>
                     <dt>Solve rate</dt>
-                    <dd>{format(a.solve_rate, "prob1")}</dd>
+                    <dd>{figv(a.solve_rate, "prob1")}</dd>
                   </div>
                   <div>
                     <dt>Per solved task</dt>
-                    <dd>{format(a.cost_per_solve, "usd4")}</dd>
+                    <dd>{figv(a.cost_per_solve, "usd4")}</dd>
                   </div>
                 </dl>
               </div>
@@ -54,17 +57,17 @@ export function ResultPair({ exp, treatment, n, deltas = true, heading = "h3" }:
         <dl className="res-delta">
           <div>
             <dt>Mean cost per task</dt>
-            <dd data-count="">{format(n.delta.cost_mean_pct, "pct1")}</dd>
+            <dd data-count="">{figv(n.delta.cost_mean_pct, "pct1")}</dd>
             <dd className="res-range">{range(n.delta.cost_mean_pct_ci, "pct1")}</dd>
           </div>
           <div>
             <dt>Cost per solved task</dt>
-            <dd data-count="">{format(n.delta.cost_per_solve_pct, "pct1")}</dd>
+            <dd data-count="">{figv(n.delta.cost_per_solve_pct, "pct1")}</dd>
             <dd className="res-range">{range(n.delta.cost_per_solve_pct_ci, "pct1")}</dd>
           </div>
           <div>
             <dt>Solve rate</dt>
-            <dd data-count="">{format(n.delta.solve_rate_pp, "pp1")}</dd>
+            <dd data-count="">{figv(n.delta.solve_rate_pp, "pp1")}</dd>
             <dd className="res-range">{range(n.delta.solve_rate_ci, "pp1")}</dd>
           </div>
         </dl>

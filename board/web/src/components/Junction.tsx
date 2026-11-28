@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { NumPanel } from "../site/sources";
 import gsap from "gsap";
 import { Led } from "../led/Led";
 import { prefersReducedMotion } from "../motion";
@@ -68,7 +69,11 @@ function Sign({ armKey, arm, board, phase, closed }: { armKey: string; arm?: Arm
   if (fromBuild && exp === "rollout" && board.figures["rollout.cost_mean"]) {
     const mean = board.figures["rollout.cost_mean"]!;
     meterLabel = "Mean cost per task · final";
-    meter = <Led text={mean} cols={50} label={`${mean} mean cost per task`} />;
+    meter = (
+      <NumPanel k="rollout.cost_mean" text={mean}>
+        <Led text={mean} cols={50} label={`${mean} mean cost per task`} />
+      </NumPanel>
+    );
     stats = [
       ["Tasks", board.figures["rollout.n"] ?? "—"],
       ["Solve rate", board.figures["rollout.solve_rate"] ?? "—"],
@@ -76,7 +81,11 @@ function Sign({ armKey, arm, board, phase, closed }: { armKey: string; arm?: Arm
     ];
   } else if (fromBuild && f("cost_per_solve")) {
     meterLabel = "Cost per solved task · final";
-    meter = <Led text={f("cost_per_solve")!} cols={50} label={`${f("cost_per_solve")} per solved task`} />;
+    meter = (
+      <NumPanel k={`${exp}.arms.${armKey}.cost_per_solve`} text={f("cost_per_solve")!}>
+        <Led text={f("cost_per_solve")!} cols={50} label={`${f("cost_per_solve")} per solved task`} />
+      </NumPanel>
+    );
     stats = [
       ["Tasks", f("n_analysed") ?? "—"],
       ["Solved", f("solves") ?? "—"],

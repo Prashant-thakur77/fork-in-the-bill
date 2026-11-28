@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
+import { fig, figk } from "../site/sources";
 import { Blocks, Kinetic, Md, PageHead, useReveals } from "../site/ui";
 import { Link } from "../site/router";
 import { pageMeta } from "../site/routes";
@@ -151,10 +152,10 @@ function LiveLine() {
 
 /* ---------- the decided result: two signs, the table, the three conditions, how it was applied ---------- */
 
-const CHECKS: [string, string | undefined, string | undefined][] = N2
+const CHECKS: [string, ReactNode, string | undefined][] = N2
   ? [
-      ["Flagsmith: chance lanes_v2 is cheaper", repo.figures["exp2.flagsmith.chance_to_beat_control_cost"], `bar ${format(N2.decision.bars.flagsmith_chance, "prob1")}`],
-      ["Our posterior: solve-rate drop within the margin", repo.figures["exp2.delta.p_solve_drop_within_m"], `bar ${format(N2.decision.bars.guardrail_posterior, "prob1")}`],
+      ["Flagsmith: chance lanes_v2 is cheaper", fig("exp2.flagsmith.chance_to_beat_control_cost"), `bar ${format(N2.decision.bars.flagsmith_chance, "prob1")}`],
+      ["Our posterior: solve-rate drop within the margin", fig("exp2.delta.p_solve_drop_within_m"), `bar ${format(N2.decision.bars.guardrail_posterior, "prob1")}`],
       ["Flagsmith: no loss on the solve-rate guardrail", undefined, undefined],
     ]
   : [];
@@ -171,12 +172,12 @@ function Decided() {
   const t = N2.arms.lanes_v2!;
   const applied = B2.applied;
   const d30 = repo.decisionsLog.some((x) => x.id === "D30");
-  const rows: [string, string | undefined, string | undefined, string | undefined][] = [
-    ["Tasks analysed", f["exp2.arms.control.n_analysed"], f["exp2.arms.lanes_v2.n_analysed"], undefined],
-    ["Solved", String(c.solves), String(t.solves), undefined],
-    ["Solve rate", f["exp2.arms.control.solve_rate"], f["exp2.arms.lanes_v2.solve_rate"], f["exp2.delta.solve_rate_pp"]],
-    ["Mean cost per task", f["exp2.arms.control.cost_mean"], f["exp2.arms.lanes_v2.cost_mean"], f["exp2.delta.cost_mean_pct"]],
-    ["Cost per solved task", f["exp2.arms.control.cost_per_solve"], f["exp2.arms.lanes_v2.cost_per_solve"], f["exp2.delta.cost_per_solve_pct"]],
+  const rows: [string, ReactNode, ReactNode, ReactNode][] = [
+    ["Tasks analysed", fig("exp2.arms.control.n_analysed"), fig("exp2.arms.lanes_v2.n_analysed"), undefined],
+    ["Solved", figk("exp2.arms.control.solves", c.solves), figk("exp2.arms.lanes_v2.solves", t.solves), undefined],
+    ["Solve rate", fig("exp2.arms.control.solve_rate"), fig("exp2.arms.lanes_v2.solve_rate"), fig("exp2.delta.solve_rate_pp")],
+    ["Mean cost per task", fig("exp2.arms.control.cost_mean"), fig("exp2.arms.lanes_v2.cost_mean"), fig("exp2.delta.cost_mean_pct")],
+    ["Cost per solved task", fig("exp2.arms.control.cost_per_solve"), fig("exp2.arms.lanes_v2.cost_per_solve"), fig("exp2.delta.cost_per_solve_pct")],
   ];
   return (
     <section className="x2-sec x2-verdict" aria-labelledby="x2-result">
@@ -185,14 +186,14 @@ function Decided() {
         <Kinetic id="x2-result" text={kept ? "lanes_v1 stays" : `${SHIP2} ships`} />
         {CHEAPER_BUT_WORSE ? (
           <p>
-            Letting the small model write the first draft made a task cheaper, {f["exp2.delta.cost_mean_pct"]} on the mean, and solved fewer of them: the solve
-            rate went from {f["exp2.arms.control.solve_rate"]} to {f["exp2.arms.lanes_v2.solve_rate"]}. Cost per solved task came out at{" "}
-            {f["exp2.delta.cost_per_solve_pct"]}. The rule registered before the first task kept the rolled-out winner.
+            Letting the small model write the first draft made a task cheaper, {fig("exp2.delta.cost_mean_pct")} on the mean, and solved fewer of them: the solve
+            rate went from {fig("exp2.arms.control.solve_rate")} to {fig("exp2.arms.lanes_v2.solve_rate")}. Cost per solved task came out at{" "}
+            {fig("exp2.delta.cost_per_solve_pct")}. The rule registered before the first task kept the rolled-out winner.
           </p>
         ) : (
           <p>
-            Letting the small model write the first draft changed the mean cost of a task by {f["exp2.delta.cost_mean_pct"]} and the solve rate by{" "}
-            {f["exp2.delta.solve_rate_pp"]}. The rule registered before the first task {kept ? "kept the rolled-out winner" : "shipped it"}.
+            Letting the small model write the first draft changed the mean cost of a task by {fig("exp2.delta.cost_mean_pct")} and the solve rate by{" "}
+            {fig("exp2.delta.solve_rate_pp")}. The rule registered before the first task {kept ? "kept the rolled-out winner" : "shipped it"}.
           </p>
         )}
       </div>

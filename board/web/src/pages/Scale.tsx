@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from "react";
+import { figk, figv } from "../site/sources";
 import { SAVINGS_BASIS, SavingsCalc, SavingsFormula } from "../site/SavingsCalc";
 import { Kinetic, PageHead, useReveals } from "../site/ui";
 import { Link } from "../site/router";
@@ -47,11 +48,24 @@ export const HEADLINE: Figure[] = [
   { value: n(S.code.lines), label: "lines of code and docs", counts: "Lines in the files git tracks, leaving out data, generated output and lock files.", src: "board/web/scripts/scale-data.mjs" },
 ];
 
+// The counts the analysis writes to the scale block of numbers.json, by this page's own names.
+const SCALE_KEY: Record<string, string> = {
+  tests: "tests_executed",
+  attempts: "task_attempts",
+  tasks: "tasks_run",
+  calls: "model_calls",
+  tokens: "tokens",
+  ledger: "ledger_records",
+  events: "events_sent",
+  envSnapshots: "env_snapshots",
+  transcripts: "transcripts",
+};
+
 function Fig({ f, big = false }: { f: Figure; big?: boolean }) {
   return (
     <li className={`sc-fig ${big ? "is-big" : ""}`}>
       <span className="sc-v" data-count="">
-        {f.value}
+        {SCALE_KEY[f.field ?? ""] && S.fromNumbers.includes(f.field ?? "") ? figk(`scale.${SCALE_KEY[f.field!]}`, f.value) : f.value}
       </span>
       <span className="sc-l">{f.label}</span>
       <span className="sc-c">{f.counts}</span>
@@ -229,12 +243,12 @@ export default function Scale() {
                   .map(([k, v]) => (
                     <div key={k}>
                       <dt>{k === "exp1" ? "Experiment 1" : "Rollout batch"}</dt>
-                      <dd>{format(v, "usd2")}</dd>
+                      <dd>{figv(v, "usd2")}</dd>
                     </div>
                   ))}
                 <div>
                   <dt>Per attempt, on average</dt>
-                  <dd>{format(spend / Math.max(1, T.attempts), "usd4")}</dd>
+                  <dd>{figv(spend / Math.max(1, T.attempts), "usd4")}</dd>
                 </div>
               </dl>
             </div>
@@ -257,15 +271,15 @@ export default function Scale() {
                 <dl>
                   <div>
                     <dt>control</dt>
-                    <dd data-count="">{format(PROJ.per_1000_solved.control, "usd2")}</dd>
+                    <dd data-count="">{figv(PROJ.per_1000_solved.control, "usd2")}</dd>
                   </div>
                   <div>
                     <dt>lanes_v1</dt>
-                    <dd data-count="">{format(PROJ.per_1000_solved.lanes_v1, "usd2")}</dd>
+                    <dd data-count="">{figv(PROJ.per_1000_solved.lanes_v1, "usd2")}</dd>
                   </div>
                   <div className="is-saved">
                     <dt>difference</dt>
-                    <dd data-count="">{format(PROJ.per_1000_solved.saved, "usd2")}</dd>
+                    <dd data-count="">{figv(PROJ.per_1000_solved.saved, "usd2")}</dd>
                   </div>
                 </dl>
                 <p>
@@ -284,13 +298,13 @@ export default function Scale() {
                   <div>
                     <dt>frontier model, input and output per million tokens</dt>
                     <dd>
-                      {format(PRICE.frontier_input_per_mtok, "usd2")} · {format(PRICE.frontier_output_per_mtok, "usd2")}
+                      {figv(PRICE.frontier_input_per_mtok, "usd2")} · {figv(PRICE.frontier_output_per_mtok, "usd2")}
                     </dd>
                   </div>
                   <div>
                     <dt>small model, input and output per million tokens</dt>
                     <dd>
-                      {format(PRICE.small_input_per_mtok, "usd2")} · {format(PRICE.small_output_per_mtok, "usd2")}
+                      {figv(PRICE.small_input_per_mtok, "usd2")} · {figv(PRICE.small_output_per_mtok, "usd2")}
                     </dd>
                   </div>
                 </dl>

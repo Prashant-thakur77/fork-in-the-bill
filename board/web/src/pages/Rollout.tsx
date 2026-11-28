@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { figv } from "../site/sources";
 import { Code, Kinetic, PageHead, RepoCode, useReveals } from "../site/ui";
 import { Link } from "../site/router";
 import { pageMeta } from "../site/routes";
@@ -163,7 +164,7 @@ export default function Rollout() {
                   </div>
                   <div>
                     <dt>Solve rate</dt>
-                    <dd>{format(R.solve_rate, "prob1")}</dd>
+                    <dd>{figv(R.solve_rate, "prob1")}</dd>
                   </div>
                   <div>
                     <dt>Batch spend</dt>
@@ -191,8 +192,8 @@ export default function Rollout() {
             </p>
             {R && exp1Arm && (
               <p>
-                For scale only: in experiment 1 the {SHIP} arm cost {format(exp1Arm.cost_mean, "usd4")} a task and solved {format(exp1Arm.solve_rate, "prob1")}. This
-                batch cost {format(R.cost_mean, "usd4")} and solved {format(R.solve_rate, "prob1")} of {R.n} tasks, which is too few to compare the two.
+                For scale only: in experiment 1 the {SHIP} arm cost {figv(exp1Arm.cost_mean, "usd4")} a task and solved {figv(exp1Arm.solve_rate, "prob1")}. This
+                batch cost {figv(R.cost_mean, "usd4")} and solved {figv(R.solve_rate, "prob1")} of {R.n} tasks, which is too few to compare the two.
               </p>
             )}
             <p>

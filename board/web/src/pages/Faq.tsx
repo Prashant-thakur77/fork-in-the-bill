@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from "react";
+import { figv } from "../site/sources";
 import { PageHead, Kinetic, useReveals } from "../site/ui";
 import { Link } from "../site/router";
 import { pageMeta } from "../site/routes";
@@ -163,7 +164,7 @@ const GROUPS: { id: string; title: string; sign: string; items: QA[] }[] = [
                 Yes. The largest gap between Flagsmith's mean cost per arm and the one computed from the run's own logs is{" "}
                 {format(Math.max(...Object.values(N1.agreement.cost_mean_abs_diff)), "usd4")}
                 {Math.max(...Object.values(N1.agreement.solve_rate_abs_diff)) === 0 ? ", and the solve rates match exactly" : ""}. Flagsmith gave the small-model lane
-                a {format(N1.flagsmith.chance_to_beat_control_cost, "prob1")} chance of being cheaper and called the solve-rate guardrail {N1.flagsmith.solve_rate_status}.
+                a {figv(N1.flagsmith.chance_to_beat_control_cost, "prob1")} chance of being cheaper and called the solve-rate guardrail {N1.flagsmith.solve_rate_status}.
               </>
             ) : (
               <>The comparison posts with the results.</>

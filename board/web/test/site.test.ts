@@ -12,6 +12,7 @@ import { PY_QUICKSTART } from "../src/site/quickstart";
 import { figuresFrom, loadRepoData, merkleRoot, sections, blocks } from "../scripts/repo-data.mjs";
 import keys from "../src/data/keys.json";
 import { asSiteFlags, signLines, signPages } from "../src/site/siteFlags";
+import { FMT_TEXT, keysOfValue, rawAt } from "../src/site/sources";
 
 const REPO = resolve(__dirname, "../../..");
 
@@ -177,6 +178,56 @@ describe("the notice sign's text", () => {
     expect(html.match(/Notice sign, set in Flagsmith/g)?.length).toBe(2);
     expect(html).toContain("Set in Flagsmith");
     expect(render("/method")).toContain("Notice sign, set in Flagsmith");
+  });
+});
+
+describe("where a number comes from", () => {
+  const data = loadRepoData();
+
+  it("finds the key of a stored value, and gives none when a whole number could be several keys", () => {
+    const exp1 = data.numbers?.exp1;
+    if (!exp1) return;
+    expect(keysOfValue(exp1.delta.cost_mean_pct)[0]).toBe("exp1.delta.cost_mean_pct");
+    // an arm's mean cost is in its experiment and again in the frontier table: the experiment key leads
+    expect(keysOfValue(exp1.arms.control.cost_mean)[0]).toBe("exp1.arms.control.cost_mean");
+    expect(rawAt("exp1.arms.lanes_v1.cost_per_solve")).toBe(exp1.arms.lanes_v1.cost_per_solve);
+    expect(rawAt("exp1.no.such.key")).toBeUndefined();
+    expect(keysOfValue(123456.789)).toEqual([]);
+    const counts = new Map<number, number>();
+    const walk = (o: unknown) => {
+      if (typeof o === "number" && Number.isInteger(o)) counts.set(o, (counts.get(o) ?? 0) + 1);
+      else if (o && typeof o === "object") Object.values(o).forEach(walk);
+    };
+    walk(data.numbers.exp1);
+    walk(data.numbers.integrity);
+    const shared = [...counts].find(([, n]) => n > 1)?.[0];
+    if (shared !== undefined) expect(keysOfValue(shared)).toEqual([]);
+  });
+
+  it("marks figures with their keys, and every marked key exists in numbers.json", () => {
+    if (!data.numbers?.exp1) return;
+    const seen = new Set<string>();
+    for (const path of ["/", "/results", "/experiment-2", "/research", "/scale", "/live"]) {
+      const html = render(path);
+      for (const m of html.matchAll(/data-num="([^"]+)"/g)) seen.add(m[1]!);
+    }
+    expect(seen.size).toBeGreaterThan(30);
+    for (const k of seen) expect(rawAt(k), k).not.toBeUndefined();
+    for (const k of ["exp1.delta.cost_mean_pct", "exp1.arms.lanes_v1.cost_per_solve", "exp1.arms.control.solves", "exp1.flagsmith.chance_to_beat_control_cost"]) expect(seen, k).toContain(k);
+    // the figure a key marks is that key's value, formatted as keys.json says
+    const html = render("/results");
+    const m = /data-num="exp1\.delta\.cost_mean_pct"[^>]*>([^<]+)</.exec(html);
+    expect(m?.[1]).toBe(data.figures["exp1.delta.cost_mean_pct"]);
+  });
+
+  it("has the switch in the footer of every page, off until asked", () => {
+    for (const path of ["/", "/results", "/method"]) {
+      const html = render(path);
+      expect(html).toContain("Where does this number come from?");
+      expect(html).toContain('role="switch" aria-checked="false"');
+      expect(html).not.toContain("src-chip");
+    }
+    for (const k of keys as { fmt: string }[]) expect(FMT_TEXT[k.fmt], k.fmt).toBeTruthy();
   });
 });
 

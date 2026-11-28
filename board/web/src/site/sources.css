@@ -1,0 +1,167 @@
+/* ---------- "Where does this number come from?" ---------- */
+.fnum.is-panel {
+  display: block;
+}
+html[data-sources="on"] .fnum {
+  outline: 2px dashed currentColor;
+  outline-offset: 2px;
+  border-radius: 3px;
+  background: rgba(237, 187, 44, 0.3);
+  cursor: help;
+}
+html[data-sources="on"] .fnum:not(.is-panel) {
+  display: inline-block;
+  line-height: 1.08;
+}
+html[data-sources="on"] .fnum.is-panel {
+  outline-color: var(--paint-yellow);
+  outline-width: 3px;
+  background: none;
+}
+html[data-sources="on"] .fnum:hover,
+html[data-sources="on"] .fnum:focus-visible {
+  outline-style: solid;
+  background: rgba(237, 187, 44, 0.55);
+}
+html[data-sources="on"] .fnum:focus-visible {
+  box-shadow: 0 0 0 5px var(--paint-yellow);
+}
+
+/* the switch, in the footer */
+.src-toggle {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  padding: 9px 16px 9px 12px;
+  border: 0;
+  border-radius: var(--r-small);
+  background: transparent;
+  box-shadow: inset 0 0 0 2px #7d837e;
+  color: var(--sheet);
+  font: 800 16px/1.25 var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+.src-toggle small {
+  grid-column: 2;
+  font-weight: 500;
+  font-size: 13px;
+  color: #c3c7c0;
+}
+.src-toggle-lamp {
+  grid-row: 1 / span 2;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #3a3f3c;
+  box-shadow: inset 0 0 0 2px #7d837e;
+}
+.src-toggle.is-on {
+  box-shadow: inset 0 0 0 2px var(--paint-yellow);
+}
+.src-toggle.is-on .src-toggle-lamp {
+  background: var(--led);
+  box-shadow:
+    inset 0 0 0 2px #7a560c,
+    0 0 10px rgba(255, 178, 26, 0.7);
+}
+.src-toggle:hover {
+  background: rgba(244, 245, 239, 0.08);
+}
+.src-toggle:focus-visible,
+.src-chip button:focus-visible,
+.src-card a:focus-visible,
+.src-card button:focus-visible {
+  outline: 3px solid var(--paint-yellow);
+  outline-offset: 2px;
+}
+
+/* the card beside a figure */
+.src-card {
+  position: fixed;
+  z-index: 120;
+  width: min(360px, calc(100vw - 16px));
+  padding: 14px 16px;
+  border-radius: var(--r-small);
+  background: var(--housing);
+  color: var(--sheet);
+  box-shadow:
+    inset 0 0 0 2px var(--paint-yellow),
+    0 10px 30px rgba(20, 23, 22, 0.35);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.src-card p {
+  margin: 0;
+}
+.src-card-k {
+  font-size: var(--t-label);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--led);
+}
+.src-card-key {
+  margin: 2px 0 8px !important;
+}
+.src-card code {
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+.src-card-key code {
+  font-size: 16px;
+  font-weight: 600;
+}
+.src-card-row span:first-child {
+  color: #c3c7c0;
+}
+.src-card-go {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px !important;
+}
+.src-card a {
+  color: var(--sheet);
+  font-weight: 800;
+}
+.src-card button,
+.src-chip button {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px #7d837e;
+  color: var(--sheet);
+  font: 800 13px/1.2 var(--font);
+  cursor: pointer;
+}
+
+/* the plate that stays in the corner while the switch is on */
+.src-chip {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 110;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 24px);
+  padding: 8px 10px 8px 14px;
+  border-radius: var(--r-small);
+  background: var(--housing);
+  color: var(--sheet);
+  box-shadow: inset 0 0 0 2px var(--paint-yellow);
+  font-size: 14px;
+}
+.src-chip code {
+  font-family: var(--mono);
+}
+.src-chip button {
+  min-height: 36px;
+}

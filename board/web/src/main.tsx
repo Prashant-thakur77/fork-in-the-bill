@@ -19,6 +19,7 @@ import "./site/home2.css";
 import "./site/decided.css";
 import "./site/flagsite.css";
 import "./site/calc.css";
+import "./site/sources.css";
 import { Site } from "./site/Shell";
 
 const root = document.getElementById("root")!;

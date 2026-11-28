@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { figv } from "../site/sources";
 import { SAVINGS_BASIS, SavingsCalc } from "../site/SavingsCalc";
 import { Led } from "../led/Led";
 import { Link } from "../site/router";
@@ -45,7 +46,7 @@ function Receipt({ arm, legend }: { arm: string; legend: string }) {
         <div className="bill-bar" role="img" aria-label={`The worker lane is ${format(share, "prob1")} of this bill`}>
           <i style={{ width: `${(share * 100).toFixed(1)}%` }} />
         </div>
-        <p className="receipt-foot">Grunt work is {format(share, "prob1")} of this bill.</p>
+        <p className="receipt-foot">Grunt work is {figv(share, "prob1")} of this bill.</p>
       </div>
     </div>
   );
@@ -61,7 +62,7 @@ export function Bill() {
         <Kinetic id="bill-h" text="Most of the bill was grunt work" />
         <p>
           A coding agent spends much of its money searching the repository, reading long files and running tests. With one frontier model doing everything, that work
-          was {format(N1.arms.control!.delegate_share_cost, "prob1")} of each task's cost.
+          was {figv(N1.arms.control!.delegate_share_cost, "prob1")} of each task's cost.
           {P ? ` The small model's list price per token is ${n(P.frontier_to_small_ratio)} times lower.` : ""}
         </p>
         <Link to="/method#why" className="text-link">
@@ -208,7 +209,7 @@ export function Money() {
             </div>
           ))}
           <p className="money-saved">
-            <b data-count="">{format(P.per_1000_solved.saved, "usd2")}</b>
+            <b data-count="">{figv(P.per_1000_solved.saved, "usd2")}</b>
             <span>difference per 1,000 solved bugs</span>
           </p>
         </div>

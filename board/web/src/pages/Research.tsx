@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from "react";
+import { figv } from "../site/sources";
 import { Kinetic, PageHead, useReveals } from "../site/ui";
 import { Link } from "../site/router";
 import { pageMeta } from "../site/routes";
@@ -73,7 +74,7 @@ export const CARDS: Card[] = [
     file: "flagsmith/policies/lanes_v1.json",
     result: N1 ? (
       <>
-        Mean cost per task {format(N1.delta.cost_mean_pct, "pct1")}, interval {format(N1.delta.cost_mean_pct_ci[0], "pct1")} to {format(N1.delta.cost_mean_pct_ci[1], "pct1")}.
+        Mean cost per task {figv(N1.delta.cost_mean_pct, "pct1")}, interval {figv(N1.delta.cost_mean_pct_ci[0], "pct1")} to {figv(N1.delta.cost_mean_pct_ci[1], "pct1")}.
       </>
     ) : null,
   },
@@ -85,7 +86,7 @@ export const CARDS: Card[] = [
     file: "harness/agent.py",
     result: N1 ? (
       <>
-        The worker lane took {format(N1.arms.control!.delegate_share_cost, "prob1")} of control's cost and {format(N1.arms.lanes_v1!.delegate_share_cost, "prob1")} of lanes_v1's.
+        The worker lane took {figv(N1.arms.control!.delegate_share_cost, "prob1")} of control's cost and {figv(N1.arms.lanes_v1!.delegate_share_cost, "prob1")} of lanes_v1's.
       </>
     ) : null,
   },
@@ -110,7 +111,7 @@ export const CARDS: Card[] = [
     file: "tasks/select_tasks.py",
     result: N1?.by_tier?.fresh ? (
       <>
-        Fresh tier alone: solve rate {format(N1.by_tier.fresh.delta.solve_rate_pp, "pp1")}, mean cost {format(N1.by_tier.fresh.delta.cost_mean_pct, "pct1")}.
+        Fresh tier alone: solve rate {figv(N1.by_tier.fresh.delta.solve_rate_pp, "pp1")}, mean cost {figv(N1.by_tier.fresh.delta.cost_mean_pct, "pct1")}.
       </>
     ) : null,
   },
@@ -154,7 +155,7 @@ export const CARDS: Card[] = [
                     <th scope="row">{arm.label}</th>
                     <td className="num">{arm.n}</td>
                     <td className="num">{usd4(arm.cost_mean)}</td>
-                    <td className="num">{format(arm.solve_rate, "prob1")}</td>
+                    <td className="num">{figv(arm.solve_rate, "prob1")}</td>
                     <td>{arm.on_frontier ? "yes" : "no: another arm is cheaper and solves more"}</td>
                   </tr>
                 );
@@ -189,7 +190,7 @@ export const CARDS: Card[] = [
     file: "analysis/analyse.py",
     result: N1 ? (
       <>
-        Chi-square {format(N1.srm.chi2, "f3")}, p = {format(N1.srm.p, "f3")}: {N1.srm.flag ? "flagged" : "not flagged"}.
+        Chi-square {figv(N1.srm.chi2, "f3")}, p = {figv(N1.srm.p, "f3")}: {N1.srm.flag ? "flagged" : "not flagged"}.
       </>
     ) : null,
   },
@@ -269,8 +270,8 @@ export const CARDS: Card[] = [
     file: "prereg/experiment-1.md",
     result: N1 ? (
       <>
-        Margin {Math.round(N1.prereg.m * 100)} points; probability the drop is within it {format(N1.delta.p_solve_drop_within_m, "prob1")}, against a bar of{" "}
-        {format(N1.decision.bars.guardrail_posterior, "prob1")}.
+        Margin {Math.round(N1.prereg.m * 100)} points; probability the drop is within it {figv(N1.delta.p_solve_drop_within_m, "prob1")}, against a bar of{" "}
+        {figv(N1.decision.bars.guardrail_posterior, "prob1")}.
       </>
     ) : null,
   },
@@ -282,7 +283,7 @@ export const CARDS: Card[] = [
     file: "analysis/analyse.py",
     result: N1 ? (
       <>
-        Solve-rate difference {format(N1.delta.solve_rate_pp, "pp1")}, posterior interval {format(N1.delta.solve_rate_ci[0], "pp1")} to {format(N1.delta.solve_rate_ci[1], "pp1")}.
+        Solve-rate difference {figv(N1.delta.solve_rate_pp, "pp1")}, posterior interval {figv(N1.delta.solve_rate_ci[0], "pp1")} to {figv(N1.delta.solve_rate_ci[1], "pp1")}.
       </>
     ) : null,
   },
@@ -294,8 +295,8 @@ export const CARDS: Card[] = [
     file: "analysis/analyse.py",
     result: N1 ? (
       <>
-        {N1.bootstrap_resamples.toLocaleString("en-US")} resamples; cost per solved task changed {format(N1.delta.cost_per_solve_pct, "pct1")}, interval{" "}
-        {format(N1.delta.cost_per_solve_pct_ci[0], "pct1")} to {format(N1.delta.cost_per_solve_pct_ci[1], "pct1")}.
+        {N1.bootstrap_resamples.toLocaleString("en-US")} resamples; cost per solved task changed {figv(N1.delta.cost_per_solve_pct, "pct1")}, interval{" "}
+        {figv(N1.delta.cost_per_solve_pct_ci[0], "pct1")} to {figv(N1.delta.cost_per_solve_pct_ci[1], "pct1")}.
       </>
     ) : null,
   },

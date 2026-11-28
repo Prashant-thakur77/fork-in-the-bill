@@ -1,4 +1,6 @@
 import type { Board } from "../data/types";
+import type { ReactNode } from "react";
+import { fig } from "../site/sources";
 import { FlagHistory } from "./FlagHistory";
 import type { Phase } from "./Junction";
 import { repo } from "../site/data";
@@ -9,6 +11,9 @@ import { Link } from "../site/router";
 // at build time; the run's own figures come from analysis/out/numbers.json once it holds them.
 
 type Tri = "pending" | "met" | "not met";
+
+/** A board figure with its source, except in replay, where the figures are a fixture's and have none. */
+const sourced = (board: Board, key: string): ReactNode => (board.mode === "replay" ? board.figures[key] : (fig(key) ?? board.figures[key]));
 
 function triOf(v: string | undefined): Tri {
   return v === "true" ? "met" : v === "false" ? "not met" : "pending";
@@ -29,16 +34,16 @@ function Rule({ board }: { board: Board }) {
   const mShare = board.mode === "replay" ? undefined : (numbersOf(exp)?.prereg.m ?? (exp === "exp3" ? repo.numbers?.exp1?.prereg.m : undefined));
   const mFixture = board.mode === "replay" ? f[`${exp}.prereg.m`] : undefined;
   const m = mShare != null ? `${Math.round(mShare * 100)} points` : mFixture ? mFixture.replace(/^\+/, "") : "the margin m";
-  const rows: { text: string; figure?: string; figureLabel: string; state: Tri }[] = [
+  const rows: { text: string; figure?: ReactNode; figureLabel: string; state: Tri }[] = [
     {
       text: `Flagsmith gives ${t} at least a 95% chance of a lower mean cost per task.`,
-      figure: f[`${exp}.flagsmith.chance_to_beat_control_cost`],
+      figure: sourced(board, `${exp}.flagsmith.chance_to_beat_control_cost`),
       figureLabel: "Chance to beat control",
       state: triOf(d[`${exp}.decision.rule_met.flagsmith_95`]),
     },
     {
       text: `Our own posterior gives at least 90% that the solve rate drops by less than ${m}.`,
-      figure: f[`${exp}.delta.p_solve_drop_within_m`],
+      figure: sourced(board, `${exp}.delta.p_solve_drop_within_m`),
       figureLabel: "P(drop within margin)",
       state: triOf(d[`${exp}.decision.rule_met.guardrail_90`]),
     },
@@ -92,7 +97,7 @@ function RateTable({
 }: {
   caption: string;
   cols: [string, string, string];
-  rows: [string, string | undefined, string | undefined, string | undefined][];
+  rows: [string, ReactNode, ReactNode, ReactNode][];
 }) {
   return (
     <table className="rate-table">
@@ -170,16 +175,16 @@ function Verdict({ board, phase }: { board: Board; phase: Phase }) {
             caption={`${exp} results by arm`}
             cols={["control", t, "change"]}
             rows={[
-              ["Cost per solved task", f[`${exp}.arms.control.cost_per_solve`], f[`${exp}.arms.${t}.cost_per_solve`], f[`${exp}.delta.cost_per_solve_pct`]],
-              ["Mean cost per task", f[`${exp}.arms.control.cost_mean`], f[`${exp}.arms.${t}.cost_mean`], f[`${exp}.delta.cost_mean_pct`]],
-              ["Solve rate", f[`${exp}.arms.control.solve_rate`], f[`${exp}.arms.${t}.solve_rate`], f[`${exp}.delta.solve_rate_pp`]],
-              ["Tasks analysed", f[`${exp}.arms.control.n_analysed`], f[`${exp}.arms.${t}.n_analysed`], undefined],
+              ["Cost per solved task", sourced(board, `${exp}.arms.control.cost_per_solve`), sourced(board, `${exp}.arms.${t}.cost_per_solve`), sourced(board, `${exp}.delta.cost_per_solve_pct`)],
+              ["Mean cost per task", sourced(board, `${exp}.arms.control.cost_mean`), sourced(board, `${exp}.arms.${t}.cost_mean`), sourced(board, `${exp}.delta.cost_mean_pct`)],
+              ["Solve rate", sourced(board, `${exp}.arms.control.solve_rate`), sourced(board, `${exp}.arms.${t}.solve_rate`), sourced(board, `${exp}.delta.solve_rate_pp`)],
+              ["Tasks analysed", sourced(board, `${exp}.arms.control.n_analysed`), sourced(board, `${exp}.arms.${t}.n_analysed`), undefined],
             ]}
           />
         )}
         {ready && f[`${exp}.srm.p`] && (
           <p className="verdict-foot">
-            Sample-ratio check p = {f[`${exp}.srm.p`]}. Cost per solved task = mean cost ÷ solve rate.
+            Sample-ratio check p = {sourced(board, `${exp}.srm.p`)}. Cost per solved task = mean cost ÷ solve rate.
           </p>
         )}
       </div>
@@ -205,7 +210,7 @@ function Next({ board }: { board: Board }) {
           <span className="next-v">
             {rolled ? (
               <>
-                {f["rollout.n"]} fresh tasks on the same flag, no code change: {f["rollout.cost_mean"]} mean cost, {f["rollout.solve_rate"]} solved.
+                {sourced(board, "rollout.n")} fresh tasks on the same flag, no code change: {sourced(board, "rollout.cost_mean")} mean cost, {sourced(board, "rollout.solve_rate")} solved.
               </>
             ) : (
               "Runs on the same flag after the decision."
@@ -252,15 +257,15 @@ function RolloutFacts({ board }: { board: Board }) {
       <dl className="fact-plates" data-reveal="hang">
         <div>
           <dt>Tasks</dt>
-          <dd>{f["rollout.n"] ?? "—"}</dd>
+          <dd>{sourced(board, "rollout.n") ?? "—"}</dd>
         </div>
         <div>
           <dt>Mean cost per task</dt>
-          <dd>{f["rollout.cost_mean"] ?? "—"}</dd>
+          <dd>{sourced(board, "rollout.cost_mean") ?? "—"}</dd>
         </div>
         <div>
           <dt>Solve rate</dt>
-          <dd>{f["rollout.solve_rate"] ?? "—"}</dd>
+          <dd>{sourced(board, "rollout.solve_rate") ?? "—"}</dd>
         </div>
         <div>
           <dt>Arms recomputed offline</dt>
@@ -302,9 +307,9 @@ function ReplayExp2({ board }: { board: Board }) {
             caption="Experiment 2 results by arm"
             cols={["control", "lanes_v2", "change"]}
             rows={[
-              ["Cost per solved task", f["exp2.arms.control.cost_per_solve"], f["exp2.arms.lanes_v2.cost_per_solve"], f["exp2.delta.cost_per_solve_pct"]],
-              ["Solve rate", f["exp2.arms.control.solve_rate"], f["exp2.arms.lanes_v2.solve_rate"], f["exp2.delta.solve_rate_pp"]],
-              ["Chance lanes_v2 is cheaper", undefined, f["exp2.flagsmith.chance_to_beat_control_cost"], undefined],
+              ["Cost per solved task", sourced(board, "exp2.arms.control.cost_per_solve"), sourced(board, "exp2.arms.lanes_v2.cost_per_solve"), sourced(board, "exp2.delta.cost_per_solve_pct")],
+              ["Solve rate", sourced(board, "exp2.arms.control.solve_rate"), sourced(board, "exp2.arms.lanes_v2.solve_rate"), sourced(board, "exp2.delta.solve_rate_pp")],
+              ["Chance lanes_v2 is cheaper", undefined, sourced(board, "exp2.flagsmith.chance_to_beat_control_cost"), undefined],
             ]}
           />
         )}

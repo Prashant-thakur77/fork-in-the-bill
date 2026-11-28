@@ -374,6 +374,9 @@ export function useReveals(scope: RefObject<HTMLElement | null>, deps: unknown[]
         gsap.utils.toArray<HTMLElement>("[data-count]").forEach((el) => {
           // The figure on the page is the real one; only the run-up to it is animated.
           const final = el.textContent ?? "";
+          // a figure rendered through <Num> keeps its own element: the count runs inside it
+          const only = el.children.length === 1 ? (el.firstElementChild as HTMLElement) : null;
+          const tgt = only?.classList.contains("fnum") && only.textContent === final ? only : el;
           const m = /\d[\d,]*(?:\.\d+)?/.exec(final);
           if (!m) return;
           const target = Number(m[0].replace(/,/g, ""));
@@ -385,10 +388,10 @@ export function useReveals(scope: RefObject<HTMLElement | null>, deps: unknown[]
             ease: "power2.out",
             scrollTrigger: st(el, "top 90%"),
             onUpdate: () => {
-              el.textContent = final.replace(m[0], state.v.toLocaleString("en-US", { minimumFractionDigits: places, maximumFractionDigits: places }));
+              tgt.textContent = final.replace(m[0], state.v.toLocaleString("en-US", { minimumFractionDigits: places, maximumFractionDigits: places }));
             },
             onComplete: () => {
-              el.textContent = final;
+              tgt.textContent = final;
             },
           });
         });

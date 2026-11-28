@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { fig, figv, NumPanel } from "../site/sources";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { Led } from "../led/Led";
@@ -112,7 +113,7 @@ function HeroSign({ lane }: { lane: HeroLane }) {
             {!lane.stat && (
               <div>
                 <dt>Solve rate, final</dt>
-                <dd>{format(fin.solve_rate, "prob1")}</dd>
+                <dd>{figv(fin.solve_rate, "prob1")}</dd>
               </div>
             )}
           </dl>
@@ -297,7 +298,9 @@ function Answer() {
     <Link to="/results" className="answer">
       <span className="answer-tab">Experiment 1 · decided</span>
       <span className="answer-led">
-        <Led text={cut.replace("−", "-")} cols={40} align="center" label={`${cut} mean cost per task`} />
+        <NumPanel k="exp1.delta.cost_mean_pct" text={cut}>
+          <Led text={cut.replace("−", "-")} cols={40} align="center" label={`${cut} mean cost per task`} />
+        </NumPanel>
       </span>
       <span className="answer-text">
         <b>{SHIP1 === "control" ? "No: control stays." : "Yes, by the registered rule."}</b> Mean cost per task {cut} with the small model on the grunt work; solve
@@ -305,7 +308,7 @@ function Answer() {
       </span>
       {FRESH && (
         <span className="answer-caveat">
-          Caveat: on the fresh tier alone the solve rate was {format(FRESH.delta.solve_rate_pp, "pp1")} and the solve-rate check would not have passed.
+          Caveat: on the fresh tier alone the solve rate was {figv(FRESH.delta.solve_rate_pp, "pp1")} and the solve-rate check would not have passed.
         </span>
       )}
     </Link>
@@ -337,7 +340,7 @@ function Result() {
   const d = N1.delta;
   const cheaper = Math.abs(d.cost_mean_pct).toFixed(1);
   const pts = Math.abs(d.solve_rate_pp).toFixed(1);
-  const figs = [f["exp1.flagsmith.chance_to_beat_control_cost"], f["exp1.delta.p_solve_drop_within_m"], undefined];
+  const figs = [fig("exp1.flagsmith.chance_to_beat_control_cost"), fig("exp1.delta.p_solve_drop_within_m"), undefined];
   return (
     <section className="hsec result-sec" aria-labelledby="result-h">
       <div className="result-head">
@@ -351,8 +354,8 @@ function Result() {
         {FRESH && (
           <p className="result-caveat">
             <b>The caveat.</b> The rule was registered on all tasks. On the fresh tier alone, the tasks created after the models' training cutoff, the solve rate was{" "}
-            {format(FRESH.delta.solve_rate_pp, "pp1")} and the guardrail's probability {format(FRESH.delta.p_solve_drop_within_m, "prob1")}, under its{" "}
-            {format(N1.decision.bars.guardrail_posterior, "prob1")} bar. <Link to="/results#honest">What this does and does not show</Link>.
+            {figv(FRESH.delta.solve_rate_pp, "pp1")} and the guardrail's probability {figv(FRESH.delta.p_solve_drop_within_m, "prob1")}, under its{" "}
+            {figv(N1.decision.bars.guardrail_posterior, "prob1")} bar. <Link to="/results#honest">What this does and does not show</Link>.
           </p>
         )}
       </div>
@@ -378,8 +381,8 @@ function Result() {
             <Link to="/results#end-experiment" className="next-row">
               <span className="next-k">Then: rollout</span>
               <span className="next-v">
-                The experiment was ended with {SHIP1} as the flag's own value. {f["rollout.n"]} fresh tasks ran on the same flag with no code change:{" "}
-                {f["rollout.cost_mean"]} a task, {f["rollout.solve_rate"]} solved.
+                The experiment was ended with {SHIP1} as the flag's own value. {fig("rollout.n")} fresh tasks ran on the same flag with no code change:{" "}
+                {fig("rollout.cost_mean")} a task, {fig("rollout.solve_rate")} solved.
               </span>
               <span className="next-go" aria-hidden="true">
                 →
@@ -400,8 +403,8 @@ function Result() {
               <span className="next-k">Then: experiment 2</span>
               <span className="next-v">
                 The winner against lanes_v2, where the small model drafts the patch. {exp2.ship === "control" ? "The winner stayed" : `${exp2.ship} shipped`}: mean
-                cost per task {f["exp2.delta.cost_mean_pct"]}, solve rate {f["exp2.delta.solve_rate_pp"]}, cost per solved task{" "}
-                {f["exp2.delta.cost_per_solve_pct"]}.
+                cost per task {fig("exp2.delta.cost_mean_pct")}, solve rate {fig("exp2.delta.solve_rate_pp")}, cost per solved task{" "}
+                {fig("exp2.delta.cost_per_solve_pct")}.
               </span>
               <span className="next-go" aria-hidden="true">
                 →

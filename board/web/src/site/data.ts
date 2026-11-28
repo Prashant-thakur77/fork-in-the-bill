@@ -193,6 +193,8 @@ export interface Numbers {
   exp2: ExperimentNumbers | null;
   /** The replication of experiment 1; null until its analysis has run. */
   exp3: ExperimentNumbers | null;
+  /** Counts over every run, as the analysis wrote them (docs/interfaces.md). */
+  scale: Record<string, unknown> | null;
   rollout: { n: number; cost_mean: number; solve_rate: number } | null;
   /** Cost and solve rate of every arm that has run; descriptive across batches. */
   frontier: Frontier | null;
