@@ -35,7 +35,7 @@ if command -v git >/dev/null 2>&1 && git rev-parse --is-inside-work-tree >/dev/n
   CODE='{}'
   for W in $FLAG $(printf '%s' "$EVENTS" | tr ',' ' '); do
     check_name "$W" "event"
-    C=$(git grep -l -F -e "$W" -- . ":(exclude)$DIR" ":(exclude).agents" ":(exclude).claude" 2>/dev/null | wc -l | tr -d ' ')
+    C=$(git grep -l -F -e "$W" -- . ":(exclude)$DIR" ":(exclude).agents" 2>/dev/null | wc -l | tr -d ' ')
     CODE=$(printf '%s' "$CODE" | jq -c --arg w "$W" --argjson c "$C" '. + {($w): $c}')
   done
 fi
