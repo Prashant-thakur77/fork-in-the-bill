@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Experiment results</title>
+<link rel="stylesheet" href="/static/results.css">
+</head>
+<body>
+<header class="sign">
+  <div class="sign-inner">
+    <p class="kicker">Experimentation starter · self-hosted Flagsmith</p>
+    <h1 id="exp-name">Loading the experiment…</h1>
+    <p class="sub" id="exp-sub"></p>
+  </div>
+  <div class="status">
+    <span class="pill" id="status">…</span>
+    <span class="live" id="live" title="This page reads /api/state every 2 seconds">live</span>
+  </div>
+</header>
+
+<main>
+  <section class="housing" aria-labelledby="decision-label">
+    <p class="label" id="decision-label">Decision rule outcome</p>
+    <p class="led" id="decision">…</p>
+    <p class="led-quiet" id="decision-detail"></p>
+    <p class="rule" id="rule"></p>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Flag now</h2>
+      <p class="flagline"><code id="flag-name">…</code> <span id="flag-enabled" class="tag"></span></p>
+      <p class="value" id="flag-value"></p>
+      <dl class="kv" id="flag-variants"></dl>
+      <p class="note" id="switches"></p>
+    </section>
+
+    <section class="card">
+      <h2>Live from the sample app</h2>
+      <div class="progress" aria-hidden="true"><div id="progress-bar"></div></div>
+      <p class="note" id="progress-text"></p>
+      <table class="t" id="live-table"></table>
+      <p class="note">Counted by the app as it serves pages. Flagsmith's own numbers are below.</p>
+    </section>
+  </div>
+
+  <section class="card wide">
+    <div class="row">
+      <h2>Flagsmith results</h2>
+      <button type="button" id="refresh">Ask Flagsmith to recompute</button>
+    </div>
+    <p class="note" id="as-of"></p>
+    <div class="scroll"><table class="t" id="results-table"></table></div>
+    <div id="ctw"></div>
+    <p class="note" id="refresh-note"></p>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Flag changes (webhook)</h2>
+      <p class="note">Flagsmith posts every flag change in this environment to the sample app. Toggle <code>show_banner</code> in the dashboard to see one arrive.</p>
+      <ol class="hooks" id="hooks"></ol>
+    </section>
+    <section class="card">
+      <h2>Registration</h2>
+      <p class="note" id="reg-check"></p>
+      <p class="hyp" id="hypothesis"></p>
+      <p class="note"><code id="reg-hash"></code></p>
+    </section>
+  </div>
+
+  <p class="links" id="links"></p>
+  <p class="errors" id="errors"></p>
+</main>
+<script src="/static/results.js"></script>
+</body>
+</html>

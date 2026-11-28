@@ -29,6 +29,7 @@ x-flagsmith-env: &flagsmith-env
 
 volumes:
   pgdata:
+  starter-data:
 
 services:
   postgres:
@@ -103,6 +104,54 @@ services:
     depends_on:
       flagsmith:
         condition: service_started
+
+  # Profile `starter`: the experimentation starter (selfhost/quickstart.sh). A sample app whose
+  # sign-up button comes from a flag, with a results dashboard and a webhook receiver, plus a
+  # one-shot SIMULATED traffic generator. Keys come from .state/starter.env (mode 600), written by
+  # quickstart.sh. The app holds a Master API key, so it is published on 127.0.0.1 only.
+  starter-app:
+    build: ./starter
+    profiles: ["starter"]
+    restart: unless-stopped
+    command: ["python", "-m", "starter.app"]
+    env_file:
+      - path: .state/starter.env
+        required: false
+    environment:
+      FLAGSMITH_URL: http://flagsmith:8000
+      FLAGSMITH_PUBLIC_URL: http://localhost:${FLAGSMITH_PORT:-8000}
+      STARTER_EVALUATION: ${STARTER_EVALUATION:-local}
+    volumes:
+      - starter-data:/var/lib/starter
+    ports:
+      - "127.0.0.1:${STARTER_APP_PORT:-8080}:8080"
+    networks:
+      default:
+        # Flagsmith only accepts webhook URLs whose host has a dot (Django's URL validator).
+        aliases: ["starter-app.internal"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/healthz', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      flagsmith:
+        condition: service_started
+
+  starter-traffic:
+    build: ./starter
+    profiles: ["starter"]
+    restart: "no"
+    command: ["python", "-m", "starter.traffic"]
+    environment:
+      STARTER_APP_URL: http://starter-app:8080
+      TRAFFIC_VISITORS: ${TRAFFIC_VISITORS:-4000}
+      TRAFFIC_RATE: ${TRAFFIC_RATE:-40}
+    volumes:
+      - starter-data:/var/lib/starter
+    depends_on:
+      starter-app:
+        condition: service_healthy
 
 networks:
   default:

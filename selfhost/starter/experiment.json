@@ -1,0 +1,41 @@
+{
+  "$comment": "What selfhost/quickstart.sh creates in Flagsmith for the starter (starter/provision.py). Enum literals are Admin API values, checked against the instance's OPTIONS before anything is created. The hypothesis and decision rule live in registration.md.",
+  "flag": {
+    "name": "signup_button",
+    "description": "Text of the sign-up button on the starter's sample page",
+    "control": "Sign up",
+    "variants": [
+      {"key": "free_trial", "value": "Start my free trial"}
+    ]
+  },
+  "switches": [
+    {
+      "name": "show_banner",
+      "description": "Shows a banner on the sample page. Toggle it in the dashboard to watch the webhook arrive.",
+      "enabled": false
+    }
+  ],
+  "metrics": [
+    {
+      "name": "signup",
+      "event": "signup",
+      "aggregation": "occurrence",
+      "direction": "up",
+      "expected_direction": "increase",
+      "description": "Sent when a visitor presses the sign-up button. Higher is better."
+    },
+    {
+      "name": "seconds_on_page",
+      "event": "seconds_on_page",
+      "aggregation": "mean",
+      "direction": "informational",
+      "expected_direction": "not_increase",
+      "description": "Seconds the visitor spent on the page, sent when they leave. Informational."
+    }
+  ],
+  "experiment": {
+    "name": "Starter: sign-up button copy (simulated traffic)",
+    "split": {"free_trial": 50},
+    "rollout_percentage": 100
+  }
+}
