@@ -137,7 +137,7 @@ This is one project, entered in all four Toggle Wars tracks. Experiment 1 and it
 | 01 Test Something Real | Three pre-registered experiments on one flag: the main one (ship `lanes_v1`), a follow-up that lost, and a replication | [Results](#results) |
 | 02 AI Agents and Feature Flags | `forkbill-mcp` 0.2.0: an agent reads Flagsmith's results, applies the written rule, proposes the rollout and stops until a person approves | [Track 02](#track-02-an-agent-that-proposes-the-winner-and-waits-for-a-person) |
 | 03 Build on Open Source Flagsmith | One command brings up self-hosted Flagsmith with Experimentation, a sample app and a results dashboard | being finished |
-| 04 Flagsmith Agent Skills | A Flagsmith CLI skill that takes an agent from setting up an experiment to rolling out the winner, with its token count | being finished |
+| 04 Flagsmith Agent Skills | A Flagsmith CLI skill that takes an agent from setting up an experiment to rolling out the winner, with its token count | [Track 04](#track-04-the-flagsmith-skill) |
 
 ### Track 02: an agent that proposes the winner and waits for a person
 
@@ -169,6 +169,12 @@ experiment 2's real saved results, the same rule code returns keep, with the cos
 guardrail both failing, which is the decision the study applied. What the approval step does
 and does not prevent is written down in
 [kit/mcp/README.md](kit/mcp/README.md#what-the-approval-step-prevents-and-what-it-does-not).
+
+### Track 04: the Flagsmith skill
+
+[`skills/flagsmith-prove-it-works/`](skills/flagsmith-prove-it-works/) is an Agent Skill that takes a coding agent through a whole Flagsmith job with the Flagsmith CLI: prove a change works with an A/B experiment, then roll the winner out to everyone. It sets up the multivariate flag, keyed variant and metrics, pre-registers the hypothesis and decision rule (SHA-256, git commit and tag, the hash in the experiment's hypothesis), creates and starts the experiment, reads results with `--jq`, applies the registered rule, ends the experiment with `rollout_decision=variant` once a person approves the exact plan, checks that a fresh identity gets the winner, and writes a receipt. Every change is a dry run until it is approved by plan id, an environment that counts as production also needs its name typed, the flag's state is saved before each change, and `rollback.sh` reverts in one command.
+
+Demo on self-hosted Flagsmith with simulated traffic: [transcript](skills/flagsmith-prove-it-works/demo/transcript.md), [receipt](skills/flagsmith-prove-it-works/demo/receipt.md). The whole job took <!--n:skill.whole_job:int-->3,933<!--/n--> tokens (tiktoken `cl100k_base`, including `SKILL.md`) against <!--n:skill.naive_whole_job:int-->7,220<!--/n--> for the same job with plain CLI calls and full JSON, a change of <!--n:skill.saving_pct:pct1-->−45.5%<!--/n-->. Install, the per-step token table and the evidence for each judging criterion: [`skills/README.md`](skills/README.md).
 
 ## How Flagsmith is used
 
@@ -392,7 +398,7 @@ Every figure here is counted from the committed runs and the repository by `make
 | Flagsmith environment snapshots | <!--n:scale.env_snapshots:int-->97<!--/n--> |
 | Planner transcripts and graded patches published | <!--n:scale.transcripts:int-->309<!--/n--> |
 | Repositories and languages in experiment 1 | <!--n:scale.repos:int-->67<!--/n--> repositories, <!--n:scale.languages:int-->8<!--/n--> languages |
-| Unit tests in the repository (Python and TypeScript) | <!--n:scale.unit_tests:int-->466<!--/n--> |
+| Unit tests in the repository (Python and TypeScript) | <!--n:scale.unit_tests:int-->475<!--/n--> |
 | Runnable examples, npm packages, tagged registrations | <!--n:scale.examples:int-->10<!--/n--> examples, <!--n:scale.npm_packages:int-->2<!--/n--> packages, <!--n:scale.prereg_tags:int-->4<!--/n--> registrations |
 
 What the saving means at scale, as arithmetic on the measured cost per solved task (a projection, not a measurement): per thousand solved bugs, <!--n:projection.per_1000_solved.control:usd2-->$175.28<!--/n--> with the worker lane on the frontier model against <!--n:projection.per_1000_solved.lanes_v1:usd2-->$83.75<!--/n--> with it on the small model, <!--n:projection.per_1000_solved.saved:usd2-->$91.53<!--/n--> saved. The list prices behind it are <!--n:pricing.frontier_input_per_mtok:usd2-->$2.00<!--/n--> against <!--n:pricing.small_input_per_mtok:usd2-->$0.10<!--/n--> per million input tokens, a ratio of <!--n:pricing.frontier_to_small_ratio:int-->20<!--/n-->.

@@ -780,6 +780,25 @@ def clean(obj: Any) -> Any:
     return obj
 
 
+def skill_tokens(path: Path) -> dict[str, Any] | None:
+    """Token counts recorded by the Track 04 skill's demo run (tiktoken cl100k_base)."""
+    if not path.exists():
+        return None
+    t = json.loads(path.read_text(encoding="utf-8"))
+    tok = "cl100k_base"
+    whole = t["skill"]["with_skill_md"][tok]
+    naive = t["naive"]["total"][tok]
+    return {
+        "tokenizer": tok,
+        "whole_job": whole,
+        "steps": t["skill"]["steps"][tok],
+        "skill_md": t["fixed"]["SKILL.md (whole file, on use)"][tok],
+        "naive_whole_job": naive,
+        "saving_pct": (whole / naive - 1) * 100,
+        "source": "skills/flagsmith-prove-it-works/demo/tokens.json",
+    }
+
+
 def build_numbers(
     runs: Path,
     out: Path,
@@ -857,6 +876,9 @@ def build_numbers(
 
     primary = "exp1" if "exp1" in available else (sorted(available)[0] if available else "exp1")
     numbers["integrity"] = integrity_block(runs, primary)
+    skill = skill_tokens(root / "skills" / "flagsmith-prove-it-works" / "demo" / "tokens.json")
+    if skill:
+        numbers["skill"] = skill
     numbers["integrity"]["proofs"] = proofs_block(runs, out)
     numbers["scale"] = build_scale(runs, root, primary)
     return clean(numbers)

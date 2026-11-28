@@ -221,3 +221,7 @@ Never stored: `changed_by`, `author`, identity identifiers, the audit `log` text
 - `GET /site/flags` (Worker): `{"available", "fetched_at", "site_notice": {"enabled", "value"}, "agent_routing": {"enabled", "policy", "main", "delegate"}}`, read from Flagsmith's Edge API with the environment's client-side key and held for 30 seconds. `site_notice.value` is cleaned and capped at 160 characters; `agent_routing` exposes only the policy label and the model per lane.
 - `GET /badge/routing.json`: a shields.io endpoint document (`schemaVersion`, `label`, `message`, `color`, `cacheSeconds`) with the routing policy label, or a grey "flag off" / "unknown" / "unavailable".
 - `/stream` sends a `site_flags` event with the same body on connect and whenever a Flagsmith webhook delivery for `site_notice` or `agent_routing` clears the held copy.
+
+## Skill token counts
+
+`skill` in `numbers.json` (written by `analysis.analyse` from `skills/flagsmith-prove-it-works/demo/tokens.json`, counted with tiktoken `cl100k_base`): `whole_job` (every command the agent wrote, every output it read, and `SKILL.md` once), `steps` (commands and outputs only), `skill_md`, `naive_whole_job` (the same job with plain CLI calls and full JSON output, a lower bound) and `saving_pct`.
