@@ -1,0 +1,10 @@
+{
+  "$comment": "Experiment 2's registered rule (prereg/experiment-2.md, Decision rule) in the forkbill rule format, for tests.",
+  "forkbill_rule": 1,
+  "name": "experiment 2: ship lanes_v2 only if it is cheaper and solves about as many tasks",
+  "control": "control",
+  "treatment": "lanes_v2",
+  "primary": { "metric": "task_cost", "min_chance_to_win": 0.95 },
+  "guardrail": { "metric": "task_solved", "margin": 0.2, "min_probability": 0.9, "prior": [1, 1] },
+  "no_guardrail_loss": { "metric": "task_solved", "losing_below": 0.05 }
+}

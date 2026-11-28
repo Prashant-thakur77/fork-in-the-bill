@@ -106,6 +106,67 @@ throws `UnsupportedDocumentError` for other segment rules or an identity overrid
 environment key is never copied into the result. `md5`, `hashedPercentage` and `hashWorking` are
 exported too; the site's "move the split" lab uses the same functions.
 
+## A decision rule on Flagsmith's results
+
+A decision rule is a small JSON file written before the experiment starts. Three conditions, all
+of which must hold to ship the treatment; otherwise control stays:
+
+```json
+{
+  "forkbill_rule": 1,
+  "name": "ship lanes_v1 if it costs less and solves no fewer tasks",
+  "control": "control",
+  "treatment": "lanes_v1",
+  "primary": { "metric": "task_cost", "min_chance_to_win": 0.95 },
+  "guardrail": { "metric": "task_solved", "margin": 0.2, "min_probability": 0.9, "prior": [1, 1] },
+  "no_guardrail_loss": { "metric": "task_solved", "losing_below": 0.05 }
+}
+```
+
+1. `primary`: Flagsmith's chance to beat control on the primary metric is at least the bar.
+2. `guardrail`: the probability that the guardrail metric got no worse than `margin` is at least
+   the bar. For an occurrence metric it is P(rate_treatment - rate_control > -margin) under
+   independent Beta posteriors (`prior` plus the counts), integrated numerically, not sampled.
+   For a mean metric it is a normal approximation from Flagsmith's sums and sums of squares, in
+   the direction the metric improves.
+3. `no_guardrail_loss`: Flagsmith's chance to beat control on the guardrail is not below the
+   losing line. A metric with no verdict yet fails its condition.
+
+```ts
+import { readFileSync } from "node:fs";
+import { evaluateDecisionRule, parseDecisionRule, ruleSha256, summarizeResults } from "forkbill";
+
+const text = readFileSync("rule.json", "utf8");
+const rule = parseDecisionRule(text); // unknown fields are refused
+const summary = summarizeResults(resultsResponse, { 737: { name: "task_cost", aggregation: "mean", direction: "down" } /* ... */ });
+const { outcome, rollout, conditions } = evaluateDecisionRule(rule, summary);
+console.log(ruleSha256(text), outcome, rollout, conditions.map((c) => c.reason));
+```
+
+`resultsResponse` is the answer of `GET /api/v1/environments/<env>/experiments/<id>/results/`,
+which names metrics by id; the experiment's own `metrics` list maps ids to names. On experiment
+2's saved answer (`analysis/flagsmith/exp2/`) with the study's registered thresholds, the rule
+keeps control: the cost chance is 0.726 against a bar of 0.95, and the guardrail probability is
+0.874 against 0.90. The tests check that.
+
+## The ledger format
+
+`Ledger`, `verifyLedger` and `canonicalJson` write and check the repository's hash-chained
+ledger (`integrity/ledger.py`): one JSON record per line, `hash = sha256(prev_hash +
+canonical_json(payload))`. `canonicalJson` is byte for byte Python's
+`json.dumps(sort_keys=True, separators=(",", ":"), ensure_ascii=False)`: keys in code point
+order, Python's escapes, integers as digits and other numbers as Python's `repr` prints a float
+(`1e-07`, `100000.0`). `verifyLedger` reads numbers with their spelling kept, so it accepts the
+study's own ledgers, and `integrity/verify_ledger.py` accepts a file this code writes; both
+directions are tested.
+
+```ts
+import { Ledger, verifyLedger } from "forkbill";
+
+new Ledger("audit.jsonl").append("config", { event: "rollout_applied", experiment_id: 7 });
+console.log(verifyLedger("audit.jsonl").ok);
+```
+
 ## Local evaluation and the Edge Proxy
 
 `flagsmithConfig(mode, opts)` returns `Flagsmith` constructor options for `remote`, `local`
