@@ -9,7 +9,8 @@ REDIS_IMAGE := redis:8.12.0-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa652
 ENV := set -a; [ -f .env ] && . ./.env; set +a;
 
 .PHONY: help setup check test lint services-up services-down pools validate flagsmith-setup smoke \
-        dryrun pilot power exp1 rollout exp2 analyse docs verify board-seed infra-up infra-down infra-ssh flags-drift
+        dryrun pilot power exp1 rollout exp2 analyse docs verify board-seed infra-up infra-down infra-ssh flags-drift \
+        quickstart quickstart-decide quickstart-down starter-smoke starter-export
 
 help: ## List targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -87,6 +88,22 @@ verify: ## Re-check the hash-chained ledgers and print the Merkle roots
 
 board-seed: ## Write final numbers into the board's static seed
 	cd board/web && npm run seed -- ../../analysis/out/numbers.json
+
+quickstart: ## Self-hosted Flagsmith + sample app + simulated A/B experiment + results page, one command
+	selfhost/quickstart.sh
+
+quickstart-decide: ## End the quickstart's experiment with its registered rule's outcome
+	selfhost/quickstart.sh --decide
+
+quickstart-down: ## Stop the quickstart and delete its containers, volumes and selfhost/.state
+	selfhost/quickstart.sh --down
+
+starter-smoke: ## Smoke test of the quickstart from nothing (needs Docker, about 6 minutes)
+	selfhost/starter/smoke.sh
+
+starter-export: ## Copy the starter into a new folder you can turn into your own repo (DEST=../my-app)
+	@test -n "$(DEST)" || { echo "usage: make starter-export DEST=../my-app"; exit 1; }
+	selfhost/starter/export.sh $(DEST)
 
 flags-drift: ## Read-only plan of the live Flagsmith flags against infra/flagsmith (LEDGER=runs/<exp>/ledger.jsonl to record)
 	bash infra/flagsmith/drift.sh $(if $(LEDGER),--ledger $(LEDGER))
