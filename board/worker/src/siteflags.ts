@@ -134,3 +134,16 @@ export function createSiteFlagsReader(opts: {
     },
   };
 }
+
+/** shields.io endpoint badge for the routing flag: https://shields.io/badges/endpoint-badge */
+export function routingBadge(f: SiteFlags): { schemaVersion: 1; label: string; message: string; color: string; cacheSeconds: number } {
+  const r = f.agent_routing;
+  const known = !!r && r.policy !== null;
+  return {
+    schemaVersion: 1,
+    label: "routing (Flagsmith)",
+    message: !f.available ? "unavailable" : !r ? "no flag" : !r.enabled ? "flag off" : (r.policy ?? "unknown"),
+    color: f.available && known && r.enabled ? "0e6b46" : "9a9f9b",
+    cacheSeconds: 300,
+  };
+}

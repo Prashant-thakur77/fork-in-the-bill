@@ -7,6 +7,7 @@ import {
   newSiteFlagsCache,
   NOTICE_MAX_CHARS,
   parseSiteFlags,
+  routingBadge,
   SITE_FLAGS_TTL_MS,
   SITE_FLAGS_URL,
   type SiteFlags,
@@ -208,5 +209,25 @@ describe("GET /stream site_flags event", () => {
     const res = await app.fetch(new Request("https://board.test/stream"));
     const events = (await res.text()).split("\n\n").filter((e) => e.startsWith("event: site_flags"));
     expect(events).toHaveLength(1);
+  });
+});
+
+describe("GET /badge/routing.json", () => {
+  it("is a shields.io endpoint badge carrying the routing flag's policy label", async () => {
+    const { app, flagsmith } = makeApp();
+    const res = await app.fetch(new Request("https://board.test/badge/routing.json"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(await res.json()).toEqual({ schemaVersion: 1, label: "routing (Flagsmith)", message: "lanes_v1", color: "0e6b46", cacheSeconds: 300 });
+    expect(flagsmith.calls).toHaveLength(1);
+  });
+
+  it("says so, in grey, when the flag is off, unreadable or Flagsmith cannot be reached", () => {
+    const base: SiteFlags = { available: true, fetched_at: NOW, site_notice: null, agent_routing: { enabled: true, policy: "control", main: "m", delegate: "m" } };
+    expect(routingBadge(base)).toMatchObject({ message: "control", color: "0e6b46" });
+    expect(routingBadge({ ...base, agent_routing: { ...base.agent_routing!, enabled: false } })).toMatchObject({ message: "flag off", color: "9a9f9b" });
+    expect(routingBadge({ ...base, agent_routing: { ...base.agent_routing!, policy: null } })).toMatchObject({ message: "unknown", color: "9a9f9b" });
+    expect(routingBadge({ ...base, agent_routing: null })).toMatchObject({ message: "no flag" });
+    expect(routingBadge({ available: false, fetched_at: null, site_notice: null, agent_routing: null })).toMatchObject({ message: "unavailable", color: "9a9f9b" });
   });
 });

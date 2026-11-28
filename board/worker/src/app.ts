@@ -1,7 +1,7 @@
 import { dedupeKey, parseFlagWebhook, type StoredFlagChange } from "./flags";
 import { verifyFlagsmithSignature, verifySignature } from "./hmac";
 import { parseSnapshot } from "./payload";
-import { SITE_FLAG_FEATURES, SITE_FLAGS_FRESH_MS, siteFlagsKey, type SiteFlags, type SiteFlagsReader } from "./siteflags";
+import { routingBadge, SITE_FLAG_FEATURES, SITE_FLAGS_FRESH_MS, siteFlagsKey, type SiteFlags, type SiteFlagsReader } from "./siteflags";
 import type { Store, StoredSnapshot } from "./store";
 import {
   attemptKey,
@@ -354,6 +354,10 @@ export function createApp(opts: AppOptions) {
       if (url.pathname === "/site/flags" && request.method === "GET") {
         return json(await siteFlags(), 200, cors);
       }
+      if (url.pathname === "/badge/routing.json" && request.method === "GET") {
+        // Read by shields.io, which keeps its own copy for cacheSeconds.
+        return json(routingBadge(await siteFlags()), 200, { ...cors, "Cache-Control": "public, max-age=60", "Access-Control-Allow-Origin": "*" });
+      }
       if (url.pathname === "/state" && request.method === "GET") {
         const s = await store.latest(experiment);
         return json(s ? s.snapshot : null, 200, {
@@ -367,7 +371,7 @@ export function createApp(opts: AppOptions) {
         return res;
       }
       if (url.pathname === "/" && request.method === "GET") {
-        return json({ ok: true, endpoints: ["POST /ingest", "POST /flagsmith/webhook", "GET /state", "GET /flags/history", "GET /stream", "GET /site/flags", "POST /waitlist", "GET /waitlist/count"] }, 200, cors);
+        return json({ ok: true, endpoints: ["POST /ingest", "POST /flagsmith/webhook", "GET /state", "GET /flags/history", "GET /stream", "GET /site/flags", "GET /badge/routing.json", "POST /waitlist", "GET /waitlist/count"] }, 200, cors);
       }
       return json({ error: "not found" }, 404, cors);
     },
