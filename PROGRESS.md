@@ -12,8 +12,8 @@ A phase is done only when its gate passes. Evidence is command output, file path
 | 6 | Prereg exp1, create and start experiment | done | `prereg/experiment-1.md` sha256 44d715bd… in `prereg/HASHES.txt`, tag `prereg-exp1` (annotated; signing key not available). Flagsmith experiment 822 created with the prereg hypothesis verbatim, started 2026-11-26T23:02:34Z; env snapshot 000-start shows the experiment segment at lanes_v1 50% (`runs/exp1/env/`) |
 | 7 | Main run | done | `runs/exp1`: 145 analysed tasks, finished 11:54Z on 2026-11-27; ledger and assignments verify (`make verify`) |
 | 8 | Decision, End Experiment, same-flag rollout, fresh batch | done | Decision in `analysis/results.md`; experiment 822 ended 12:05Z with `lanes_v1` rolled out (D25); `runs/rollout`, 13 tasks |
-| 9 | Exp2 prereg and run | running | `prereg/experiment-2.md`, tag `prereg-exp2` 12:53Z; experiment 1423 started 12:56Z |
-| 10 | Analysis, Merkle root, consistency gate | done for exp1 and the rollout | `analysis/out/numbers.json`, `analysis/results.md`; `check_consistency` passes in CI |
+| 9 | Exp2 prereg and run | done | `prereg/experiment-2.md`, tag `prereg-exp2`; experiment 1423 ran 12:56Z to 20:58Z on 2026-11-27, 146 tasks; decided by the registered rule (keep `lanes_v1`) and ended in Flagsmith by `analysis/decide.py` (D30) |
+| 10 | Analysis, Merkle root, consistency gate | done | `analysis/out/numbers.json`, `analysis/results.md`, secondary analyses (D29); `check_consistency` passes in CI |
 | 11 | Self-hosted portability demo, kit, board polish | done; site work continuing | `selfhost/README.md`; npm packages `forkbill` and `forkbill-mcp` 0.1.0; board live at forkbill.prashantthakur.dev |
 | 12 | README, video, rules check, submit | in progress | README, paper and deck published (releases v0.1.0, v0.2.0); video and final rules check to come |
 
@@ -30,3 +30,5 @@ A phase is done only when its gate passes. Evidence is command output, file path
 - 2026-11-27: Assignment check: all exp1 arms recomputed offline with Flagsmith's flag-engine 11.1.2 from `runs/exp1/env/000-start.json` match the arms served (72 of 72 at the time of the check; `integrity/verify_assignment.py`, run in CI for committed runs). Flags described in Terraform (`infra/flagsmith/`); `make flags-drift` reports no drift against the live project (6 resources). Kit verified in four evaluation modes and through OpenFeature on self-hosted Flagsmith (`selfhost/README.md`). Board receives signed Flagsmith webhooks; `runner/health.py` reports infra-only health of the routing flag.
 - 2026-11-27: Experiment 1 finished at 11:54Z (145 analysed tasks, ledger and assignments verified). Decision by the registered rule: ship `lanes_v1`. Experiment 822 ended at 12:05Z with `lanes_v1` rolled out; the 13 valid rollout tasks ran on the same flag (D25). Paper, deck and release v0.1.0 published.
 - 2026-11-27: Experiment 2 registered (tag `prereg-exp2`, 12:53Z), created (1423) and started at 12:56Z on the pools `exp2` and `exp2b` (D26, D27).
+
+- 2026-11-28: Experiment 2 analysed: `lanes_v2` cut mean cost per task but solved fewer tasks, so cost per solved task rose; the registered rule kept `lanes_v1`. Applied in Flagsmith by `analysis/decide.py` at 18:59Z (D30).

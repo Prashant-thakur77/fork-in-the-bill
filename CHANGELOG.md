@@ -6,6 +6,8 @@ Notable changes to this project, newest first. Versions are git tags. Result fig
 
 ### Added
 
+- Experiment 2's run records, transcripts, analysis and result: the draft-review worker role (`lanes_v2`) lost to the rolled-out `lanes_v1` by the registered rule, a negative result published in full.
+- `analysis/decide.py`: applies the registered decision rule in Flagsmith (End Experiment with the rule's rollout decision) after checking the registration hash and the experiment's status, and records the call in the run ledger.
 - Four secondary analyses, added after experiment 1 had ended and been decided (D29). None was registered and none changes a decision; each runs for experiment 2 as soon as `runs/exp2` is committed.
   - Always-valid p-values (`analysis/always_valid.py`): a mixture sequential probability ratio test replayed in the order tasks finished, for mean cost and for solve rate, with its mixing scale fixed from the pilot runs alone. Chart `analysis/charts/<exp>-always-valid.png`.
   - Every arm on one cost-accuracy plane (`analysis/frontier.py`): the pilot arms, both arms of each experiment and the rollout batch, with bootstrap intervals on both axes and the Pareto frontier marked. Chart `analysis/charts/frontier.png`.

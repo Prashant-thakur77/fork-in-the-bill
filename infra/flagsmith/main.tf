@@ -11,7 +11,7 @@ resource "flagsmith_feature" "agent_routing" {
   project_uuid    = var.project_uuid
   feature_name    = "agent_routing"
   type            = "MULTIVARIATE"
-  description     = "Routing policy JSON for the agent's main and delegate lanes"
+  description     = "Routing policy JSON for the agent's main and delegate lanes. exp1 (experiment 822): registered prereg-exp1 sha256 44d715bd6bd7; rule shipped lanes_v1, rolled out. exp2 (experiment 1423): registered prereg-exp2 sha256 a04a2e207ed7; rule kept control (the lanes_v1 policy), applied by analysis/decide.py. Record: github.com/Prashant-thakur77/fork-in-the-bill"
   default_enabled = true
   initial_value   = local.control_policy
   is_archived     = false

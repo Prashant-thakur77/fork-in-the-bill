@@ -228,7 +228,7 @@ The live board showed running totals per arm once it went public, by which time 
 
 ![Always-valid p-values for mean cost and solve rate, in the order tasks finished.](../analysis/charts/exp1-always-valid.png)
 
-Following the case for reporting an agent's cost next to its accuracy <!--lit-->[9]<!--/lit-->, every arm the project ran is on one cost-accuracy plane: the pilot's two arms, both arms of <!--lit-->experiment 1<!--/lit--> and the rollout batch. <!--n:frontier.n_on_frontier:int-->3<!--/n--> of <!--n:frontier.n_arms:int-->5<!--/n--> arms are on the Pareto frontier (<!--n:frontier.on_frontier:str-->exp1 lanes_v1, rollout lanes_v1, pilot control<!--/n-->). The batches used different task pools, so the plane describes them; only the two arms of <!--lit-->experiment 1<!--/lit--> are a controlled comparison.
+Following the case for reporting an agent's cost next to its accuracy <!--lit-->[9]<!--/lit-->, every arm the project ran is on one cost-accuracy plane: the pilot's two arms, both arms of <!--lit-->experiment 1<!--/lit--> and the rollout batch. <!--n:frontier.n_on_frontier:int-->4<!--/n--> of <!--n:frontier.n_arms:int-->7<!--/n--> arms are on the Pareto frontier (<!--n:frontier.on_frontier:str-->exp1 lanes_v1, exp2 lanes_v2, rollout lanes_v1, exp2 control (lanes_v1 policy)<!--/n-->). The batches used different task pools, so the plane describes them; only the two arms of <!--lit-->experiment 1<!--/lit--> are a controlled comparison.
 
 ![Mean cost per task against solve rate for every arm, with bootstrap intervals. Filled points are on the frontier.](../analysis/charts/frontier.png)
 
@@ -236,7 +236,7 @@ Last, the garden of forking paths <!--lit-->[17]<!--/lit-->: we recomputed the c
 
 ![Specification curve. Top: change in cost per solved task with bootstrap intervals, sorted. Middle: the guardrail posterior against its bar. Bottom: the choices behind each specification. The diamond is the registered analysis.](../analysis/charts/exp1-specification-curve.png)
 
-Total model spend across the study, including dry runs and the pilot, was <!--n:spend.total_usd:usd2-->$11.87<!--/n-->, of which `exp1` used <!--n:spend.by_experiment.exp1:usd2-->$8.52<!--/n-->.
+Total model spend across the study, including dry runs and the pilot, was <!--n:spend.total_usd:usd2-->$17.33<!--/n-->, of which `exp1` used <!--n:spend.by_experiment.exp1:usd2-->$8.52<!--/n-->.
 
 <!--results:end-->
 
@@ -248,9 +248,15 @@ After the decision, Flagsmith experiment 822 was ended with `lanes_v1` as the ro
 The batch ran <!--n:rollout.n:int-->13<!--/n--> valid tasks at a mean cost of <!--n:rollout.cost_mean:usd4-->$0.0369<!--/n--> per task and solved <!--n:rollout.solve_rate:prob1-->53.8%<!--/n--> of them. Every task got `lanes_v1` from the flag, which the offline re-derivation confirms. This batch is small and has no comparison arm, so it shows the rolled-out policy working as the flag's value at a cost in line with the experiment, not a second estimate of the effect.
 <!--results:end-->
 
-## 7 Experiment 2 (running)
+## 7 Experiment 2: a draft-review worker role
 
-Experiment 2 starts from the rolled-out state. Its control is the experiment 1 winner, now the flag's own value, and its treatment `lanes_v2` differs from it only in `prompt_variant` (`delegate_v1` becomes `draft_review_v1`, a draft-review role for the worker, which switches the planner's and the worker's prompts and gives the worker file-editing tools); the models and caps are unchanged (`flagsmith/policies/lanes_v2.json`, `flagsmith/experiment-2.json`). It was registered, hashed and tagged (`prereg-exp2`) before its first task, its pool was sized to clear Flagsmith's 50-identity floor per variant (D22, D26), and it is running as Flagsmith experiment 1423. Its result will be added here when the run ends.
+Experiment 2 starts from the rolled-out state. Its control is the experiment 1 winner, now the flag's own value, and its treatment `lanes_v2` differs from it only in `prompt_variant` (`delegate_v1` becomes `draft_review_v1`, a draft-review role for the worker, which switches the planner's and the worker's prompts and gives the worker file-editing tools); the models and caps are unchanged (`flagsmith/policies/lanes_v2.json`, `flagsmith/experiment-2.json`). It was registered, hashed and tagged (`prereg-exp2`) before its first task, its pool was sized to clear Flagsmith's 50-identity floor per variant (D22, D26), and it is running as Flagsmith experiment 1423.
+
+<!--results:start-->
+The run analysed <!--n:exp2.arms.control.n_analysed:int-->67<!--/n--> control and <!--n:exp2.arms.lanes_v2.n_analysed:int-->77<!--/n--> `lanes_v2` tasks. Mean cost per task changed by <!--n:exp2.delta.cost_mean_pct:pct1-->−15.4%<!--/n--> (bootstrap interval <!--n:exp2.delta.cost_mean_pct_ci.0:pct1-->−51.5%<!--/n--> to <!--n:exp2.delta.cost_mean_pct_ci.1:pct1-->+39.2%<!--/n-->), and the solve rate went from <!--n:exp2.arms.control.solve_rate:prob1-->62.7%<!--/n--> to <!--n:exp2.arms.lanes_v2.solve_rate:prob1-->50.6%<!--/n-->, a difference of <!--n:exp2.delta.solve_rate_pp:pp1-->−12.0 pp<!--/n--> with a posterior interval of <!--n:exp2.delta.solve_rate_ci.0:pp1-->−27.3 pp<!--/n--> to <!--n:exp2.delta.solve_rate_ci.1:pp1-->+4.3 pp<!--/n-->. Cost per solved task therefore rose by <!--n:exp2.delta.cost_per_solve_pct:pct1-->+4.8%<!--/n-->: the drafts were cheaper to produce, and fewer of them ended in a fix. Flagsmith put the chance that `lanes_v2` is cheaper per task at <!--n:exp2.flagsmith.chance_to_beat_control_cost:prob1-->72.6%<!--/n-->, and the posterior probability that the solve-rate drop is within the margin was <!--n:exp2.delta.p_solve_drop_within_m:prob1-->84.8%<!--/n-->. Neither reached its registered bar, so the rule kept <!--n:exp2.decision.ship:str-->control<!--/n-->. The sample-ratio check did not flag (p = <!--n:exp2.srm.p:f3-->0.455<!--/n-->).
+
+The decision was applied by `analysis/decide.py`, which reads the rule's outcome from the analysis output, checks the registration's hash, ends the Flagsmith experiment with that rollout decision and appends the call's result to the run ledger. The flag kept serving the `exp1` winner to every identity.
+<!--results:end-->
 
 ## 8 Threats to validity and limits
 

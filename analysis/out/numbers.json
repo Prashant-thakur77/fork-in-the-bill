@@ -2509,13 +2509,13 @@
       },
       "guardrail_loss": false,
       "lift_cost": -0.14092458890931092,
-      "pulled_at": "20261128T183933Z",
+      "pulled_at": "20261128T184054Z",
       "solve_rate_by_variant": {
         "control": 0.6176470588235294,
         "lanes_v2": 0.5064935064935064
       },
       "solve_rate_status": "inconclusive",
-      "source_file": "exp2/results-20261128T183933Z.json",
+      "source_file": "exp2/results-20261128T184054Z.json",
       "srm_flag": null
     },
     "posterior_draws": 200000,
@@ -3716,7 +3716,7 @@
     ],
     "seed": 20260201
   },
-  "generated_at": "2026-11-28T18:39:37+00:00",
+  "generated_at": "2026-11-28T19:08:29+00:00",
   "integrity": {
     "assignment": {
       "checked": 146,
@@ -3978,7 +3978,7 @@
     "events_sent": 1062,
     "examples": 9,
     "languages": 8,
-    "ledger_records": 942,
+    "ledger_records": 943,
     "model_calls": 4995,
     "npm_packages": 2,
     "prereg_tags": 3,
@@ -4051,11 +4051,11 @@
       "output": 1855135
     },
     "transcripts": 309,
-    "unit_tests": 404,
-    "unit_tests_python": 221,
+    "unit_tests": 409,
+    "unit_tests_python": 226,
     "unit_tests_ts": 183
   },
-  "source_commit": "249b931eb649a94f07f762348c20debfa6396302",
+  "source_commit": "5efa1c65858eb19325e2d1854e66380f06ba710d",
   "spend": {
     "by_experiment": {
       "dryrun-control": 0.145731,

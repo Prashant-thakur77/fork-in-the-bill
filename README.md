@@ -29,7 +29,17 @@ uv run python -m analysis.check_consistency                                   # 
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/Prashant-thakur77/fork-in-the-bill)
 
-> Status: experiment 1 is complete, decided and rolled out on the same flag. Experiment 2, a follow-up on the same flag, is registered and running; the [live board](https://forkbill.prashantthakur.dev/live) shows its running totals, and its section below fills in from `analysis/out/numbers.json` when it ends.
+> Status: both experiments are complete and decided. Experiment 1 shipped `lanes_v1` and rolled it out on the same flag; experiment 2, a follow-up on that flag, kept it (a negative result, reported in full below).
+
+## What sets this apart
+
+- **The flag value is the whole agent policy.** `agent_routing` serves a JSON policy (a model per lane, caps, prompt role), so an experiment on model routing is a Flagsmith experiment, not a script with a flag check in it.
+- **The rule decides, and code applies it.** The decision rule was hashed and tagged before the first task, and for experiment 2 [`analysis/decide.py`](analysis/decide.py) read Flagsmith's verdict, checked the registration's hash and ended the Flagsmith experiment itself, writing the call into the run ledger.
+- **Every assignment can be re-derived without trusting us.** Each arm is recomputed offline with Flagsmith's own engine from the saved environment document, in CI, for every committed run.
+- **Any single task can be proven in a browser.** A Merkle inclusion proof ties one task's record to the published root ([verify page](https://forkbill.prashantthakur.dev/verify#proof)).
+- **A loss is published like a win.** Experiment 2 lost under the same rule, and its tables, transcripts and ledger are in the repository next to experiment 1's.
+- **Champion and challenger on one flag, no deploy.** Experiment 1's winner was rolled out by End Experiment, ran a fresh batch, then defended its place in experiment 2, all on the same flag.
+- **Anyone can do the same to their agent.** `npm i forkbill`, `npx -y forkbill-mcp`, the Python kit, nine runnable examples, and a self-hosted Flagsmith path.
 
 ## For judges
 
@@ -48,6 +58,7 @@ uv run python -m analysis.check_consistency                                   # 
 
 - [The problem](#the-problem)
 - [Hypothesis and pre-registration](#hypothesis-and-pre-registration)
+- [What sets this apart](#what-sets-this-apart)
 - [For judges](#for-judges)
 - [How Flagsmith is used](#how-flagsmith-is-used)
 - [What we found in Flagsmith along the way](#what-we-found-in-flagsmith-along-the-way)
@@ -249,7 +260,9 @@ These are not needed to run or to check the experiment. They are here because a 
 
 #### Webhooks to the live board
 
-The board's Cloudflare Worker has a receiver for Flagsmith's environment webhooks at `/flagsmith/webhook`: payloads are signed with HMAC-SHA256 and checked before anything is stored ([`board/worker/src/flags.ts`](board/worker/src/flags.ts), [`docs/interfaces.md`](docs/interfaces.md#flag-history-flagsmith-webhooks)). The board can show each flag change on a timeline, with weights and value hashes only: no author, no identity and no raw policy is kept. The receiver is built and tested, but the webhook was not connected on the production environment while the experiments ran, because adding one would change the environment in the middle of a run. The timeline is therefore empty until it is connected after experiment 2 ends.
+The board's Cloudflare Worker receives Flagsmith's environment webhooks at `/flagsmith/webhook`: payloads are signed with HMAC-SHA256 and checked before anything is stored ([`board/worker/src/flags.ts`](board/worker/src/flags.ts), [`docs/interfaces.md`](docs/interfaces.md#flag-history-flagsmith-webhooks)). The board shows each flag change on a timeline, with weights and value hashes only: no author, no identity and no raw policy is kept. The webhook was left unconnected while the experiments ran, because adding one changes the environment in the middle of a run; it was connected on 28 November after experiment 2 ended, and its first delivery (the smoke-test flag being switched off) is on the [public flag history](https://forkbill.prashantthakur.dev/flags/history?feature=fib_smoke).
+
+The flag also carries its own record in Flagsmith: the description of `agent_routing` lists each experiment's registration tag and hash and the decision the rule made, so anyone looking at the flag in Flagsmith can trace its current value back to this repository.
 
 #### Feature health
 
@@ -298,7 +311,7 @@ Each statistical and integrity method in this repository comes from a source in 
 | [FDA, 2016](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/non-inferiority-clinical-trials) | A guardrail is a non-inferiority test against a margin fixed in advance | rule 2 of the registration, `analyse_experiment` in [`analysis/analyse.py`](analysis/analyse.py) | The posterior <!--n:exp1.delta.p_solve_drop_within_m:prob1-->97.7%<!--/n--> clears the <!--n:exp1.decision.bars.guardrail_posterior:prob1-->90.0%<!--/n--> bar at m = <!--n:exp1.prereg.m:prob1-->20.0%<!--/n--> |
 | [Liang, Garg and Moghaddam, 2025](https://arxiv.org/abs/2506.12286) | Models can remember benchmark tasks, so tasks created after the training cutoff are reported apart | `by_tier` in [`analysis/analyse.py`](analysis/analyse.py) | On the fresh tier alone the guardrail posterior is <!--n:exp1.by_tier.fresh.delta.p_solve_drop_within_m:prob1-->78.9%<!--/n-->, below the bar |
 | [Johari et al., 2017](https://doi.org/10.1145/3097983.3097992) | A p-value that stays valid however often a running test is looked at (mixture sequential probability ratio test) | [`analysis/always_valid.py`](analysis/always_valid.py) | Replayed in the order tasks finished, cost crossed <!--n:exp1.secondary.always_valid.alpha:f3-->0.050<!--/n--> after task <!--n:exp1.secondary.always_valid.cost.first_cross_at:int-->72<!--/n--> of <!--n:exp1.secondary.always_valid.n_tasks:int-->145<!--/n--> and ended at p = <!--n:exp1.secondary.always_valid.cost.p_final:p3--><0.001<!--/n-->. Solve rate ended at p = <!--n:exp1.secondary.always_valid.solve.p_final:p3-->0.630<!--/n-->; crossed in the harmful direction: <!--n:exp1.secondary.always_valid.solve.crossed_harmful:str-->False<!--/n--> ([chart](analysis/charts/exp1-always-valid.png)) |
-| [Kapoor et al., 2024](https://arxiv.org/abs/2407.01502) | Report an agent's cost next to its accuracy and draw the Pareto frontier | [`analysis/frontier.py`](analysis/frontier.py) | <!--n:frontier.n_on_frontier:int-->3<!--/n--> of <!--n:frontier.n_arms:int-->5<!--/n--> arms are on the frontier: <!--n:frontier.on_frontier:str-->exp1 lanes_v1, rollout lanes_v1, pilot control<!--/n-->. The batches used different task pools, so this describes them and tests nothing ([chart](analysis/charts/frontier.png)) |
+| [Kapoor et al., 2024](https://arxiv.org/abs/2407.01502) | Report an agent's cost next to its accuracy and draw the Pareto frontier | [`analysis/frontier.py`](analysis/frontier.py) | <!--n:frontier.n_on_frontier:int-->4<!--/n--> of <!--n:frontier.n_arms:int-->7<!--/n--> arms are on the frontier: <!--n:frontier.on_frontier:str-->exp1 lanes_v1, exp2 lanes_v2, rollout lanes_v1, exp2 control (lanes_v1 policy)<!--/n-->. The batches used different task pools, so this describes them and tests nothing ([chart](analysis/charts/frontier.png)) |
 | [RFC 6962](https://www.rfc-editor.org/info/rfc6962); [Crosby and Wallach, 2009](https://www.usenix.org/conference/usenixsecurity09/technical-sessions/presentation/efficient-data-structures-tamper-evident) | Prove that one entry is in a published log with a short audit path | [`integrity/merkle.py`](integrity/merkle.py), [`integrity/prove.py`](integrity/prove.py) | <!--n:integrity.proofs.exp1.verified:int-->146<!--/n--> of <!--n:integrity.proofs.exp1.leaves:int-->146<!--/n--> experiment 1 records verify against the published root, with at most <!--n:integrity.proofs.exp1.path_length_max:int-->8<!--/n--> hashes each. The tree rule is this project's, not RFC 6962's, so the root is unchanged |
 | [Gelman and Loken, 2013](https://sites.stat.columbia.edu/gelman/research/unpublished/p_hacking.pdf) | A result can depend on analysis choices even when nobody went fishing | [`analysis/multiverse.py`](analysis/multiverse.py) | Over <!--n:exp1.secondary.multiverse.n_specs:int-->72<!--/n--> specifications, cost per solved task is lower under `lanes_v1` in <!--n:exp1.secondary.multiverse.cost_direction:int-->72<!--/n--> and the guardrail holds in <!--n:exp1.secondary.multiverse.guardrail_pass:int-->48<!--/n-->. Every failure uses the <!--n:exp1.secondary.multiverse.guardrail_fail_task_sets:str-->fresh tier<!--/n--> alone, as in [by tier](#by-tier-secondary-not-part-of-the-decision) ([chart](analysis/charts/exp1-specification-curve.png)) |
 
@@ -322,18 +335,18 @@ Every figure here is counted from the committed runs and the repository by `make
 
 | | |
 |---|---|
-| Task records across every run (pilot, dry runs, experiment 1, rollout) | <!--n:scale.tasks_run:int-->197<!--/n--> |
-| Task attempts, including infra retries | <!--n:scale.task_attempts:int-->201<!--/n--> |
-| Test results read by the grader | <!--n:scale.tests_executed:int-->994,644<!--/n--> |
-| Model calls, each priced | <!--n:scale.model_calls:int-->2,642<!--/n--> |
-| Tokens through the models | <!--n:scale.tokens:int-->16,965,945<!--/n--> |
-| Model spend | <!--n:spend.total_usd:usd2-->$11.87<!--/n--> |
-| Ledger records, hash-chained | <!--n:scale.ledger_records:int-->551<!--/n--> |
-| Events sent to Flagsmith | <!--n:scale.events_sent:int-->546<!--/n--> |
-| Flagsmith environment snapshots | <!--n:scale.env_snapshots:int-->61<!--/n--> |
-| Planner transcripts and graded patches published | <!--n:scale.transcripts:int-->163<!--/n--> |
+| Task records across every run (pilot, dry runs, experiment 1, rollout) | <!--n:scale.tasks_run:int-->343<!--/n--> |
+| Task attempts, including infra retries | <!--n:scale.task_attempts:int-->347<!--/n--> |
+| Test results read by the grader | <!--n:scale.tests_executed:int-->1,432,649<!--/n--> |
+| Model calls, each priced | <!--n:scale.model_calls:int-->4,995<!--/n--> |
+| Tokens through the models | <!--n:scale.tokens:int-->36,411,399<!--/n--> |
+| Model spend | <!--n:spend.total_usd:usd2-->$17.33<!--/n--> |
+| Ledger records, hash-chained | <!--n:scale.ledger_records:int-->943<!--/n--> |
+| Events sent to Flagsmith | <!--n:scale.events_sent:int-->1,062<!--/n--> |
+| Flagsmith environment snapshots | <!--n:scale.env_snapshots:int-->97<!--/n--> |
+| Planner transcripts and graded patches published | <!--n:scale.transcripts:int-->309<!--/n--> |
 | Repositories and languages in experiment 1 | <!--n:scale.repos:int-->67<!--/n--> repositories, <!--n:scale.languages:int-->8<!--/n--> languages |
-| Unit tests in the repository (Python and TypeScript) | <!--n:scale.unit_tests:int-->400<!--/n--> |
+| Unit tests in the repository (Python and TypeScript) | <!--n:scale.unit_tests:int-->409<!--/n--> |
 | Runnable examples, npm packages, tagged registrations | <!--n:scale.examples:int-->9<!--/n--> examples, <!--n:scale.npm_packages:int-->2<!--/n--> packages, <!--n:scale.prereg_tags:int-->3<!--/n--> registrations |
 
 What the saving means at scale, as arithmetic on the measured cost per solved task (a projection, not a measurement): per thousand solved bugs, <!--n:projection.per_1000_solved.control:usd2-->$175.28<!--/n--> with the worker lane on the frontier model against <!--n:projection.per_1000_solved.lanes_v1:usd2-->$83.75<!--/n--> with it on the small model, <!--n:projection.per_1000_solved.saved:usd2-->$91.53<!--/n--> saved. The list prices behind it are <!--n:pricing.frontier_input_per_mtok:usd2-->$2.00<!--/n--> against <!--n:pricing.small_input_per_mtok:usd2-->$0.10<!--/n--> per million input tokens, a ratio of <!--n:pricing.frontier_to_small_ratio:int-->20<!--/n-->.
@@ -401,9 +414,23 @@ After End Experiment, <!--n:exp1.decision.ship:str-->lanes_v1<!--/n--> became th
 
 ### Experiment `exp2`: `lanes_v2` against the exp1 winner
 
-Pending. `lanes_v2` differs from the exp1 winner only in `prompt_variant`, and is registered and tagged before its first task.
+A follow-up on the same flag: `control` is the rolled-out winner of `exp1`, and `lanes_v2` lets the small model draft the patch while the frontier model reviews it. The two differ only in `prompt_variant`. Registered as <!--n:exp2.prereg.tag:str-->prereg-exp2<!--/n--> (sha256 <!--n:exp2.prereg.sha256:hash12-->a04a2e207ed7<!--/n-->) before its first task, and run as its own Flagsmith experiment on the same flag.
 
-Total model spend across the study: <!--n:spend.total_usd:usd2-->$11.87<!--/n-->.
+| | `control` (the `exp1` winner) | `lanes_v2` (small model drafts) |
+|---|---|---|
+| Analysed | <!--n:exp2.arms.control.n_analysed:int-->67<!--/n--> | <!--n:exp2.arms.lanes_v2.n_analysed:int-->77<!--/n--> |
+| Mean cost per task | <!--n:exp2.arms.control.cost_mean:usd4-->$0.0414<!--/n--> | <!--n:exp2.arms.lanes_v2.cost_mean:usd4-->$0.0350<!--/n--> |
+| Solve rate | <!--n:exp2.arms.control.solve_rate:prob1-->62.7%<!--/n--> | <!--n:exp2.arms.lanes_v2.solve_rate:prob1-->50.6%<!--/n--> |
+| Cost per solved task | <!--n:exp2.arms.control.cost_per_solve:usd4-->$0.0660<!--/n--> | <!--n:exp2.arms.lanes_v2.cost_per_solve:usd4-->$0.0691<!--/n--> |
+
+- Mean cost per task: <!--n:exp2.delta.cost_mean_pct:pct1-->−15.4%<!--/n-->, bootstrap interval <!--n:exp2.delta.cost_mean_pct_ci.0:pct1-->−51.5%<!--/n--> to <!--n:exp2.delta.cost_mean_pct_ci.1:pct1-->+39.2%<!--/n-->.
+- Solve rate: <!--n:exp2.delta.solve_rate_pp:pp1-->−12.0 pp<!--/n-->, posterior interval <!--n:exp2.delta.solve_rate_ci.0:pp1-->−27.3 pp<!--/n--> to <!--n:exp2.delta.solve_rate_ci.1:pp1-->+4.3 pp<!--/n-->. Posterior probability that the drop is within m: <!--n:exp2.delta.p_solve_drop_within_m:prob1-->84.8%<!--/n-->.
+- Cost per solved task: <!--n:exp2.delta.cost_per_solve_pct:pct1-->+4.8%<!--/n-->. Drafting saved money per task but lost enough solves that each solved bug cost more.
+- Flagsmith's chance that `lanes_v2` beats control on `task_cost`: <!--n:exp2.flagsmith.chance_to_beat_control_cost:prob1-->72.6%<!--/n-->. Sample ratio: p = <!--n:exp2.srm.p:f3-->0.455<!--/n-->, flagged: <!--n:exp2.srm.flag:str-->False<!--/n-->.
+
+Decision by the registered rule: keep <!--n:exp2.decision.ship:str-->control<!--/n-->, which is the `lanes_v1` policy rolled out after `exp1`. Flagsmith's chance at the bar: <!--n:exp2.decision.rule_met.flagsmith_95:str-->False<!--/n-->; guardrail posterior at the bar: <!--n:exp2.decision.rule_met.guardrail_90:str-->False<!--/n-->. This is the negative result the study registered it would publish in full: letting the small model write the first draft does not pay at these prices. The rule was applied in Flagsmith by code, not by hand: `uv run python -m analysis.decide --exp exp2 --apply` read the verdict, checked the registration hash, ended the Flagsmith experiment with `control` as the rollout decision and wrote a `decision_applied` record to the run's ledger ([`analysis/decide.py`](analysis/decide.py)).
+
+Total model spend across the study: <!--n:spend.total_usd:usd2-->$17.33<!--/n-->.
 <!--results:end-->
 
 ### Power, and what was chosen after seeing data

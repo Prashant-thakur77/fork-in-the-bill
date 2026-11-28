@@ -284,7 +284,7 @@
     "spend": {
       "key": "spend.total_usd",
       "fmt": "usd2",
-      "text": "$11.87"
+      "text": "$17.33"
     },
     "price_ratio": {
       "key": "pricing.frontier_to_small_ratio",
@@ -334,32 +334,32 @@
     "scale_tests_executed": {
       "key": "scale.tests_executed",
       "fmt": "int",
-      "text": "994,644"
+      "text": "1,432,649"
     },
     "scale_tasks_run": {
       "key": "scale.tasks_run",
       "fmt": "int",
-      "text": "197"
+      "text": "343"
     },
     "scale_model_calls": {
       "key": "scale.model_calls",
       "fmt": "int",
-      "text": "2,642"
+      "text": "4,995"
     },
     "scale_ledger_records": {
       "key": "scale.ledger_records",
       "fmt": "int",
-      "text": "551"
+      "text": "943"
     },
     "scale_transcripts": {
       "key": "scale.transcripts",
       "fmt": "int",
-      "text": "163"
+      "text": "309"
     },
     "scale_unit_tests": {
       "key": "scale.unit_tests",
       "fmt": "int",
-      "text": "400"
+      "text": "409"
     },
     "scale_examples": {
       "key": "scale.examples",
@@ -374,7 +374,7 @@
     "scale_events_sent": {
       "key": "scale.events_sent",
       "fmt": "int",
-      "text": "546"
+      "text": "1,062"
     },
     "scale_repos": {
       "key": "scale.repos",
@@ -444,12 +444,12 @@
     "fr_arms": {
       "key": "frontier.n_arms",
       "fmt": "int",
-      "text": "5"
+      "text": "7"
     },
     "fr_on": {
       "key": "frontier.n_on_frontier",
       "fmt": "int",
-      "text": "3"
+      "text": "4"
     },
     "proof_verified": {
       "key": "integrity.proofs.exp1.verified",
@@ -460,6 +460,86 @@
       "key": "integrity.proofs.exp1.leaves",
       "fmt": "int",
       "text": "146"
+    },
+    "x2_n_control": {
+      "key": "exp2.arms.control.n_analysed",
+      "fmt": "int",
+      "text": "67"
+    },
+    "x2_n_v2": {
+      "key": "exp2.arms.lanes_v2.n_analysed",
+      "fmt": "int",
+      "text": "77"
+    },
+    "x2_cost_delta": {
+      "key": "exp2.delta.cost_mean_pct",
+      "fmt": "pct1",
+      "text": "−15.4%"
+    },
+    "x2_cps_delta": {
+      "key": "exp2.delta.cost_per_solve_pct",
+      "fmt": "pct1",
+      "text": "+4.8%"
+    },
+    "x2_cps_control": {
+      "key": "exp2.arms.control.cost_per_solve",
+      "fmt": "usd4",
+      "text": "$0.0660"
+    },
+    "x2_cps_v2": {
+      "key": "exp2.arms.lanes_v2.cost_per_solve",
+      "fmt": "usd4",
+      "text": "$0.0691"
+    },
+    "x2_solve_control": {
+      "key": "exp2.arms.control.solve_rate",
+      "fmt": "prob1",
+      "text": "62.7%"
+    },
+    "x2_solve_v2": {
+      "key": "exp2.arms.lanes_v2.solve_rate",
+      "fmt": "prob1",
+      "text": "50.6%"
+    },
+    "x2_solve_delta": {
+      "key": "exp2.delta.solve_rate_pp",
+      "fmt": "pp1",
+      "text": "−12.0 pp"
+    },
+    "x2_fs_chance": {
+      "key": "exp2.flagsmith.chance_to_beat_control_cost",
+      "fmt": "prob1",
+      "text": "72.6%"
+    },
+    "x2_p_within": {
+      "key": "exp2.delta.p_solve_drop_within_m",
+      "fmt": "prob1",
+      "text": "84.8%"
+    },
+    "x2_ship": {
+      "key": "exp2.decision.ship",
+      "fmt": "str",
+      "text": "control"
+    },
+    "x2_rule1": {
+      "key": "exp2.decision.rule_met.flagsmith_95",
+      "fmt": "str",
+      "text": "False"
+    },
+    "x2_rule2": {
+      "key": "exp2.decision.rule_met.guardrail_90",
+      "fmt": "str",
+      "text": "False"
+    },
+    "x2_prereg12": {
+      "key": "exp2.prereg.sha256",
+      "fmt": "hash12",
+      "text": "a04a2e207ed7"
+    },
+    "x2_srm_p": {
+      "key": "exp2.srm.p",
+      "fmt": "f3",
+      "text": "0.455"
     }
   }
 }

@@ -243,7 +243,7 @@ Chi-square <!--n:exp2.srm.chi2:f3-->0.559<!--/n-->, p = <!--n:exp2.srm.p:f3-->0.
 
 - Chance to beat control on `task_cost`: <!--n:exp2.flagsmith.chance_to_beat_control_cost:prob1-->72.6%<!--/n-->.
 - Guardrail `task_solved` status: <!--n:exp2.flagsmith.solve_rate_status:str-->inconclusive<!--/n-->.
-- Results pulled at <!--n:exp2.flagsmith.pulled_at:str-->20261128T183933Z<!--/n-->.
+- Results pulled at <!--n:exp2.flagsmith.pulled_at:str-->20261128T184054Z<!--/n-->.
 - `control` mean cost, absolute difference between our figure and Flagsmith's: <!--n:exp2.agreement.cost_mean_abs_diff.control:usd4-->$0.0006<!--/n-->.
 - `lanes_v2` mean cost, absolute difference between our figure and Flagsmith's: <!--n:exp2.agreement.cost_mean_abs_diff.lanes_v2:usd4-->$0.0000<!--/n-->.
 
