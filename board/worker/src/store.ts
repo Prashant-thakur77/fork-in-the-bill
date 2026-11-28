@@ -10,7 +10,7 @@ export interface StoredSnapshot {
 /** Everything stored about one sign-up, besides when it happened. */
 export interface WaitlistEntry {
   email: string;
-  /** "writeup", "kit", "both" or empty. */
+  /** A key of WANTS in waitlist.ts ("replication", "release", "all", or an earlier "writeup", "kit", "both"), or empty. */
   wants: string;
   /** What they run their agent on, if they said: at most 200 characters. */
   stack: string;

@@ -48,12 +48,23 @@ export async function attemptKey(salt: string, ip: string, nowSeconds: number): 
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** What a person can ask to be emailed about. Each is sent once, when it is published. */
-export const WANTS = { writeup: "The experiment 2 write-up", kit: "A note when the kit is on npm", both: "Both: the write-up and the kit note" } as const;
+/**
+ * What a person can ask to be emailed about. Each is sent once, when it is published. The first
+ * three are what the site offers now. The last three were offered before experiment 2's result
+ * was published; they are still accepted, and a stored value keeps the meaning it was given with.
+ */
+export const WANTS = {
+  replication: "Experiment 3's replication result",
+  release: "A note when the kit's next version ships",
+  all: "Both: the replication result and the kit note",
+  writeup: "The experiment 2 write-up",
+  kit: "A note when the kit is on npm",
+  both: "Both: the write-up and the kit note",
+} as const;
 export type Want = keyof typeof WANTS;
 export const STACK_MAX_CHARS = 200;
 
-/** One of the three choices, or empty when none was given. */
+/** One of the choices, or empty when none was given. */
 export function cleanWants(raw: unknown): Want | "" {
   return typeof raw === "string" && Object.hasOwn(WANTS, raw) ? (raw as Want) : "";
 }

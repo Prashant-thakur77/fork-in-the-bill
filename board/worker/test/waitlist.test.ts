@@ -31,6 +31,19 @@ describe("POST /waitlist", () => {
     expect(store.waitlist).toEqual([{ email: "reader@example.org", wants: "both", stack: "LangGraph on Bedrock", created_at: clock, source: "/updates" }]);
   });
 
+  it("stores the choices the site offers now, and still accepts the ones offered earlier", async () => {
+    const { app, store } = makeApp();
+    const asked = ["replication", "release", "all", "writeup", "kit", "both"];
+    for (const [i, wants] of asked.entries()) {
+      const res = await app.fetch(join({ email: `r${i}@example.org`, wants }, { ip: `203.0.113.${40 + i}` }));
+      expect(await res.json()).toMatchObject({ ok: true, state: "joined" });
+    }
+    expect(store.waitlist.map((r) => r.wants)).toEqual(asked);
+    // the page a plain form post gets names the choice in the words it was offered with
+    const page = await app.fetch(join({ email: "form2@example.org", wants: "replication", website: "" }, { form: true, ip: "203.0.113.60" }));
+    expect(await page.text()).toContain("Experiment 3's replication result");
+  });
+
   it("limits the answers on the server: a known choice or nothing, and at most 200 characters of text", async () => {
     const { app, store } = makeApp();
     await app.fetch(join({ email: "a@example.org", wants: "everything", stack: "x".repeat(900) }));
