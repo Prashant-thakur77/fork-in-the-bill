@@ -76,11 +76,11 @@ export function figuresFrom(numbers, keys) {
 export function decisionsFrom(numbers) {
   const d = {};
   if (!numbers) return d;
-  for (const k of ["exp1.decision.ship", "exp2.decision.ship"]) {
+  for (const k of ["exp1.decision.ship", "exp2.decision.ship", "exp3.decision.ship"]) {
     const v = getPath(numbers, k);
     if (typeof v === "string" && /^[a-z0-9_]+$/.test(v)) d[k] = v;
   }
-  for (const exp of ["exp1", "exp2"]) {
+  for (const exp of ["exp1", "exp2", "exp3"]) {
     const met = getPath(numbers, `${exp}.decision.rule_met`) ?? {};
     for (const [k, v] of Object.entries(met)) if (typeof v === "boolean") d[`${exp}.decision.rule_met.${k}`] = String(v);
   }
@@ -357,6 +357,10 @@ export function batchesFrom(root, numbers, hashes) {
   const ship2 = getPath(numbers, "exp2.decision.ship") ?? null;
   const rolloutN = getPath(numbers, "rollout.n") ?? null;
   const exp2Registered = !!sha("prereg/experiment-2.md");
+  const ship3 = getPath(numbers, "exp3.decision.ship") ?? null;
+  const exp3Registered = !!sha("prereg/experiment-3.md");
+  const m3 = meta("exp3");
+  const k3 = runMarks(root, "exp3");
   const m1 = meta("exp1");
   const mr = meta("rollout");
   const m2 = meta("exp2");
@@ -408,6 +412,21 @@ export function batchesFrom(root, numbers, hashes) {
       finishedAt: k2?.finishedAt ?? null,
       applied: k2?.applied ?? null,
       flagsmithId: m2?.flagsmith_experiment_id ?? null,
+    },
+    {
+      id: "exp3",
+      label: "Experiment 3",
+      arms: ["control", "lanes_v1"],
+      state: ship3 ? "final" : exp3Registered ? "open" : "planned",
+      ship: ship3,
+      preregFile: "prereg/experiment-3.md",
+      preregTag: "prereg-exp3",
+      preregSha: sha("prereg/experiment-3.md"),
+      registeredAt: exp3Registered ? tagTime(root, "prereg-exp3") : null,
+      startedAt: isoSecond(m3?.started_at),
+      finishedAt: k3?.finishedAt ?? null,
+      applied: k3?.applied ?? null,
+      flagsmithId: m3?.flagsmith_experiment_id ?? null,
     },
   ];
   // The batch the site reads live: the newest one that is registered and not finished.
@@ -621,6 +640,8 @@ export function loadRepoData(root = REPO_ROOT) {
   const { batches, current } = batchesFrom(root, numbers, hashes);
   const prereg2Text = read(root, "prereg/experiment-2.md");
   const prereg2 = sections(prereg2Text);
+  const prereg3Text = read(root, "prereg/experiment-3.md");
+  const prereg3 = sections(prereg3Text);
   const hypothesis2 = (/<!-- hypothesis:start -->\s*([\s\S]*?)\s*<!-- hypothesis:end -->/.exec(prereg2Text ?? "") ?? [])[1] ?? "";
 
   const policies = {};
@@ -683,12 +704,20 @@ export function loadRepoData(root = REPO_ROOT) {
           projection: numbers.projection ?? null,
           pricing: numbers.pricing ?? null,
           exp2: numbers.exp2 ?? null,
+          exp3: numbers.exp3 ?? null,
           rollout: numbers.rollout ?? null,
           spend: numbers.spend ?? null,
           integrity: numbers.integrity ?? null,
         }
       : null,
     hypothesis2,
+    hypothesis3: (/<!-- hypothesis:start -->\s*([\s\S]*?)\s*<!-- hypothesis:end -->/.exec(prereg3Text ?? "") ?? [])[1] ?? "",
+    prereg3: {
+      why: blocks(prereg3["Why a third experiment"]),
+      units: blocks(prereg3["Units and pool"]),
+      replication: blocks(prereg3["What counts as a replication"]),
+      power: blocks(prereg3["Power"]),
+    },
     prereg2: {
       start: blocks(prereg2["Where this starts"]),
       question: blocks(prereg2["Question"]),
@@ -714,7 +743,7 @@ export function loadRepoData(root = REPO_ROOT) {
     scale: withNumbersScale(scaleFrom(root), numbers?.scale),
     references: referencesFrom(read(root, "docs/references.md")),
     // runs whose Merkle root is published and whose ledger is committed: one task can be proved under each
-    proofRuns: ["exp1", "rollout", "exp2"].filter((r) => numbers?.integrity?.by_experiment?.[r]?.merkle_root && existsSync(join(root, `runs/${r}/ledger.jsonl`))),
+    proofRuns: ["exp1", "rollout", "exp2", "exp3"].filter((r) => numbers?.integrity?.by_experiment?.[r]?.merkle_root && existsSync(join(root, `runs/${r}/ledger.jsonl`))),
     charts: existsSync(join(root, "analysis/charts")) ? readdirSync(join(root, "analysis/charts")).filter((f) => f.endsWith(".png")).sort() : [],
     shots: shotsFrom(root),
     transcripts: transcriptsFrom(root),

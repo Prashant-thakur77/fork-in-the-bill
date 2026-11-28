@@ -17,6 +17,7 @@ import { format } from "../data/format";
 
 const B2 = batchOf("exp2")!;
 const B1 = batchOf("exp1")!;
+const B3 = batchOf("exp3");
 const N2 = repo.numbers?.exp2 ?? null;
 const SHIP2 = repo.decisions["exp2.decision.ship"];
 const rule = repo.prereg2.decisionRule;
@@ -435,6 +436,26 @@ export default function Experiment2() {
           <h3>What this run can and cannot detect</h3>
           <Blocks blocks={repo.prereg2.power} base="" />
         </div>
+        {B3 && B3.state !== "planned" && (
+          <div className="x2-next" id="experiment-3" data-reveal="hang">
+            <span className="x2-neg-tab">{B3.state === "open" ? "Experiment 3: replication, running" : "Experiment 3: replication"}</span>
+            <p>
+              After this result the flag's own value was set back to the all-frontier control policy and experiment 1 was registered again as experiment 3: the
+              same arms, metrics, margin and rule, on tasks no earlier run has touched.{" "}
+              {B3.state === "open"
+                ? "It is running now and has no verdict."
+                : B3.ship === "control"
+                  ? "It is decided: it did not replicate."
+                  : `It is decided: ${B3.ship} ships again.`}{" "}
+              {B3.registeredAt && (
+                <>
+                  Registered at <time dateTime={B3.registeredAt}>{utcStamp(B3.registeredAt, true, true)}</time>, tag <code>{B3.preregTag}</code>.{" "}
+                </>
+              )}
+              <Link to="/results#exp3">Experiment 3 on the results page</Link> · <a href={ghFile("prereg/experiment-3.md")}>the registration file</a>
+            </p>
+          </div>
+        )}
         <p className="doc-next">
           <Link to="/live" className="text-link">
             {decided ? "See both lanes on the board" : "Watch both lanes on the live board"} <span aria-hidden="true">→</span>

@@ -14,8 +14,9 @@ function triOf(v: string | undefined): Tri {
   return v === "true" ? "met" : v === "false" ? "not met" : "pending";
 }
 
-const TREATMENT: Record<string, string> = { exp1: "lanes_v1", exp2: "lanes_v2" };
-const KEEP: Record<string, string> = { exp1: "control", exp2: "lanes_v1" };
+const TREATMENT: Record<string, string> = { exp1: "lanes_v1", exp2: "lanes_v2", exp3: "lanes_v1" };
+const KEEP: Record<string, string> = { exp1: "control", exp2: "lanes_v1", exp3: "control" };
+const numbersOf = (exp: string) => (exp === "exp3" ? repo.numbers?.exp3 : exp === "exp2" ? repo.numbers?.exp2 : repo.numbers?.exp1) ?? null;
 
 function Rule({ board }: { board: Board }) {
   const exp = board.experiment;
@@ -25,7 +26,7 @@ function Rule({ board }: { board: Board }) {
   const f = board.figures;
   const d = board.decisions;
   // The margin is a share of the solve rate (0.2 = 20 points); the replay fixture carries its own text.
-  const mShare = board.mode === "replay" ? undefined : (exp === "exp2" ? repo.numbers?.exp2 : repo.numbers?.exp1)?.prereg.m;
+  const mShare = board.mode === "replay" ? undefined : (numbersOf(exp)?.prereg.m ?? (exp === "exp3" ? repo.numbers?.exp1?.prereg.m : undefined));
   const mFixture = board.mode === "replay" ? f[`${exp}.prereg.m`] : undefined;
   const m = mShare != null ? `${Math.round(mShare * 100)} points` : mFixture ? mFixture.replace(/^\+/, "") : "the margin m";
   const rows: { text: string; figure?: string; figureLabel: string; state: Tri }[] = [

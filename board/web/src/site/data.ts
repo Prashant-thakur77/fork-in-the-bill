@@ -43,7 +43,7 @@ export interface PowerRow {
   power_at_pilot_cost_effect: number;
 }
 
-export type BatchId = "exp1" | "rollout" | "exp2";
+export type BatchId = "exp1" | "rollout" | "exp2" | "exp3";
 
 /** One batch the board API serves by name, with what the repo says about it at build time. */
 export interface Batch {
@@ -188,6 +188,8 @@ export interface Numbers {
   generatedAt: string | null;
   exp1: ExperimentNumbers | null;
   exp2: ExperimentNumbers | null;
+  /** The replication of experiment 1; null until its analysis has run. */
+  exp3: ExperimentNumbers | null;
   rollout: { n: number; cost_mean: number; solve_rate: number } | null;
   /** Cost and solve rate of every arm that has run; descriptive across batches. */
   frontier: Frontier | null;
@@ -310,6 +312,9 @@ export interface RepoData {
   /** Raw values from analysis/out/numbers.json, for figures the site formats itself. */
   numbers: Numbers | null;
   hypothesis2: string;
+  hypothesis3: string;
+  /** prereg/experiment-3.md, the sections the site quotes. */
+  prereg3: Record<"why" | "units" | "replication" | "power", Block[]>;
   prereg2: Record<"start" | "question" | "arms" | "units" | "decisionRule" | "power" | "exclusions" | "stopping" | "before", Block[]>;
   flagStates: { before: FlagState | null; after: FlagState | null };
   paper: PaperData | null;

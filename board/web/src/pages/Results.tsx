@@ -1,6 +1,6 @@
 import { DocPage } from "../site/DocPage";
 import { Link } from "../site/router";
-import { Code, Md, Section } from "../site/ui";
+import { Blocks, Code, Md, Section } from "../site/ui";
 import { LivePanel } from "../site/LivePanel";
 import { repo, ghFile, type ExperimentNumbers, type TierNumbers } from "../site/data";
 import { batchOf, gapBetween, utcStamp } from "../site/batches";
@@ -419,9 +419,78 @@ function Checks() {
   );
 }
 
+/** Experiment 3, the replication of experiment 1: registered and running, then its result beside experiment 1's. */
+function Exp3() {
+  const b = batchOf("exp3");
+  if (!b || b.state === "planned") return null;
+  const ship = d["exp3.decision.ship"];
+  const n = N?.exp3;
+  const reg = (
+    <div className="regs" data-reveal="hang">
+      <p className="regs-k">Registered</p>
+      <p className="regs-v">
+        <code className="hash-full">{b.preregSha}</code>
+      </p>
+      <p className="regs-meta">
+        sha256 of <a href={ghFile(b.preregFile!)}>{b.preregFile}</a>, tagged <code>{b.preregTag}</code>
+        {b.registeredAt && <> at {utcStamp(b.registeredAt, true, true)}</>}
+        {b.startedAt && (
+          <>
+            . First worker started at {utcStamp(b.startedAt, true, true)}, {gapBetween(b.registeredAt, b.startedAt)} later
+          </>
+        )}
+        .
+      </p>
+    </div>
+  );
+  if (ship && n) {
+    const again = ship !== "control";
+    return (
+      <Section id="exp3" title={again ? `Experiment 3: it replicated, ${ship} ships again` : "Experiment 3: it did not replicate"} kicker="Experiment 1, run again on tasks no earlier run had touched.">
+        <RuleList exp="exp3" items={listOf(repo.prereg.decisionRule)} />
+        <ResultPair exp="exp3" treatment="lanes_v1" n={n} />
+        <Table
+          caption="Experiment 3 beside experiment 1, lanes_v1 against control"
+          cols={["experiment 1", "experiment 3"]}
+          rows={[
+            ["Mean cost per task, change", f["exp1.delta.cost_mean_pct"], f["exp3.delta.cost_mean_pct"]],
+            ["Cost per solved task, change", f["exp1.delta.cost_per_solve_pct"], f["exp3.delta.cost_per_solve_pct"]],
+            ["Solve rate, change", f["exp1.delta.solve_rate_pp"], f["exp3.delta.solve_rate_pp"]],
+            ["Chance lanes_v1 is cheaper (Flagsmith)", f["exp1.flagsmith.chance_to_beat_control_cost"], f["exp3.flagsmith.chance_to_beat_control_cost"]],
+            ["P(solve drop within m)", f["exp1.delta.p_solve_drop_within_m"], f["exp3.delta.p_solve_drop_within_m"]],
+            ["Tasks analysed, control", f["exp1.arms.control.n_analysed"], f["exp3.arms.control.n_analysed"]],
+            ["Tasks analysed, lanes_v1", f["exp1.arms.lanes_v1.n_analysed"], f["exp3.arms.lanes_v1.n_analysed"]],
+          ]}
+        />
+        {reg}
+        <div className="prose">
+          <Blocks blocks={repo.prereg3.replication} base="prereg/" />
+        </div>
+      </Section>
+    );
+  }
+  return (
+    <Section id="exp3" title="Experiment 3: replication, running" kicker="Experiment 1, asked again on tasks no earlier run has touched. No verdict until every task is done.">
+      {reg}
+      <div className="prose">
+        <Blocks blocks={repo.prereg3.why} base="prereg/" />
+        <p>
+          The arms are experiment 1's, unchanged: control is the all-frontier policy and lanes_v1 moves the worker lane to the small model. For the replication the
+          flag's own value was set back to the control policy, so Flagsmith again splits tasks 50/50 between the flag's value and the lanes_v1 variant.
+        </p>
+        <Blocks blocks={repo.prereg3.replication} base="prereg/" />
+      </div>
+      <div className="live-on-ground">
+        <LivePanel experiment="exp3" />
+      </div>
+    </Section>
+  );
+}
+
 export default function Results() {
   const ready = resultsReady(f, d);
   const exp2 = batchOf("exp2");
+  const exp3 = batchOf("exp3");
   const toc = ready
     ? [
         { id: "exp1", label: "Experiment 1" },
@@ -429,6 +498,7 @@ export default function Results() {
         { id: "traits", label: "Cut three ways" },
         { id: "rollout", label: "Rollout" },
         { id: "exp2", label: d["exp2.decision.ship"] ? "Experiment 2" : "Experiment 2, running" },
+        ...(exp3 && exp3.state !== "planned" ? [{ id: "exp3", label: exp3.state === "open" ? "Experiment 3, running" : "Experiment 3" }] : []),
         { id: "checks", label: "Checks" },
       ]
     : undefined;
@@ -445,6 +515,7 @@ export default function Results() {
               : d["exp2.decision.ship"]
                 ? `Experiment 2 is decided too: ${d["exp2.decision.ship"] === "control" ? "the winner stays" : `${d["exp2.decision.ship"]} ships`}. `
                 : ""}
+            {exp3?.state === "open" ? "Experiment 3, a replication of experiment 1, is running now and has no verdict yet. " : ""}
             Every figure is read from the analysis output.
           </>
         ) : (
@@ -458,6 +529,7 @@ export default function Results() {
             <Exp1 />
             <Rollout />
             <Exp2 />
+            <Exp3 />
             <Checks />
           </>
         ) : (

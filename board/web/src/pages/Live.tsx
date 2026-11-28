@@ -145,7 +145,9 @@ function BatchTab({ batch, active, onPick }: { batch: Batch; active: boolean; on
       ? "control vs lanes_v1"
       : batch.id === "rollout"
         ? `${batch.arms[0] ?? "the winner"} for every task`
-        : "the winner vs lanes_v2";
+        : batch.id === "exp3"
+          ? "experiment 1, run again"
+          : "the winner vs lanes_v2";
   return (
     <a
       className={`bs-tab is-${st.key}${active ? " is-active" : ""}`}
@@ -194,6 +196,13 @@ const COPY: Record<string, { title: [string, string]; lead: string; leadOpen?: s
     leadOpen:
       "Experiment 2, running now on the same flag. Control is the rolled-out winner. In lanes_v2 the small model drafts the patch and the frontier model reviews it. Each lane's sign shows what that arm has spent so far.",
     question: "Does letting the small model draft the fix cut the cost per task further, without solving fewer bugs?",
+  },
+  exp3: {
+    title: ["Same lanes.", "New tasks."],
+    lead: "Experiment 3, finished: a replication of experiment 1 with the same arms, metrics, margin and rule, on tasks no earlier run had touched. Each lane's sign shows that arm's final cost per solved task.",
+    leadOpen:
+      "Experiment 3, running now: a replication of experiment 1 with the same arms, metrics, margin and rule, on tasks no earlier run has touched. Each lane's sign shows what that arm has spent so far.",
+    question: "Does the result of experiment 1 hold on a second, unused set of tasks?",
   },
 };
 

@@ -164,6 +164,24 @@ const HERO_SIGNS: Record<string, HeroLane[]> = {
       stat: ["Worker input, $/MTok", priceIn(small)],
     },
   ],
+  exp3: [
+    {
+      key: "control",
+      legend: "Frontier everywhere",
+      sub: "The replication's control: one model plans, patches and does the grunt work.",
+      word: shortModel(C?.delegate.model),
+      wordCaption: "Worker model",
+      wordLabel: `Worker lane runs on ${shortModel(C?.delegate.model).toLowerCase()}`,
+    },
+    {
+      key: "lanes_v1",
+      legend: "Small delegate",
+      sub: "Same planner. A small model does the grunt work, on tasks no earlier run touched.",
+      word: shortModel(V?.delegate.model),
+      wordCaption: "Worker model",
+      wordLabel: `Worker lane runs on ${shortModel(V?.delegate.model).toLowerCase()}`,
+    },
+  ],
   exp2: [
     {
       key: "control",
@@ -187,7 +205,7 @@ const HERO_SIGNS: Record<string, HeroLane[]> = {
 const HERO_BATCH = batchOf(HERO_SIGNS[CURRENT] ? CURRENT : "exp1")!;
 const HERO_SET = HERO_SIGNS[HERO_BATCH.id]!;
 
-const HERO_NUMBERS: ExperimentNumbers | null = (HERO_BATCH.id === "exp2" ? repo.numbers?.exp2 : repo.numbers?.exp1) ?? null;
+const HERO_NUMBERS: ExperimentNumbers | null = (HERO_BATCH.id === "exp3" ? repo.numbers?.exp3 : HERO_BATCH.id === "exp2" ? repo.numbers?.exp2 : repo.numbers?.exp1) ?? null;
 /** The finished batch's figures, when the batch the hero shows is finished. */
 const HERO_FINAL = HERO_BATCH.state === "final" ? HERO_NUMBERS : null;
 const heroClosed = (key: string) => !!HERO_FINAL && !!HERO_BATCH.ship && key !== HERO_BATCH.ship;
@@ -300,6 +318,7 @@ const RULE_KEYS = ["flagsmith_95", "guardrail_90", "no_guardrail_loss"];
 
 function Result() {
   const exp2 = batchOf("exp2");
+  const exp3 = batchOf("exp3");
   if (!N1 || !SHIP1) {
     return (
       <section className="hsec result-sec" aria-labelledby="result-h">
@@ -382,6 +401,19 @@ function Result() {
                 The winner against lanes_v2, where the small model drafts the patch. {exp2.ship === "control" ? "The winner stayed" : `${exp2.ship} shipped`}: mean
                 cost per task {f["exp2.delta.cost_mean_pct"]}, solve rate {f["exp2.delta.solve_rate_pp"]}, cost per solved task{" "}
                 {f["exp2.delta.cost_per_solve_pct"]}.
+              </span>
+              <span className="next-go" aria-hidden="true">
+                →
+              </span>
+            </Link>
+          )}
+          {exp3 && exp3.state !== "planned" && (
+            <Link to={exp3.state === "open" ? "/live" : "/results#exp3"} className="next-row">
+              <span className="next-k">{exp3.state === "open" ? "Now: experiment 3" : "Then: experiment 3"}</span>
+              <span className="next-v">
+                {exp3.state === "open"
+                  ? "A replication of experiment 1: the same arms, metrics, margin and rule, on tasks no earlier run has touched. Registered before its first task. No verdict yet."
+                  : `A replication of experiment 1 on tasks no earlier run had touched. ${exp3.ship === "control" ? "It did not replicate: control stays" : `It replicated: ${exp3.ship} ships again`}${f["exp3.delta.cost_mean_pct"] ? `, mean cost per task ${f["exp3.delta.cost_mean_pct"]}, solve rate ${f["exp3.delta.solve_rate_pp"]}` : ""}.`}
               </span>
               <span className="next-go" aria-hidden="true">
                 →
@@ -568,7 +600,11 @@ export default function Home() {
             <p className="eyebrow-sign is-dark">{open ? "Live now" : "The last run"}</p>
             <Kinetic id="live-h" text={open ? `${HERO_BATCH.label} is on the road` : "What each lane spent"} />
             <p>
-              {HERO_BATCH.id === "exp2"
+              {HERO_BATCH.id === "exp3"
+                ? open
+                  ? "Experiment 3, a replication of experiment 1 on tasks no earlier run has touched. Read from the board's API as the run goes."
+                  : "Experiment 3, finished: a replication of experiment 1. These are the board's totals as the run left them; the full board has the lanes, the signals and the flag history."
+                : HERO_BATCH.id === "exp2"
                 ? open
                   ? "The rolled-out winner against lanes_v2, on the same flag. Read from the board's API as the run goes."
                   : "Experiment 2, finished: the rolled-out winner against lanes_v2, on the same flag. These are the board's totals as the run left them; the full board has the lanes, the signals and the flag history."

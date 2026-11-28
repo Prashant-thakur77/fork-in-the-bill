@@ -16,6 +16,10 @@ const BY_BATCH: Record<string, Record<string, ArmInfo>> = {
   exp2: {
     control: { tab: "control", legend: "Small model reads", sub: "The rolled-out lanes_v1 policy: the small model explores and reports, the frontier model writes every edit." },
   },
+  exp3: {
+    control: { tab: "control", legend: "Frontier everywhere", sub: "The flag's value, set back to the all-frontier policy for the replication." },
+    lanes_v1: { tab: "lanes_v1", legend: "Small delegate", sub: "The same variant as experiment 1: a small model does the grunt work." },
+  },
   rollout: {
     lanes_v1: { tab: "lanes_v1", legend: "The winner, rolled out", sub: "Every task gets the lanes_v1 policy as the flag's own value. No comparison arm." },
   },

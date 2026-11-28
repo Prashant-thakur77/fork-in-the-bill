@@ -188,11 +188,16 @@ export default function Scale() {
               </tfoot>
             </table>
           </div>
-          {!S.groups.some((g) => g.key === "exp2") && batchOf("exp2")?.state === "open" && (
-            <p className="sc-sign-note">
-              Experiment 2 is running and its records are not committed yet, so it is not in these counts. <Link to="/live">Its running totals are on the live board</Link>.
-            </p>
-          )}
+          {(["exp2", "exp3"] as const).map((id) => {
+            const b = batchOf(id);
+            if (!b || b.state !== "open" || S.groups.some((g) => g.key === id)) return null;
+            return (
+              <p className="sc-sign-note" key={id}>
+                {b.label} is running and its records are not committed yet, so it is not in these counts.{" "}
+                <Link to="/live">Its running totals are on the live board</Link>.
+              </p>
+            );
+          })}
         </div>
         <ul className="sc-grid">
           {RUN_FIGS.map((f) => (

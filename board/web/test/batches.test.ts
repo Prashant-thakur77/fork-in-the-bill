@@ -32,7 +32,7 @@ const text = (path: string) =>
 describe("batches from the repository", () => {
   it("calls a batch finished only when numbers.json holds its result", () => {
     const none = batchesFrom(REPO, null, HASHES);
-    expect(none.batches.map((b: Batch) => b.state)).toEqual(["open", "open", "open"]);
+    expect(none.batches.map((b: Batch) => b.state)).toEqual(["open", "open", "open", "planned"]);
     const decided = batchesFrom(REPO, { exp1: { decision: { ship: "lanes_v1" } }, rollout: { n: 13 } }, HASHES);
     expect(state(decided.batches, "exp1").state).toBe("final");
     expect(state(decided.batches, "rollout").state).toBe("final");
@@ -46,6 +46,14 @@ describe("batches from the repository", () => {
     const all = batchesFrom(REPO, { exp1: { decision: { ship: "lanes_v1" } }, rollout: { n: 13 }, exp2: { decision: { ship: "control" } } }, HASHES);
     expect(all.current).toBe("exp2");
     expect(state(all.batches, "exp2").state).toBe("final");
+    // a registered replication becomes the batch the site reads live, until its own result exists
+    const withExp3 = [...HASHES, { sha256: "c".repeat(64), file: "prereg/experiment-3.md" }];
+    const running = batchesFrom(REPO, { exp1: { decision: { ship: "lanes_v1" } }, rollout: { n: 13 }, exp2: { decision: { ship: "control" } } }, withExp3);
+    expect(running.current).toBe("exp3");
+    expect(state(running.batches, "exp3")).toMatchObject({ state: "open", arms: ["control", "lanes_v1"], preregTag: "prereg-exp3" });
+    const done = batchesFrom(REPO, { exp1: { decision: { ship: "lanes_v1" } }, rollout: { n: 13 }, exp2: { decision: { ship: "control" } }, exp3: { decision: { ship: "lanes_v1" } } }, withExp3);
+    expect(state(done.batches, "exp3").state).toBe("final");
+    expect(done.current).toBe("exp3");
   });
 
   it("never lets the API's status field mark a finished batch as running", () => {
@@ -81,7 +89,7 @@ describe("pages against this repository's numbers", () => {
     const exp2 = data.batches.find((x: Batch) => x.id === "exp2")!;
     if (data.currentExperiment === "exp2") expect(html).toContain(exp2.state === "final" ? "Experiment 2, finished" : "Experiment 2, running now");
     // A finished batch never reads as running or waiting anywhere on its board.
-    if (exp2.state === "final") expect(html).not.toMatch(/running now|link not published yet|EXP2 · RUNNING/);
+    if (exp2.state === "final" && data.currentExperiment === "exp2") expect(html).not.toMatch(/running now|link not published yet|EXP2 · RUNNING/);
     if (exp1.state === "final") expect(html).not.toMatch(/EXP1 · RUNNING/);
   });
 
@@ -124,5 +132,30 @@ describe("run marks read from a ledger", () => {
     const exp2 = batches.find((b: Batch) => b.id === "exp2")!;
     // A decision applied by code is a milestone exactly when the run's ledger holds its record.
     expect(milestones.some((m: { decision?: string }) => m.decision === "D30")).toBe(!!exp2.applied);
+  });
+});
+
+describe("experiment 3, the replication", () => {
+  const data = loadRepoData(REPO);
+  const exp3 = data.batches.find((b: Batch) => b.id === "exp3");
+
+  it("is shown as running and registered, with no figure from its analysis, until its result exists", () => {
+    if (exp3?.state !== "open") return;
+    expect(data.currentExperiment).toBe("exp3");
+    const results = text("/results");
+    expect(results).toContain("Experiment 3: replication, running");
+    expect(results).toContain(exp3.preregSha);
+    expect(results).not.toMatch(/Experiment 3: it (replicated|did not replicate)/);
+    expect(Object.keys(data.figures).filter((k: string) => k.startsWith("exp3."))).toEqual([]);
+    const live = text("/live");
+    expect(live).toContain("Experiment 3, running now");
+    expect(live).not.toMatch(/EXP3 · FINAL/);
+    expect(text("/experiment-2")).toContain("Experiment 3: replication, running");
+    expect(text("/")).toContain("Now: experiment 3");
+  });
+
+  it("has its registration on the timeline", () => {
+    if (!exp3 || exp3.state === "planned" || !exp3.registeredAt) return;
+    expect(text("/timeline")).toContain("Experiment 3 registered");
   });
 });
