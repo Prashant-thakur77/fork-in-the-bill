@@ -2127,3 +2127,7 @@ a:not([class]):hover {
 .js .led-fallback {
   display: none;
 }
+
+/* The journey's two cars take their arm's colour (as in the charts): control blue, lanes_v1 orange. */
+.j-car-a .car-body { fill: #2a78d6; stroke: #f5f2ea; stroke-width: 2.5; }
+.j-car-b .car-body { fill: var(--orange); stroke: #f5f2ea; stroke-width: 2.5; }
