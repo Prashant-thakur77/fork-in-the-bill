@@ -20,7 +20,7 @@ from typing import Any
 
 from analysis.render_docs import MISSING, MissingKeyError, fmt_value, load_numbers, lookup
 
-EXPERIMENTS = ("exp1", "exp2")
+EXPERIMENTS = ("exp1", "exp2", "exp3")
 ARM_ROWS = (
     ("Tasks analysed", "n_analysed", "int"),
     ("Solves", "solves", "int"),
@@ -93,6 +93,20 @@ def numbers_section(numbers: Any) -> list[str]:
             f"{n(numbers, 'rollout.n', 'int')} tasks at a mean cost of "
             f"{n(numbers, 'rollout.cost_mean', 'usd4')} and a solve rate of "
             f"{n(numbers, 'rollout.solve_rate', 'prob1')}.",
+            "",
+        ]
+    if isinstance(numbers.get("replication"), dict):
+        lines += [
+            "### Replication: `exp1` and `exp3` pooled (secondary)",
+            "",
+            f"Replicated: {n(numbers, 'replication.replicated', 'str')}. "
+            f"{n(numbers, 'replication.pooled.n', 'int')} tasks: cost per solved task "
+            f"{n(numbers, 'replication.pooled.cost_per_solve_pct', 'pct1')} "
+            f"(bootstrap interval {n(numbers, 'replication.pooled.cost_per_solve_pct_ci.0', 'pct1')} "
+            f"to {n(numbers, 'replication.pooled.cost_per_solve_pct_ci.1', 'pct1')}), solve rate "
+            f"{n(numbers, 'replication.pooled.solve_rate_pp', 'pp1')} "
+            f"(posterior interval {n(numbers, 'replication.pooled.solve_rate_ci.0', 'pp1')} "
+            f"to {n(numbers, 'replication.pooled.solve_rate_ci.1', 'pp1')}). Pooled figures decide nothing.",
             "",
         ]
     if isinstance(numbers.get("integrity"), dict):

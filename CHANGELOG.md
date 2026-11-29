@@ -11,10 +11,16 @@ Notable changes to this project, newest first. Versions are git tags. Result fig
 - Experiment 3's run records, transcripts, environment snapshots, raw Flagsmith results and analysis: the registered replication of experiment 1 on unused tasks. The registered rule shipped `lanes_v1` again, and `analysis/decide.py` ended the Flagsmith experiment with that rollout (D31).
 - Pooled estimates across experiments 1 and 3, labelled secondary as the registration said (`replication` in `numbers.json`), and the chart `analysis/charts/replication.png`.
 - Experiment 3 in the README, the paper (a new section 8), the deck, the submission text, the site and the film.
+- Example 10 recorded a second time with a person approving: `APPROVER=<name> run.sh` stops at the approval step, and `approve.sh` shows the proposal at the person's own terminal and records the session (`examples/10-approval-rollout/output-person/`).
+- A routing-only hash of every environment snapshot (`routing_config_distinct_hashes`), so a change to an unrelated flag no longer reads as a change to the experiment (D32).
+- The kit's decision code checked on Flagsmith's saved experiment 3 results, against the decision that was applied.
+- `make exp3` and `make site-deploy`; experiment 3 and the pooled block in the release notes.
 
 ### Changed
 
 - The `lanes_v1` policy is again the flag's own value, with the variant weights at 0, so the environment-level reading and the routing badge match what every identity receives (D31).
+- The README's command list no longer folds the rest of the page on GitHub; the replication's scope (older tasks only), the ledger hash rule, the self-hosted cold start and the Track 02 approval record are stated more exactly.
+- The site reads its Flagsmith flags again after a build had dropped the API address, and the waitlist offers the write-up of all three experiments.
 
 ## [0.4.0] - 2026-11-28
 
