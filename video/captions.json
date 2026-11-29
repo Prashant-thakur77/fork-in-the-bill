@@ -359,12 +359,12 @@
     "scale_unit_tests": {
       "key": "scale.unit_tests",
       "fmt": "int",
-      "text": "524"
+      "text": "544"
     },
     "scale_examples": {
       "key": "scale.examples",
       "fmt": "int",
-      "text": "11"
+      "text": "12"
     },
     "scale_npm_packages": {
       "key": "scale.npm_packages",
