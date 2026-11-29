@@ -26,7 +26,7 @@ permissions:
 
 concurrency:
   group: e2e-flag-change-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   UV_VERSION: "0.10.9"
