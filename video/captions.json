@@ -284,7 +284,7 @@
     "spend": {
       "key": "spend.total_usd",
       "fmt": "usd2",
-      "text": "$26.31"
+      "text": "$35.93"
     },
     "price_ratio": {
       "key": "pricing.frontier_to_small_ratio",
@@ -334,27 +334,27 @@
     "scale_tests_executed": {
       "key": "scale.tests_executed",
       "fmt": "int",
-      "text": "2,105,047"
+      "text": "2,548,773"
     },
     "scale_tasks_run": {
       "key": "scale.tasks_run",
       "fmt": "int",
-      "text": "594"
+      "text": "726"
     },
     "scale_model_calls": {
       "key": "scale.model_calls",
       "fmt": "int",
-      "text": "8,507"
+      "text": "10,495"
     },
     "scale_ledger_records": {
       "key": "scale.ledger_records",
       "fmt": "int",
-      "text": "1,586"
+      "text": "1,998"
     },
     "scale_transcripts": {
       "key": "scale.transcripts",
       "fmt": "int",
-      "text": "560"
+      "text": "671"
     },
     "scale_unit_tests": {
       "key": "scale.unit_tests",
@@ -374,7 +374,7 @@
     "scale_events_sent": {
       "key": "scale.events_sent",
       "fmt": "int",
-      "text": "1,931"
+      "text": "2,366"
     },
     "scale_repos": {
       "key": "scale.repos",
@@ -444,7 +444,7 @@
     "fr_arms": {
       "key": "frontier.n_arms",
       "fmt": "int",
-      "text": "11"
+      "text": "13"
     },
     "fr_on": {
       "key": "frontier.n_on_frontier",
