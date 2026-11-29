@@ -19,7 +19,7 @@ from typing import Any
 
 import numpy as np
 
-BATCHES = ("pilot", "exp1", "rollout", "exp2", "exp3", "exp4")
+BATCHES = ("pilot", "exp1", "rollout", "exp2", "exp3", "exp4", "exp5")
 N_BOOT = 10_000
 NOTE = (
     "Batches ran on different task pools (pilot, exp1, rollout, exp2), "

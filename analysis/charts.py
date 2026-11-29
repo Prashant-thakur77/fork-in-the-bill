@@ -293,6 +293,7 @@ def frontier_chart(numbers: dict[str, Any], path: Path) -> Path | None:
         "exp2": SERIES[0],
         "exp3": "#8a5a00",
         "exp4": "#6b3fa0",
+        "exp5": "#1f6f8b",
     }
     span = max(a["cost_mean"] for a in arms.values()) - min(a["cost_mean"] for a in arms.values()) or 1.0
     placed: list[tuple[float, float]] = []
@@ -395,7 +396,7 @@ def draw_all(numbers: dict[str, Any], parquet_root: Path, out: Path) -> list[Pat
     _style()
     out.mkdir(parents=True, exist_ok=True)
     made: list[Path] = []
-    for name in ("exp1", "exp2", "exp3", "exp4"):
+    for name in ("exp1", "exp2", "exp3", "exp4", "exp5"):
         exp = numbers.get(name)
         if not isinstance(exp, dict) or not exp.get("arms"):
             continue
