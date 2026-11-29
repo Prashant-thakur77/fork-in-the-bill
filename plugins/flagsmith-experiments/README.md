@@ -10,8 +10,9 @@ A Claude Code plugin with four Flagsmith tools:
 - the Agent Skill [`flagsmith-preregistered-rollout`](../../skills/README.md), which needs the
   Flagsmith CLI v2, `jq` and a POSIX shell;
 - the Agent Skill [`flagsmith-flag-hygiene`](../../skills/flagsmith-flag-hygiene/SKILL.md), which finds
-  stale flags and archives them behind the same gates (dry-run plan, typed production name,
-  saved state and rollback).
+  stale flags, lists the code sites of fully rolled-out ones for the agent to remove, opens that
+  pull request with `gh`, and archives the flags behind the same gates (dry-run plan, typed
+  production name, saved state and rollback), the rolled-out ones only after the merge.
 
 ## Install
 

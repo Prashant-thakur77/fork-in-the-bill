@@ -4,8 +4,9 @@
 
 Two skills. The table is for the first, `flagsmith-preregistered-rollout`; the second,
 `flagsmith-flag-hygiene` (clean up stale flags), has its own evidence in
-[its section](#flagsmith-flag-hygiene): a demo with every gate, its token count (2,822 against
-3,444) and a real agent run that completed the job.
+[its section](#flagsmith-flag-hygiene): a demo with every gate, from stale flags to the dead code
+removed in a pull request and the flag archived after the merge, its token count (4,061 against
+4,516) and a real agent run.
 
 | Criterion | Evidence |
 |---|---|
@@ -288,7 +289,8 @@ For anything that matters, keep production writes out of the agent's reach:
 ## flagsmith-flag-hygiene
 
 The second skill does the clean-up nobody schedules: find the flags that are no longer needed,
-archive them once a person approves, and leave a record. The rollout skill archives the one flag
+remove the dead code of the ones fully rolled out, open the pull request, archive them once a
+person approves, and leave a record. The rollout skill archives the one flag
 its experiment used; this one looks at every flag in the project.
 
 | Step | Script | What it does |
@@ -296,25 +298,34 @@ its experiment used; this one looks at every flag in the project.
 | 1 | [`inventory.sh`](flagsmith-flag-hygiene/scripts/inventory.sh) | Four Admin API calls (environment, flags, tags, environment states), each trimmed with `--jq`, then `git grep -l -w -F` for each flag; classifies with [`classify.jq`](flagsmith-flag-hygiene/scripts/classify.jq). Read-only |
 | 2 | (the agent) | Shows the operator the list: what would be archived, what is kept, and why |
 | 3 | [`archive.sh`](flagsmith-flag-hygiene/scripts/archive.sh) | Checks the code again, then the gate: a dry-run plan, archived only with `--approve <plan_id> --by <name>`, and `--confirm-env <name>` in production. Saves each flag's state first |
-| 4 | [`verify.sh`](flagsmith-flag-hygiene/scripts/verify.sh) | Each archived flag is out of the list, still exists, and no tracked file mentions it |
-| 5 | [`receipt.sh`](flagsmith-flag-hygiene/scripts/receipt.sh) | `receipt.md`: every flag's verdict and evidence, the change, who approved it, the undo command and every CLI call |
+| 4a | [`sites.sh`](flagsmith-flag-hygiene/scripts/sites.sh) | For a flag still read in code but fully rolled out: the code sites (`git grep -n -w`) and what is served, after checking again that it is served one way with no override. Read-only, never edits code |
+| 4b | (the agent) | Removes the dead branch in those files, keeping the served behaviour |
+| 4c | [`pr.sh`](flagsmith-flag-hygiene/scripts/pr.sh) | Refused if a file outside the code sites changed, if `git grep` still finds the flag, or if Flagsmith now serves it differently; then the same gate (the plan hashes the diff and the PR body), a new branch, a commit of only those files, push and `gh pr create` with the evidence in the body |
+| 4d | [`archive.sh`](flagsmith-flag-hygiene/scripts/archive.sh) | Run again after the merge and `git pull`: refused until `gh pr view` says MERGED, then archives the flag through the same gate |
+| 5 | [`verify.sh`](flagsmith-flag-hygiene/scripts/verify.sh) | Each archived flag is out of the list, still exists, and no tracked file mentions it |
+| 6 | [`receipt.sh`](flagsmith-flag-hygiene/scripts/receipt.sh) | `receipt.md`: every flag's verdict and evidence, the PR link, the changes, who approved them, the undo command and every Flagsmith CLI call |
 | undo | [`rollback.sh`](flagsmith-flag-hygiene/scripts/rollback.sh) | Unarchives what was archived, through the same gate |
 
 The rules, first match wins ([`classify.jq`](flagsmith-flag-hygiene/scripts/classify.jq)): a flag tagged
 `permanent` or whose description says so is kept; one changed in the last 14 days is kept
-(`--min-age-days`); one that a tracked file mentions is kept, and if it serves one variant to
-everyone the receipt says to remove the other branch in code first; anything else is archived,
-with the evidence (no file mentions it, and the single value or the 100% variant it serves).
-Archiving is the only change the skill makes. It never deletes, so `rollback.sh` can always
-bring a flag back.
+(`--min-age-days`); one that a tracked file mentions is kept, and if it is also fully rolled
+out (a plain flag or one variant at 100%, with no segment or identity override) it goes to
+`sites.sh`; anything else is archived, with the evidence (no file mentions it, and the single
+value or the 100% variant it serves). In Flagsmith, archiving is the only change the skill makes;
+in the code, the only change is the agent's edit, sent as a pull request a person merges. It
+never deletes a flag, so `rollback.sh` can always bring one back.
 
 ### The demo
 
 [`demo/run-demo.sh`](flagsmith-flag-hygiene/demo/run-demo.sh) seeds a self-hosted project with eight flags and an
-application repository whose code reads two of them, then runs SKILL.md's commands in order
-with an operator answering each gate ([`demo/transcript.md`](flagsmith-flag-hygiene/demo/transcript.md), receipt in
-[`demo/receipt.md`](flagsmith-flag-hygiene/demo/receipt.md)). It is a script, not an agent session. The environment
-is marked production. Every gate is exercised:
+application repository whose code reads two of them (`dark_mode`, which has a segment override,
+and `new_pricing`, a variant at 100%), then runs SKILL.md's commands in order with an operator
+answering each gate ([`demo/transcript.md`](flagsmith-flag-hygiene/demo/transcript.md), receipt in
+[`demo/receipt.md`](flagsmith-flag-hygiene/demo/receipt.md), PR body in [`demo/pr-body.md`](flagsmith-flag-hygiene/demo/pr-body.md)). It is a script, not an
+agent session, so the code edit in 3b is a fixed command. The repository pushes to a local bare
+git remote and `gh` is [`demo/gh-stub.sh`](flagsmith-flag-hygiene/demo/gh-stub.sh), a stand-in that keeps pull requests
+as local files: the PR URL is not real and nothing reaches GitHub. The environment is marked
+production. Every gate is exercised:
 
 | Step | Exit | What happened |
 |---|---:|---|
@@ -325,34 +336,51 @@ is marked production. Every gate is exercised:
 | 2c | 13 | Approval without the typed environment name: refused |
 | 2d | 11 | Approval for another plan id: refused |
 | 2e | 0 | Approved: the four flags archived, verify passed |
-| 3, 4 | 0 | Verify; receipt written and committed |
-| 5 | 10 | The rollback plan is ready (not approved, nothing changed) |
+| 3a | 0 | `sites.sh`: `new_pricing` read at `src/pricing.py:2` and `:8`, serving `enabled: true, value: "new"` |
+| 3b | 0 | The dead branch removed, the served one kept (the agent's edit; a fixed command here) |
+| 3c, 3d | 10, 0 | The PR plan, then approved: branch, commit of `src/pricing.py` only, push, PR opened |
+| 3e | 1 | Archive before the merge: refused, the PR is open |
+| 4a | 0 | A reviewer merged it (on the stub); `git pull` |
+| 4b, 4c | 10, 0 | The archive plan for `new_pricing`, with the merged PR as evidence; approved, verify passed |
+| 5, 6 | 0 | Verify; receipt (with the PR link) written and committed |
+| 7 | 10 | The rollback plan is ready for all five (not approved, nothing changed) |
 
 The [`e2e-skill-hygiene`](https://github.com/Prashant-thakur77/fork-in-the-bill/actions/workflows/e2e-skill-hygiene.yml) workflow runs the same demo on a clean GitHub runner on every
 change to the skill, and weekly: each step must exit as recorded, the same four flags must be
-archived and the four kept flags must still be listed.
+archived first, the PR must hold only the code-site file, `new_pricing` must be archived after the
+merge, and the three kept flags must still be listed. `tests/unit/test_flag_hygiene.py` also runs
+`sites.sh`, `pr.sh` and the archive after the merge offline, against a fake `flagsmith`, a local
+bare remote and the same `gh` stand-in: every refusal, a plan changed by an edit after approval,
+and the PR holding one file.
 
 ### Token count
 
 Counted the same way as the rollout skill ([`demo/count_tokens.py`](flagsmith-flag-hygiene/demo/count_tokens.py),
 per step in [`demo/tokens.md`](flagsmith-flag-hygiene/demo/tokens.md)), against the same job done with plain CLI
 calls and full JSON ([`demo/naive-transcript.md`](flagsmith-flag-hygiene/demo/naive-transcript.md)): list the
-flags, read the tags, read each flag and `git grep` for it, archive, check the list, and write
-the receipt by hand.
+flags, read the tags, read each flag and `git grep` for it, make the same code edit, branch,
+commit, push and open the PR with the same evidence written by hand, check the merge, pull,
+archive, check the list, and write the receipt by hand.
 
 | tiktoken `cl100k_base` (`o200k_base`) | skill | plain CLI |
 |---|---:|---:|
-| Commands an agent writes | 280 | 1,025 |
-| Output it reads | 997 | 2,419 |
-| SKILL.md, loaded on use | 1,545 | - |
-| **Whole job** | **2,822** (2,842) | **3,444** (3,459) |
+| Commands an agent writes | 483 | 1,705 |
+| Output it reads | 1,766 | 2,811 |
+| SKILL.md, loaded on use | 1,812 | - |
+| **Whole job** | **4,061** (4,093) | **4,516** (4,527) |
 
-That is 18.1% fewer, and the skill's side includes the three refused attempts (2a, 2c, 2d) that
-the plain run never makes. The gap grows with the project: the skill's inventory is four API
-calls however many flags there are, while the plain run reads each flag. The name and
-description, always in context, are 166 tokens.
+That is 10.1% fewer, and the skill's side includes four refused attempts (2a, 2c, 2d, 3e) and
+two dry runs that the plain run never makes. Before the pull request path the same count was
+2,822 against 3,444 (18.1% fewer; SKILL.md 1,545): that job stopped at the archive and left the
+code change to a person. The new path adds 1,239 tokens to the skill's side (267 of them in
+SKILL.md) and 1,072 to the plain run. The gap grows with the project: the skill's inventory is
+four API calls however many flags there are, while the plain run reads each flag. The name and
+description, always in context, are 193 tokens (166 before).
 
 ### A real agent run
+
+This run was recorded before the pull request path (`sites.sh`, `pr.sh`) was added, so it covers
+the inventory, the archive, verify and the receipt.
 
 [`agent-run/agent.py`](flagsmith-flag-hygiene/agent-run/agent.py) is the rollout skill's harness pointed at this
 skill: Claude Haiku 5.5, SKILL.md as the system prompt, the job as the first message (with
