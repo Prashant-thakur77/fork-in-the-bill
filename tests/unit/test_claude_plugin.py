@@ -61,7 +61,12 @@ def test_manifest_and_marketplace() -> None:
 
 def test_mcp_config_passes_every_server_variable_through_and_holds_no_value() -> None:
     config = json.loads((PLUGIN / ".mcp.json").read_text())
-    [server] = config["mcpServers"].values()
+    assert set(config["mcpServers"]) == {"forkbill", "flagsmith"}
+    official = config["mcpServers"]["flagsmith"]
+    # Flagsmith's own MCP server: the hosted URL (OAuth in the client) unless FLAGSMITH_MCP_URL points
+    # at a self-hosted one; no key is written into the plugin.
+    assert official == {"type": "http", "url": "${FLAGSMITH_MCP_URL:-https://mcp.flagsmith.com}"}
+    server = config["mcpServers"]["forkbill"]
     assert server["command"] == "npx"
     assert server["args"] == ["-y", "forkbill-mcp@0.2.1"]
     env = server["env"]

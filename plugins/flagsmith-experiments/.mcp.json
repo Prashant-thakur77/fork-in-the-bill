@@ -33,6 +33,10 @@
         "FORKBILL_GITHUB_APPROVAL_MINUTES": "${FORKBILL_GITHUB_APPROVAL_MINUTES:-}",
         "FORKBILL_GH_BIN": "${FORKBILL_GH_BIN:-}"
       }
+    },
+    "flagsmith": {
+      "type": "http",
+      "url": "${FLAGSMITH_MCP_URL:-https://mcp.flagsmith.com}"
     }
   }
 }

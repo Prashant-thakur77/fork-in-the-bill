@@ -1,0 +1,70 @@
+== 1. forkbill init: flag ex11_routing, variant lanes_v1, kill switch ex11_kill, metrics, experiment (created)
+{"experiment":{"id":1,"status":"created"},"variants":{"ex11_routing":{"lanes_v1":1}}}
+== 2. Flagsmith's MCP server inspects the project, the flag, its variants and the experiment
+Flagsmith's MCP server (Flagsmith 3.4.11), before anything is decided:
+get_project: project 1 "forkbill-selfhost-demo"
+get_feature_flag: ex11_routing (type MULTIVARIATE)
+list_feature_multivariate_options: option 1 weight 0%
+get_experiment: experiment 1 created, rollout -
+== 3. forkbill-mcp registers the decision rule while the experiment is still 'created'
+register_decision_rule: rule sha256 c3ee2dd5b3570b0a8e0b2dfa0df29934ce2d387611878475b81736efec104199, audit seq 0
+== 4. start the experiment and run 200 simulated identities
+{"id":1,"status":"running"}
+deterministic fake agent loop (no model calls, illustrative prices)
+{
+  "mode": "remote",
+  "client": "flagsmith",
+  "identities": 200,
+  "by_variant": {
+    "control": {
+      "n": 103,
+      "exposed": 103,
+      "cost_mean": 0.5011,
+      "solve_rate": 0.3204,
+      "cost_per_solve": 1.5641,
+      "delegate_share_cost": 0.6239
+    },
+    "lanes_v1": {
+      "n": 97,
+      "exposed": 97,
+      "cost_mean": 0.3495,
+      "solve_rate": 0.5464,
+      "cost_per_solve": 0.6397,
+      "delegate_share_cost": 0.3638
+    }
+  }
+}
+events sent: 886; rows in Flagsmith's events table for ex11:*: 886 ($flag_exposure 200, task_cost 200, task_seconds 200, task_solved 86, task_turns 200)
+== 5. Flagsmith's MCP server reads the results; forkbill-mcp evaluates, proposes, and is refused the apply
+Flagsmith's MCP server, while the experiment runs:
+get_experiment: experiment 1 running
+get_experiment_results: 16 bytes of results
+forkbill-mcp: the registered rule, the proposal, an apply nobody has approved:
+evaluate_decision_rule: ship -> lanes_v1
+propose_rollout: proposal rp-9c51042731c44978 (awaiting_approval)
+ERROR apply_rollout: Refused: nobody has approved proposal rp-9c51042731c44978 yet. Nothing was sent to Flagsmith. Ask the person to review the proposal and run `FORKBILL_STATE_DIR=/home/runner/work/fork-in-the-bill/fork-in-the-bill/examples/11-flagsmith-mcp-and-forkbill/work/state forkbill-mcp approve rp-9c51042731c44978` if they agree.
+== 6. the approval at a terminal (script(1) types the word, standing in for the person)
+Approved by os:runner@ip-10-0-132-34 until 2026-11-29T14:26:53.003Z.
+Approval written to /home/runner/work/fork-in-the-bill/fork-in-the-bill/examples/11-flagsmith-mcp-and-forkbill/work/state/approvals/rp-9c51042731c44978.json (audit seq 5).
+The agent can now call apply_rollout with proposal_id rp-9c51042731c44978.
+
+== 7. forkbill-mcp applies the approved proposal; a second apply is refused
+apply_rollout: completed lanes_v1
+ERROR apply_rollout: Refused: proposal rp-9c51042731c44978 was already applied (audit seq 6); an approval is good for one apply. Nothing was sent to Flagsmith.
+== 8. Flagsmith's MCP server reads the flag and the experiment back
+Flagsmith's MCP server (Flagsmith 3.4.11), read back after the approved rollout:
+get_project: project 1 "forkbill-selfhost-demo"
+get_feature_flag: ex11_routing (type MULTIVARIATE)
+list_feature_multivariate_options: option 1 weight 0%
+get_experiment: experiment 1 completed, rollout variant (option 1)
+== 9. the audit log
+{"seq":0,"event":"rule_registered"}
+{"seq":1,"event":"rule_evaluated","outcome":"ship"}
+{"seq":2,"event":"rule_evaluated","outcome":"ship"}
+{"seq":3,"event":"rollout_proposed","proposal_id":"rp-9c51042731c44978","outcome":"ship"}
+{"seq":4,"event":"apply_refused","proposal_id":"rp-9c51042731c44978"}
+{"seq":5,"event":"rollout_approved","proposal_id":"rp-9c51042731c44978","approver":"os:runner@ip-10-0-132-34"}
+{"seq":6,"event":"rollout_applied","proposal_id":"rp-9c51042731c44978"}
+{"seq":7,"event":"apply_refused","proposal_id":"rp-9c51042731c44978"}
+/home/runner/work/fork-in-the-bill/fork-in-the-bill/examples/11-flagsmith-mcp-and-forkbill/work/state/audit.jsonl: 8 records, chain verifies, last hash e380151271cb83fc8872ad9bd36b6786bf5c28869ca8e9fc5af2afb7f331b618
+saved to e2e-out/
