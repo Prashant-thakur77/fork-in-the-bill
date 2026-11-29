@@ -1,11 +1,17 @@
 # flagsmith-experiments
 
-A Claude Code plugin with two Flagsmith tools from this repository:
+A Claude Code plugin with four Flagsmith tools:
+
+- Flagsmith's official MCP server (`flagsmith`, hosted at `https://mcp.flagsmith.com`; it asks you to sign in to
+  Flagsmith the first time, or use your own `FLAGSMITH_MCP_URL`);
 
 - the MCP server [`forkbill-mcp`](../../kit/mcp/README.md) 0.3.0, started with
   `npx -y forkbill-mcp@0.3.0` (Node 22 or later);
 - the Agent Skill [`flagsmith-preregistered-rollout`](../../skills/README.md), which needs the
-  Flagsmith CLI v2, `jq` and a POSIX shell.
+  Flagsmith CLI v2, `jq` and a POSIX shell;
+- the Agent Skill [`flagsmith-flag-hygiene`](../../skills/flagsmith-flag-hygiene/SKILL.md), which finds
+  stale flags and archives them behind the same gates (dry-run plan, typed production name,
+  saved state and rollback).
 
 ## Install
 
@@ -40,7 +46,7 @@ person who approves a rollout or a flag change runs `npx forkbill-mcp@0.3.0 appr
 with the same `FORKBILL_STATE_DIR` and secret. The skill reads its Flagsmith login from
 `flagsmith login` or the CLI's own environment, not from the plugin.
 
-`skills/flagsmith-preregistered-rollout/` here is a copy of the skill's `SKILL.md`, `scripts/` and
+`skills/flagsmith-preregistered-rollout/` and `skills/flagsmith-flag-hygiene/` here are copies of each skill's `SKILL.md`, `scripts/` and
 `references/`, because a plugin cannot load files outside its own folder;
 `tests/unit/test_claude_plugin.py` fails if the copy differs from
 [`skills/flagsmith-preregistered-rollout/`](../../skills/flagsmith-preregistered-rollout/).
