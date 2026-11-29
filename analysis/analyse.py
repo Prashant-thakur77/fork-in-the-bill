@@ -466,6 +466,7 @@ REGISTERED_POWER = {
     "exp1": (70, "power.json"),
     "exp2": (65, "power-exp2/power.json"),
     "exp3": (55, "power-exp2/power.json"),
+    "exp4": (55, "power-exp2/power.json"),
 }
 
 
@@ -742,7 +743,7 @@ def replication_block(
     }
 
 
-OVERHEAD_RUNS = ("exp1", "rollout", "exp2", "exp3")
+OVERHEAD_RUNS = ("exp1", "rollout", "exp2", "exp3", "exp4")
 LATENCY_KEYS = ("remote_environment_flags_ms", "remote_identity_ms", "document_fetch_ms", "local_evaluation_ms")
 
 
@@ -1030,7 +1031,7 @@ def build_numbers(
         exp1_m = m if m is not None else prereg_info(prereg_dir, "exp1")["m"]
         numbers["pilot"] = {**pb, "m": exp1_m, "n_per_arm": power["n_per_arm"]}
 
-    for exp in ("exp1", "exp2", "exp3"):
+    for exp in ("exp1", "exp2", "exp3", "exp4"):
         if exp not in available:
             continue
         prereg = prereg_info(prereg_dir, exp)
