@@ -2,7 +2,7 @@
 
 Notable changes to this project, newest first. Versions are git tags. Result figures are deliberately left out of this file: they live in `analysis/out/numbers.json` and the documents filled from it.
 
-## [Unreleased]
+## [1.2.0] - 2026-11-30
 
 ### Added
 
@@ -157,7 +157,7 @@ Notable changes to this project, newest first. Versions are git tags. Result fig
 - The graded patch includes files the agent creates and is measured from the container's starting state.
 - Flagsmith results are parsed in the shape the API returns.
 
-[Unreleased]: https://github.com/Prashant-thakur77/fork-in-the-bill/compare/v1.1.0...HEAD
+[1.2.0]: https://github.com/Prashant-thakur77/fork-in-the-bill/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Prashant-thakur77/fork-in-the-bill/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Prashant-thakur77/fork-in-the-bill/compare/v0.4.0...v1.0.0
 [0.4.0]: https://github.com/Prashant-thakur77/fork-in-the-bill/compare/v0.3.0...v0.4.0
