@@ -306,13 +306,13 @@ uv run python -m analysis.check_consistency
 <section class="slide center">
   <span class="exit">EXIT 9</span>
   <p class="kicker">After the decision</p>
-  <h1 style="font-size:46px">Rolled out, then challenged on the same flag.</h1>
+  <h1 style="font-size:42px">Rolled out, challenged, then replicated.</h1>
   <div class="row" style="gap:24px; min-height:300px">
     <div class="col workzone"><div class="in">
       <span class="state" style="background:var(--text); color:var(--sheet)">Done</span>
       <h2 style="margin-top:12px">Rollout on the same flag</h2>
       <p>Experiment 822 ended with <code>lanes_v1</code> as the rollout decision. No code changed.</p>
-      <p>A fresh batch from <code>tasks/pools/rollout.txt</code> then ran on that flag: <!--n:rollout.n:int-->13<!--/n--> tasks, <!--n:rollout.cost_mean:usd4-->$0.0369<!--/n--> per task, <!--n:rollout.solve_rate:prob1-->53.8%<!--/n--> solved.</p>
+      <p>A fresh batch then ran on that flag: <!--n:rollout.n:int-->13<!--/n--> tasks, <!--n:rollout.cost_mean:usd4-->$0.0369<!--/n--> per task, <!--n:rollout.solve_rate:prob1-->53.8%<!--/n--> solved.</p>
     </div></div>
     <div class="col workzone"><div class="in">
       <span class="state" style="background:var(--text); color:var(--sheet)">Kept lanes_v1</span>
@@ -320,8 +320,14 @@ uv run python -m analysis.check_consistency
       <p>Registered before its first task. Cost per task <!--n:exp2.delta.cost_mean_pct:pct1-->−15.4%<!--/n-->, solve rate <!--n:exp2.arms.control.solve_rate:prob1-->62.7%<!--/n--> to <!--n:exp2.arms.lanes_v2.solve_rate:prob1-->50.6%<!--/n-->, so cost per solved task <!--n:exp2.delta.cost_per_solve_pct:pct1-->+4.8%<!--/n-->.</p>
       <p>The rule said keep <code><!--n:exp2.decision.ship:str-->control<!--/n--></code>, and code applied it in Flagsmith. A negative result, published in full.</p>
     </div></div>
+    <div class="col workzone"><div class="in">
+      <span class="state" style="background:var(--text); color:var(--sheet)">Shipped lanes_v1 again</span>
+      <h2 style="margin-top:12px">Experiment 3: the same question, new tasks</h2>
+      <p>Registered as a replication. <!--n:exp3.arms.control.n_analysed:int-->61<!--/n--> + <!--n:exp3.arms.lanes_v1.n_analysed:int-->60<!--/n--> unused tasks: cost per solved task <!--n:exp3.delta.cost_per_solve_pct:pct1-->−51.7%<!--/n--> (experiment 1: <!--n:exp1.delta.cost_per_solve_pct:pct1-->−52.2%<!--/n-->), solve rate <!--n:exp3.delta.solve_rate_pp:pp1-->−2.4 pp<!--/n-->.</p>
+      <p>Same rule, same answer. Code rolled it out in Flagsmith.</p>
+    </div></div>
   </div>
-  <div class="foot"><span>Fork in the Bill</span><span>Rollout and experiment 2, both decided</span></div>
+  <div class="foot"><span>Fork in the Bill</span><span>Rollout, experiment 2 and the replication, all decided</span></div>
 </section>
 
 <!-- 11. Use the kit -->

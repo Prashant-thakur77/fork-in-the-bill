@@ -4,6 +4,10 @@
 
 **Result.** With the worker lane on Haiku (`lanes_v1`), the agent spent <!--n:exp1.arms.lanes_v1.cost_per_solve:usd4-->$0.0837<!--/n--> per solved task against <!--n:exp1.arms.control.cost_per_solve:usd4-->$0.1753<!--/n--> for all-Sonnet `control` (<!--n:exp1.delta.cost_per_solve_pct:pct1-->−52.2%<!--/n-->), on <!--n:exp1.arms.control.n_analysed:int-->76<!--/n--> control and <!--n:exp1.arms.lanes_v1.n_analysed:int-->69<!--/n--> lanes_v1 real SWE-bench-Live bug fixes. It solved <!--n:exp1.arms.lanes_v1.solve_rate:prob1-->40.6%<!--/n--> of its tasks against <!--n:exp1.arms.control.solve_rate:prob1-->44.7%<!--/n-->: a difference of <!--n:exp1.delta.solve_rate_pp:pp1-->−4.2 pp<!--/n--> with an interval from <!--n:exp1.delta.solve_rate_ci.0:pp1-->−19.8 pp<!--/n--> to <!--n:exp1.delta.solve_rate_ci.1:pp1-->+11.8 pp<!--/n-->, so a large drop is ruled out and a small one is not, and on post-cutoff tasks alone the solve-rate check did not clear its bar ([by tier](#by-tier-secondary-not-part-of-the-decision)). The rule registered before the run said ship <!--n:exp1.decision.ship:str-->lanes_v1<!--/n-->, and Flagsmith's End Experiment rolled it out on the same flag.
 
+**Replicated.** Experiment 3 asked the same question again, [registered](prereg/experiment-3.md) as a direct replication, on <!--n:exp3.arms.control.n_analysed:int-->61<!--/n--> control and <!--n:exp3.arms.lanes_v1.n_analysed:int-->60<!--/n--> lanes_v1 tasks no earlier run had touched. Cost per solved task went from <!--n:exp3.arms.control.cost_per_solve:usd4-->$0.1253<!--/n--> to <!--n:exp3.arms.lanes_v1.cost_per_solve:usd4-->$0.0605<!--/n--> (<!--n:exp3.delta.cost_per_solve_pct:pct1-->−51.7%<!--/n-->), the solve rate was <!--n:exp3.arms.lanes_v1.solve_rate:prob1-->51.7%<!--/n--> against <!--n:exp3.arms.control.solve_rate:prob1-->54.1%<!--/n--> (<!--n:exp3.delta.solve_rate_pp:pp1-->−2.4 pp<!--/n-->), Flagsmith's chance to beat control was <!--n:exp3.flagsmith.chance_to_beat_control_cost:prob1-->100.0%<!--/n-->, and the same rule shipped <!--n:exp3.decision.ship:str-->lanes_v1<!--/n--> again. [`analysis/decide.py`](analysis/decide.py) ended the Flagsmith experiment with that rollout, straight from the rule's output. Pooled across both experiments (secondary, as registered): <!--n:replication.pooled.n:int-->266<!--/n--> tasks, cost per solved task <!--n:replication.pooled.cost_per_solve_pct:pct1-->−52.5%<!--/n-->, solve rate <!--n:replication.pooled.solve_rate_pp:pp1-->−3.2 pp<!--/n-->.
+
+![Experiment 1, its replication and the pooled estimate: cost per solved task down about half each time, solve-rate intervals clear of the margin](analysis/charts/replication.png)
+
 ![Flagsmith's results page for experiment 1: lanes_v1 confirmed as the winner on task_cost and rolled out to everyone](docs/img/flagsmith-results.png)
 
 **What Flagsmith does here**
@@ -30,12 +34,13 @@ uv run python -m analysis.check_consistency                                   # 
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/Prashant-thakur77/fork-in-the-bill)
 
-> Status: experiments 1 and 2 are complete and decided. Experiment 1 shipped `lanes_v1` and rolled it out on the same flag; experiment 2, a follow-up on that flag, kept it (a negative result, reported in full below). Experiment 3, a [registered](prereg/experiment-3.md) replication of experiment 1 on 183 tasks no earlier run touched (tag `prereg-exp3`), is running now. As its registration says, the flag's own value was set back to the all-Sonnet `control` policy for it, which is why the routing badge reads `control` until it is decided.
+> Status: all three experiments are complete and decided. Experiment 1 shipped `lanes_v1` and rolled it out on the same flag; experiment 2, a follow-up on that flag, kept it (a negative result, reported in full below); experiment 3, a [registered](prereg/experiment-3.md) replication of experiment 1 on tasks no earlier run touched, shipped `lanes_v1` again, and the decision script rolled it out. The `lanes_v1` policy is now the flag's own value, which is what the routing badge reads.
 
 ## What sets this apart
 
 - **The flag value is the whole agent policy.** `agent_routing` serves a JSON policy (a model per lane, caps, prompt role), so an experiment on model routing is a Flagsmith experiment, not a script with a flag check in it.
-- **The rule decides, and code applies it.** The decision rule was hashed and tagged before the first task, and for experiment 2 [`analysis/decide.py`](analysis/decide.py) read Flagsmith's verdict, checked the registration's hash and ended the Flagsmith experiment itself, writing the call into the run ledger.
+- **The rule decides, and code applies it.** The decision rule was hashed and tagged before the first task, and for experiments 2 and 3 [`analysis/decide.py`](analysis/decide.py) read Flagsmith's verdict, checked the registration's hash and ended the Flagsmith experiment itself, writing the call into the run ledger.
+- **It replicated.** The same registered question, asked again on tasks no earlier run had touched, gave the same answer: about half the cost per solved bug, with the solve-rate check passed both times.
 - **Every assignment can be re-derived without trusting us.** Each arm is recomputed offline with Flagsmith's own engine from the saved environment document, in CI, for every committed run.
 - **Any single task can be proven in a browser.** A Merkle inclusion proof ties one task's record to the published root ([verify page](https://forkbill.prashantthakur.dev/verify#proof)).
 - **A loss is published like a win.** Experiment 2 lost under the same rule, and its tables, transcripts and ledger are in the repository next to experiment 1's.
@@ -54,8 +59,8 @@ Track 01 criteria first; the other three tracks follow in the last rows and in [
 | A clear hypothesis | [Hypothesis and pre-registration](#hypothesis-and-pre-registration), [`prereg/experiment-1.md`](prereg/experiment-1.md) |
 | Versions behind a flag | [`flagsmith/policies/control.json`](flagsmith/policies/control.json) and [`lanes_v1.json`](flagsmith/policies/lanes_v1.json), served by `agent_routing` |
 | A metric from real events | [Metrics and events](#metrics-and-events), [`harness/events.py`](harness/events.py) |
-| Results you can explain | [Results](#results), [power and what was chosen after seeing data](#power-and-what-was-chosen-after-seeing-data), [limits](#limits) |
-| One experiment done well | Experiment 1 is the entry. Experiment 2 is a follow-up on the same flag. The kit, the MCP server and the other Flagsmith features are listed under [beyond the experiment](#beyond-the-experiment) |
+| Results you can explain | [Results](#results), [the replication](#experiment-exp3-a-replication-of-exp1-on-unused-tasks), [power and what was chosen after seeing data](#power-and-what-was-chosen-after-seeing-data), [limits](#limits) |
+| One experiment done well | Experiment 1 is the entry. Experiment 2 is a follow-up on the same flag, and [experiment 3](#experiment-exp3-a-replication-of-exp1-on-unused-tasks) repeats experiment 1 on unused tasks and gets the same answer. The kit, the MCP server and the other Flagsmith features are listed under [beyond the experiment](#beyond-the-experiment) |
 | **Track 02**: CLI, API or MCP; saves real time; a human approves; clear output | [Track 02](#track-02-an-agent-that-proposes-the-winner-and-waits-for-a-person), [`kit/mcp/README.md`](kit/mcp/README.md) (its own "For judges" table), [example 10](examples/10-approval-rollout/README.md) |
 | **Track 03**: self-hosted Flagsmith; integrations; developer tools; easy to reuse | [Track 03](#track-03-a-one-command-experimentation-starter-for-self-hosted-flagsmith), [`docs/self-hosted-starter.md`](docs/self-hosted-starter.md) (its own "For judges" table) |
 | **Track 04**: completes the whole job; token efficiency; creative CLI use; production safety | [Track 04](#track-04-the-flagsmith-skill), [`skills/README.md`](skills/README.md) (its own "For judges" table) |
@@ -381,7 +386,7 @@ Each statistical and integrity method in this repository comes from a source in 
 | [FDA, 2016](https://web.archive.org/web/20261117192132/https://www.fda.gov/regulatory-information/search-fda-guidance-documents/non-inferiority-clinical-trials) | A guardrail is a non-inferiority test against a margin fixed in advance | rule 2 of the registration, `analyse_experiment` in [`analysis/analyse.py`](analysis/analyse.py) | The posterior <!--n:exp1.delta.p_solve_drop_within_m:prob1-->97.7%<!--/n--> clears the <!--n:exp1.decision.bars.guardrail_posterior:prob1-->90.0%<!--/n--> bar at m = <!--n:exp1.prereg.m:prob1-->20.0%<!--/n--> |
 | [Liang, Garg and Moghaddam, 2025](https://arxiv.org/abs/2506.12286) | Models can remember benchmark tasks, so tasks created after the training cutoff are reported apart | `by_tier` in [`analysis/analyse.py`](analysis/analyse.py) | On the fresh tier alone the guardrail posterior is <!--n:exp1.by_tier.fresh.delta.p_solve_drop_within_m:prob1-->78.9%<!--/n-->, below the bar |
 | [Johari et al., 2017](https://doi.org/10.1145/3097983.3097992) | A p-value that stays valid however often a running test is looked at (mixture sequential probability ratio test) | [`analysis/always_valid.py`](analysis/always_valid.py) | Replayed in the order tasks finished, cost crossed <!--n:exp1.secondary.always_valid.alpha:f3-->0.050<!--/n--> after task <!--n:exp1.secondary.always_valid.cost.first_cross_at:int-->72<!--/n--> of <!--n:exp1.secondary.always_valid.n_tasks:int-->145<!--/n--> and ended at p = <!--n:exp1.secondary.always_valid.cost.p_final:p3--><0.001<!--/n-->. Solve rate ended at p = <!--n:exp1.secondary.always_valid.solve.p_final:p3-->0.630<!--/n-->; crossed in the harmful direction: <!--n:exp1.secondary.always_valid.solve.crossed_harmful:str-->False<!--/n--> ([chart](analysis/charts/exp1-always-valid.png)) |
-| [Kapoor et al., 2024](https://arxiv.org/abs/2407.01502) | Report an agent's cost next to its accuracy and draw the Pareto frontier | [`analysis/frontier.py`](analysis/frontier.py) | <!--n:frontier.n_on_frontier:int-->4<!--/n--> of <!--n:frontier.n_arms:int-->7<!--/n--> arms are on the frontier: <!--n:frontier.on_frontier:str-->exp1 lanes_v1, exp2 lanes_v2, rollout lanes_v1, exp2 control (lanes_v1 policy)<!--/n-->. The batches used different task pools, so this describes them and tests nothing ([chart](analysis/charts/frontier.png)) |
+| [Kapoor et al., 2024](https://arxiv.org/abs/2407.01502) | Report an agent's cost next to its accuracy and draw the Pareto frontier | [`analysis/frontier.py`](analysis/frontier.py) | <!--n:frontier.n_on_frontier:int-->3<!--/n--> of <!--n:frontier.n_arms:int-->9<!--/n--> arms are on the frontier: <!--n:frontier.on_frontier:str-->exp3 lanes_v1, rollout lanes_v1, exp2 control (lanes_v1 policy)<!--/n-->. The batches used different task pools, so this describes them and tests nothing ([chart](analysis/charts/frontier.png)) |
 | [RFC 6962](https://www.rfc-editor.org/info/rfc6962); [Crosby and Wallach, 2009](https://www.usenix.org/conference/usenixsecurity09/technical-sessions/presentation/efficient-data-structures-tamper-evident) | Prove that one entry is in a published log with a short audit path | [`integrity/merkle.py`](integrity/merkle.py), [`integrity/prove.py`](integrity/prove.py) | <!--n:integrity.proofs.exp1.verified:int-->146<!--/n--> of <!--n:integrity.proofs.exp1.leaves:int-->146<!--/n--> experiment 1 records verify against the published root, with at most <!--n:integrity.proofs.exp1.path_length_max:int-->8<!--/n--> hashes each. The tree rule is this project's, not RFC 6962's, so the root is unchanged |
 | [Gelman and Loken, 2013](https://sites.stat.columbia.edu/gelman/research/unpublished/p_hacking.pdf) | A result can depend on analysis choices even when nobody went fishing | [`analysis/multiverse.py`](analysis/multiverse.py) | Over <!--n:exp1.secondary.multiverse.n_specs:int-->72<!--/n--> specifications, cost per solved task is lower under `lanes_v1` in <!--n:exp1.secondary.multiverse.cost_direction:int-->72<!--/n--> and the guardrail holds in <!--n:exp1.secondary.multiverse.guardrail_pass:int-->48<!--/n-->. Every failure uses the <!--n:exp1.secondary.multiverse.guardrail_fail_task_sets:str-->fresh tier<!--/n--> alone, as in [by tier](#by-tier-secondary-not-part-of-the-decision) ([chart](analysis/charts/exp1-specification-curve.png)) |
 
@@ -405,16 +410,16 @@ Every figure here is counted from the committed runs and the repository by `make
 
 | | |
 |---|---|
-| Task records across every committed run (pilot, dry runs, experiments, rollout) | <!--n:scale.tasks_run:int-->343<!--/n--> |
-| Task attempts, including infra retries | <!--n:scale.task_attempts:int-->347<!--/n--> |
-| Test results read by the grader | <!--n:scale.tests_executed:int-->1,432,649<!--/n--> |
-| Model calls, each priced | <!--n:scale.model_calls:int-->4,995<!--/n--> |
-| Tokens through the models | <!--n:scale.tokens:int-->36,411,399<!--/n--> |
-| Model spend | <!--n:spend.total_usd:usd2-->$17.33<!--/n--> |
-| Ledger records, hash-chained | <!--n:scale.ledger_records:int-->943<!--/n--> |
-| Events sent to Flagsmith | <!--n:scale.events_sent:int-->1,062<!--/n--> |
-| Flagsmith environment snapshots | <!--n:scale.env_snapshots:int-->97<!--/n--> |
-| Planner transcripts and graded patches published | <!--n:scale.transcripts:int-->309<!--/n--> |
+| Task records across every committed run (pilot, dry runs, experiments, rollout) | <!--n:scale.tasks_run:int-->468<!--/n--> |
+| Task attempts, including infra retries | <!--n:scale.task_attempts:int-->472<!--/n--> |
+| Test results read by the grader | <!--n:scale.tests_executed:int-->1,762,767<!--/n--> |
+| Model calls, each priced | <!--n:scale.model_calls:int-->6,344<!--/n--> |
+| Tokens through the models | <!--n:scale.tokens:int-->43,084,065<!--/n--> |
+| Model spend | <!--n:spend.total_usd:usd2-->$23.34<!--/n--> |
+| Ledger records, hash-chained | <!--n:scale.ledger_records:int-->1,313<!--/n--> |
+| Events sent to Flagsmith | <!--n:scale.events_sent:int-->1,495<!--/n--> |
+| Flagsmith environment snapshots | <!--n:scale.env_snapshots:int-->122<!--/n--> |
+| Planner transcripts and graded patches published | <!--n:scale.transcripts:int-->434<!--/n--> |
 | Repositories and languages in experiment 1 | <!--n:scale.repos:int-->67<!--/n--> repositories, <!--n:scale.languages:int-->8<!--/n--> languages |
 | Unit tests in the repository (Python and TypeScript) | <!--n:scale.unit_tests:int-->514<!--/n--> |
 | Runnable examples, npm packages, tagged registrations | <!--n:scale.examples:int-->10<!--/n--> examples, <!--n:scale.npm_packages:int-->2<!--/n--> packages, <!--n:scale.prereg_tags:int-->4<!--/n--> registrations |
@@ -500,7 +505,41 @@ A follow-up on the same flag: `control` is the rolled-out winner of `exp1`, and 
 
 Decision by the registered rule: keep <!--n:exp2.decision.ship:str-->control<!--/n-->, which is the `lanes_v1` policy rolled out after `exp1`. Flagsmith's chance at the bar: <!--n:exp2.decision.rule_met.flagsmith_95:str-->False<!--/n-->; guardrail posterior at the bar: <!--n:exp2.decision.rule_met.guardrail_90:str-->False<!--/n-->. This is the negative result the study registered it would publish in full: letting the small model write the first draft does not pay at these prices. The rule was applied in Flagsmith by code, not by hand: `uv run python -m analysis.decide --exp exp2 --apply` read the verdict, checked the registration hash, ended the Flagsmith experiment with `control` as the rollout decision and wrote a `decision_applied` record to the run's ledger ([`analysis/decide.py`](analysis/decide.py)).
 
-Total model spend across the study: <!--n:spend.total_usd:usd2-->$17.33<!--/n-->.
+### Experiment `exp3`: a replication of `exp1` on unused tasks
+
+The same arms, metrics, margin and rule as `exp1`, on a new pool that follows the `exp2` pool in the same seeded order. Registered as <!--n:exp3.prereg.tag:str-->prereg-exp3<!--/n--> (sha256 <!--n:exp3.prereg.sha256:hash12-->76be18a040e5<!--/n-->) before its first task, and run as its own Flagsmith experiment with the flag's value set back to the all-Sonnet `control` policy, as the registration says.
+
+| | `control` (all Sonnet) | `lanes_v1` (Haiku on the worker lane) |
+|---|---|---|
+| Analysed | <!--n:exp3.arms.control.n_analysed:int-->61<!--/n--> | <!--n:exp3.arms.lanes_v1.n_analysed:int-->60<!--/n--> |
+| Mean cost per task | <!--n:exp3.arms.control.cost_mean:usd4-->$0.0678<!--/n--> | <!--n:exp3.arms.lanes_v1.cost_mean:usd4-->$0.0312<!--/n--> |
+| Solve rate | <!--n:exp3.arms.control.solve_rate:prob1-->54.1%<!--/n--> | <!--n:exp3.arms.lanes_v1.solve_rate:prob1-->51.7%<!--/n--> |
+| Cost per solved task | <!--n:exp3.arms.control.cost_per_solve:usd4-->$0.1253<!--/n--> | <!--n:exp3.arms.lanes_v1.cost_per_solve:usd4-->$0.0605<!--/n--> |
+
+- Mean cost per task: <!--n:exp3.delta.cost_mean_pct:pct1-->−53.9%<!--/n-->, bootstrap interval <!--n:exp3.delta.cost_mean_pct_ci.0:pct1-->−62.9%<!--/n--> to <!--n:exp3.delta.cost_mean_pct_ci.1:pct1-->−42.8%<!--/n-->.
+- Solve rate: <!--n:exp3.delta.solve_rate_pp:pp1-->−2.4 pp<!--/n-->, posterior interval <!--n:exp3.delta.solve_rate_ci.0:pp1-->−19.7 pp<!--/n--> to <!--n:exp3.delta.solve_rate_ci.1:pp1-->+15.1 pp<!--/n-->. Posterior probability that the drop is within m: <!--n:exp3.delta.p_solve_drop_within_m:prob1-->97.7%<!--/n-->.
+- Cost per solved task: <!--n:exp3.delta.cost_per_solve_pct:pct1-->−51.7%<!--/n-->, against <!--n:exp1.delta.cost_per_solve_pct:pct1-->−52.2%<!--/n--> in `exp1`.
+- Flagsmith's chance that `lanes_v1` beats control on `task_cost`: <!--n:exp3.flagsmith.chance_to_beat_control_cost:prob1-->100.0%<!--/n-->; `task_solved` reported as losing: <!--n:exp3.flagsmith.guardrail_loss:str-->False<!--/n-->. Sample ratio: p = <!--n:exp3.srm.p:f3-->0.787<!--/n-->, flagged: <!--n:exp3.srm.flag:str-->False<!--/n-->.
+
+Decision by the registered rule: ship <!--n:exp3.decision.ship:str-->lanes_v1<!--/n-->, the same answer as `exp1`, so the replication succeeded by the registration's own definition. `uv run python -m analysis.decide --exp exp3 --apply` ended the Flagsmith experiment with `lanes_v1` as the rollout decision and wrote the `decision_applied` record into the run's ledger; fresh identities then received `lanes_v1`.
+
+#### Both experiments together (secondary)
+
+The registration said pooled estimates would be reported and labelled secondary. The two pools differ (`exp3` used older tasks), so the pooled figures describe the combined evidence and the decision stays with each experiment's own rule.
+
+| | `exp1` | `exp3` | Pooled |
+|---|---|---|---|
+| Tasks analysed | <!--n:replication.experiments.exp1.n:int-->145<!--/n--> | <!--n:replication.experiments.exp3.n:int-->121<!--/n--> | <!--n:replication.pooled.n:int-->266<!--/n--> |
+| Cost per solved task | <!--n:replication.experiments.exp1.cost_per_solve_pct:pct1-->−52.2%<!--/n--> | <!--n:replication.experiments.exp3.cost_per_solve_pct:pct1-->−51.7%<!--/n--> | <!--n:replication.pooled.cost_per_solve_pct:pct1-->−52.5%<!--/n--> (<!--n:replication.pooled.cost_per_solve_pct_ci.0:pct1-->−65.9%<!--/n--> to <!--n:replication.pooled.cost_per_solve_pct_ci.1:pct1-->−33.2%<!--/n-->) |
+| Solve rate | <!--n:replication.experiments.exp1.solve_rate_pp:pp1-->−4.2 pp<!--/n--> | <!--n:replication.experiments.exp3.solve_rate_pp:pp1-->−2.4 pp<!--/n--> | <!--n:replication.pooled.solve_rate_pp:pp1-->−3.2 pp<!--/n--> (<!--n:replication.pooled.solve_rate_ci.0:pp1-->−14.9 pp<!--/n--> to <!--n:replication.pooled.solve_rate_ci.1:pp1-->+8.8 pp<!--/n-->) |
+| P(drop within m) | <!--n:replication.experiments.exp1.p_solve_drop_within_m:prob1-->97.7%<!--/n--> | <!--n:replication.experiments.exp3.p_solve_drop_within_m:prob1-->97.7%<!--/n--> | <!--n:replication.pooled.p_solve_drop_within_m:prob1-->99.7%<!--/n--> |
+| Rule's decision | <!--n:replication.experiments.exp1.ship:str-->lanes_v1<!--/n--> | <!--n:replication.experiments.exp3.ship:str-->lanes_v1<!--/n--> | not a decision |
+
+![The first experiment, its replication and the pooled estimate on both registered metrics](analysis/charts/replication.png)
+
+[![The replication: cost per solved task with bootstrap intervals](analysis/charts/exp3-cost-per-solve.png)](analysis/charts/exp3-cost-per-solve.png)
+
+Total model spend across the study: <!--n:spend.total_usd:usd2-->$23.34<!--/n-->.
 <!--results:end-->
 
 ### Power, and what was chosen after seeing data
@@ -659,11 +698,17 @@ gantt
   Fresh batch on the same flag         :done, 2026-11-27T12:05, 2026-11-27T12:37
   section Experiment 2
   Registration tagged (prereg-exp2)    :milestone, 2026-11-27T12:53, 0m
-  Experiment 1423 running              :active, 2026-11-27T12:56, 2026-11-27T19:30
+  Experiment 1423 running              :done, 2026-11-27T12:56, 2026-11-27T20:58
+  Rule applied by decide.py (control)  :milestone, 2026-11-28T18:59, 0m
+  section Experiment 3 (replication)
+  Registration tagged (prereg-exp3)    :milestone, 2026-11-28T19:25, 0m
+  Experiment 1774 running              :done, 2026-11-28T19:26, 2026-11-29T00:51
+  Rule applied by decide.py (lanes_v1) :milestone, 2026-11-29T04:25, 0m
   section Releases
   v0.1.0                               :milestone, 2026-11-27T12:20, 0m
   v0.2.0                               :milestone, 2026-11-27T13:50, 0m
   v0.3.0                               :milestone, 2026-11-27T15:30, 0m
+  v0.4.0                               :milestone, 2026-11-28T21:22, 0m
 ```
 
 ### Technology map
@@ -925,7 +970,7 @@ The full list of 28 sources, each checked against its own page and with a note o
 - Single provider. All calls go to the Anthropic API at list prices on one date; cached-token pricing and price changes move the dollar figures.
 - Harness design. The planner has no shell by design (D18). An agent that does its own grunt work would see a different split of cost between lanes.
 - Flagsmith Experimentation is in beta. Its results response shape is undocumented, so [`analysis/pull_results.py`](analysis/pull_results.py) parses the shape seen on Cloud and saves every raw response for re-checking.
-- Public client key. The environment's client-side key is in the committed snapshots because the offline re-derivation needs it, and experiment 3 runs in the same environment. Anyone could send identities and events to it; only identities in our ledger enter our analysis, and Flagsmith's per-arm counts and means are compared with the ledger's in the agreement check, which would show outside traffic.
+- Public client key. The environment's client-side key is in the committed snapshots because the offline re-derivation needs it. Anyone could send identities and events to it; only identities in our ledger enter our analysis, and Flagsmith's per-arm counts and means are compared with the ledger's in the agreement check, which would show outside traffic.
 
 ## Cite
 

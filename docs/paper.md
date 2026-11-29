@@ -2,11 +2,11 @@
 
 Fork in the Bill team (CoffeeAndToggle)
 
-Toggle Wars hackathon, Track 01. Source: https://github.com/Prashant-thakur77/fork-in-the-bill. Live board: https://forkbill.prashantthakur.dev
+Toggle Wars hackathon, Track 01 (the project is also entered in Tracks 02 to 04). Source: https://github.com/Prashant-thakur77/fork-in-the-bill. Live board: https://forkbill.prashantthakur.dev
 
 ## Abstract
 
-A coding agent spends many of its tokens on work that needs little judgement: searching a repository, reading long files, running tests and reading the log. We asked whether moving that work from a frontier model to a small one lowers the dollars spent per solved task. The agent has two lanes. A planner on Claude Sonnet 5.5 decides and edits, and a worker lane does the grunt work. In the `control` arm the worker is also Sonnet; in `lanes_v1` it is Claude Haiku 5.5. Flagsmith assigned every task to an arm through an experiment on one multivariate flag, recorded the exposure, received the outcome events and computed the verdict our decision rule reads. The hypothesis, metrics, margin and decision rule were hashed, tagged and pushed before the experiment started. On <!--n:exp1.arms.control.n_analysed:int-->76<!--/n--> control and <!--n:exp1.arms.lanes_v1.n_analysed:int-->69<!--/n--> lanes_v1 SWE-bench-Live tasks, the small worker changed mean cost per task by <!--n:exp1.delta.cost_mean_pct:pct1-->−56.7%<!--/n--> and cost per solved task from <!--n:exp1.arms.control.cost_per_solve:usd4-->$0.1753<!--/n--> to <!--n:exp1.arms.lanes_v1.cost_per_solve:usd4-->$0.0837<!--/n-->. The solve rate moved from <!--n:exp1.arms.control.solve_rate:prob1-->44.7%<!--/n--> to <!--n:exp1.arms.lanes_v1.solve_rate:prob1-->40.6%<!--/n-->, a difference of <!--n:exp1.delta.solve_rate_pp:pp1-->−4.2 pp<!--/n--> with a posterior interval of <!--n:exp1.delta.solve_rate_ci.0:pp1-->−19.8 pp<!--/n--> to <!--n:exp1.delta.solve_rate_ci.1:pp1-->+11.8 pp<!--/n-->. All three pre-registered conditions held, so `lanes_v1` shipped. Every recorded arm was re-derived offline from Flagsmith's own evaluation engine, and every figure in this paper is filled from one JSON file and checked by script. The experiment rules out large solve-rate losses only; a drop of a few points would go undetected at this size.
+A coding agent spends many of its tokens on work that needs little judgement: searching a repository, reading long files, running tests and reading the log. We asked whether moving that work from a frontier model to a small one lowers the dollars spent per solved task. The agent has two lanes. A planner on Claude Sonnet 5.5 decides and edits, and a worker lane does the grunt work. In the `control` arm the worker is also Sonnet; in `lanes_v1` it is Claude Haiku 5.5. Flagsmith assigned every task to an arm through an experiment on one multivariate flag, recorded the exposure, received the outcome events and computed the verdict our decision rule reads. The hypothesis, metrics, margin and decision rule were hashed, tagged and pushed before the experiment started. On <!--n:exp1.arms.control.n_analysed:int-->76<!--/n--> control and <!--n:exp1.arms.lanes_v1.n_analysed:int-->69<!--/n--> lanes_v1 SWE-bench-Live tasks, the small worker changed mean cost per task by <!--n:exp1.delta.cost_mean_pct:pct1-->−56.7%<!--/n--> and cost per solved task from <!--n:exp1.arms.control.cost_per_solve:usd4-->$0.1753<!--/n--> to <!--n:exp1.arms.lanes_v1.cost_per_solve:usd4-->$0.0837<!--/n-->. The solve rate moved from <!--n:exp1.arms.control.solve_rate:prob1-->44.7%<!--/n--> to <!--n:exp1.arms.lanes_v1.solve_rate:prob1-->40.6%<!--/n-->, a difference of <!--n:exp1.delta.solve_rate_pp:pp1-->−4.2 pp<!--/n--> with a posterior interval of <!--n:exp1.delta.solve_rate_ci.0:pp1-->−19.8 pp<!--/n--> to <!--n:exp1.delta.solve_rate_ci.1:pp1-->+11.8 pp<!--/n-->. All three pre-registered conditions held, so `lanes_v1` shipped. Every recorded arm was re-derived offline from Flagsmith's own evaluation engine, and every figure in this paper is filled from one JSON file and checked by script. The experiment rules out large solve-rate losses only; a drop of a few points would go undetected at this size. A registered replication on <!--n:exp3.arms.control.n_analysed:int-->61<!--/n--> control and <!--n:exp3.arms.lanes_v1.n_analysed:int-->60<!--/n--> lanes_v1 tasks that no earlier run had used gave the same decision: cost per solved task changed by <!--n:exp3.delta.cost_per_solve_pct:pct1-->−51.7%<!--/n--> and the solve rate by <!--n:exp3.delta.solve_rate_pp:pp1-->−2.4 pp<!--/n-->, and the decision was applied in Flagsmith by script.
 
 ## 1 Introduction
 
@@ -228,7 +228,7 @@ The live board showed running totals per arm once it went public, by which time 
 
 ![Always-valid p-values for mean cost and solve rate, in the order tasks finished.](../analysis/charts/exp1-always-valid.png)
 
-Following the case for reporting an agent's cost next to its accuracy <!--lit-->[9]<!--/lit-->, every arm the project ran is on one cost-accuracy plane: the pilot's two arms, both arms of <!--lit-->experiment 1<!--/lit--> and the rollout batch. <!--n:frontier.n_on_frontier:int-->4<!--/n--> of <!--n:frontier.n_arms:int-->7<!--/n--> arms are on the Pareto frontier (<!--n:frontier.on_frontier:str-->exp1 lanes_v1, exp2 lanes_v2, rollout lanes_v1, exp2 control (lanes_v1 policy)<!--/n-->). The batches used different task pools, so the plane describes them; only the two arms of <!--lit-->experiment 1<!--/lit--> are a controlled comparison.
+Following the case for reporting an agent's cost next to its accuracy <!--lit-->[9]<!--/lit-->, every arm the project ran is on one cost-accuracy plane: the pilot's two arms, both arms of <!--lit-->experiment 1<!--/lit--> and the rollout batch. <!--n:frontier.n_on_frontier:int-->3<!--/n--> of <!--n:frontier.n_arms:int-->9<!--/n--> arms are on the Pareto frontier (<!--n:frontier.on_frontier:str-->exp3 lanes_v1, rollout lanes_v1, exp2 control (lanes_v1 policy)<!--/n-->). The batches used different task pools, so the plane describes them; only the two arms of <!--lit-->experiment 1<!--/lit--> are a controlled comparison.
 
 ![Mean cost per task against solve rate for every arm, with bootstrap intervals. Filled points are on the frontier.](../analysis/charts/frontier.png)
 
@@ -236,7 +236,7 @@ Last, the garden of forking paths <!--lit-->[17]<!--/lit-->: we recomputed the c
 
 ![Specification curve. Top: change in cost per solved task with bootstrap intervals, sorted. Middle: the guardrail posterior against its bar. Bottom: the choices behind each specification. The diamond is the registered analysis.](../analysis/charts/exp1-specification-curve.png)
 
-Total model spend across the study, including dry runs and the pilot, was <!--n:spend.total_usd:usd2-->$17.33<!--/n-->, of which `exp1` used <!--n:spend.by_experiment.exp1:usd2-->$8.52<!--/n-->.
+Total model spend across the study, including dry runs and the pilot, was <!--n:spend.total_usd:usd2-->$23.34<!--/n-->, of which `exp1` used <!--n:spend.by_experiment.exp1:usd2-->$8.52<!--/n-->.
 
 <!--results:end-->
 
@@ -250,7 +250,7 @@ The batch ran <!--n:rollout.n:int-->13<!--/n--> valid tasks at a mean cost of <!
 
 ## 7 Experiment 2: a draft-review worker role
 
-Experiment 2 starts from the rolled-out state. Its control is the experiment 1 winner, now the flag's own value, and its treatment `lanes_v2` differs from it only in `prompt_variant` (`delegate_v1` becomes `draft_review_v1`, a draft-review role for the worker, which switches the planner's and the worker's prompts and gives the worker file-editing tools); the models and caps are unchanged (`flagsmith/policies/lanes_v2.json`, `flagsmith/experiment-2.json`). It was registered, hashed and tagged (`prereg-exp2`) before its first task, its pool was sized to clear Flagsmith's 50-identity floor per variant (D22, D26), and it is running as Flagsmith experiment 1423.
+Experiment 2 starts from the rolled-out state. Its control is the experiment 1 winner, now the flag's own value, and its treatment `lanes_v2` differs from it only in `prompt_variant` (`delegate_v1` becomes `draft_review_v1`, a draft-review role for the worker, which switches the planner's and the worker's prompts and gives the worker file-editing tools); the models and caps are unchanged (`flagsmith/policies/lanes_v2.json`, `flagsmith/experiment-2.json`). It was registered, hashed and tagged (`prereg-exp2`) before its first task, its pool was sized to clear Flagsmith's 50-identity floor per variant (D22, D26), and it ran as Flagsmith experiment 1423.
 
 <!--results:start-->
 The run analysed <!--n:exp2.arms.control.n_analysed:int-->67<!--/n--> control and <!--n:exp2.arms.lanes_v2.n_analysed:int-->77<!--/n--> `lanes_v2` tasks. Mean cost per task changed by <!--n:exp2.delta.cost_mean_pct:pct1-->−15.4%<!--/n--> (bootstrap interval <!--n:exp2.delta.cost_mean_pct_ci.0:pct1-->−51.5%<!--/n--> to <!--n:exp2.delta.cost_mean_pct_ci.1:pct1-->+39.2%<!--/n-->), and the solve rate went from <!--n:exp2.arms.control.solve_rate:prob1-->62.7%<!--/n--> to <!--n:exp2.arms.lanes_v2.solve_rate:prob1-->50.6%<!--/n-->, a difference of <!--n:exp2.delta.solve_rate_pp:pp1-->−12.0 pp<!--/n--> with a posterior interval of <!--n:exp2.delta.solve_rate_ci.0:pp1-->−27.3 pp<!--/n--> to <!--n:exp2.delta.solve_rate_ci.1:pp1-->+4.3 pp<!--/n-->. Cost per solved task therefore rose by <!--n:exp2.delta.cost_per_solve_pct:pct1-->+4.8%<!--/n-->: the drafts were cheaper to produce, and fewer of them ended in a fix. Flagsmith put the chance that `lanes_v2` is cheaper per task at <!--n:exp2.flagsmith.chance_to_beat_control_cost:prob1-->72.6%<!--/n-->, and the posterior probability that the solve-rate drop is within the margin was <!--n:exp2.delta.p_solve_drop_within_m:prob1-->84.8%<!--/n-->. Neither reached its registered bar, so the rule kept <!--n:exp2.decision.ship:str-->control<!--/n-->. The sample-ratio check did not flag (p = <!--n:exp2.srm.p:f3-->0.455<!--/n-->).
@@ -258,7 +258,21 @@ The run analysed <!--n:exp2.arms.control.n_analysed:int-->67<!--/n--> control an
 The decision was applied by `analysis/decide.py`, which reads the rule's outcome from the analysis output, checks the registration's hash, ends the Flagsmith experiment with that rollout decision and appends the call's result to the run ledger. The flag kept serving the `exp1` winner to every identity.
 <!--results:end-->
 
-## 8 Threats to validity and limits
+## 8 Experiment 3: a replication of experiment 1
+
+One experiment on one pool can be a fluke of that pool. Experiment 3 asks experiment 1's question again with the same arms, metrics, margin and decision rule, on the next 183 tasks in the same seeded order, none of which an earlier run had used (`prereg/experiment-3.md`, tag `prereg-exp3`). It was decided on 28 November after experiments 1 and 2 had ended; nothing in its design was chosen from experiment 1's data except the expected effect size used for its power statement. For it the flag's own value was set back to the all-Sonnet `control` policy, so Flagsmith split identities between `control` and `lanes_v1` as in experiment 1. It ran as Flagsmith experiment 1774. The registration defines success as the rule shipping `lanes_v1` again.
+
+<!--results:start-->
+The run analysed <!--n:exp3.arms.control.n_analysed:int-->61<!--/n--> control and <!--n:exp3.arms.lanes_v1.n_analysed:int-->60<!--/n--> `lanes_v1` tasks. Mean cost per task changed by <!--n:exp3.delta.cost_mean_pct:pct1-->−53.9%<!--/n--> (bootstrap interval <!--n:exp3.delta.cost_mean_pct_ci.0:pct1-->−62.9%<!--/n--> to <!--n:exp3.delta.cost_mean_pct_ci.1:pct1-->−42.8%<!--/n-->), and cost per solved task went from <!--n:exp3.arms.control.cost_per_solve:usd4-->$0.1253<!--/n--> to <!--n:exp3.arms.lanes_v1.cost_per_solve:usd4-->$0.0605<!--/n--> (<!--n:exp3.delta.cost_per_solve_pct:pct1-->−51.7%<!--/n-->, against <!--n:exp1.delta.cost_per_solve_pct:pct1-->−52.2%<!--/n--> in experiment one). The solve rate went from <!--n:exp3.arms.control.solve_rate:prob1-->54.1%<!--/n--> to <!--n:exp3.arms.lanes_v1.solve_rate:prob1-->51.7%<!--/n-->, a difference of <!--n:exp3.delta.solve_rate_pp:pp1-->−2.4 pp<!--/n--> with a posterior interval of <!--n:exp3.delta.solve_rate_ci.0:pp1-->−19.7 pp<!--/n--> to <!--n:exp3.delta.solve_rate_ci.1:pp1-->+15.1 pp<!--/n-->, and the posterior probability that the drop is within the margin was <!--n:exp3.delta.p_solve_drop_within_m:prob1-->97.7%<!--/n-->. Flagsmith put the chance that `lanes_v1` is cheaper per task at <!--n:exp3.flagsmith.chance_to_beat_control_cost:prob1-->100.0%<!--/n--> and did not report `task_solved` as losing. The sample-ratio test gave p = <!--n:exp3.srm.p:f3-->0.787<!--/n-->. All three conditions held, so the rule shipped <!--n:exp3.decision.ship:str-->lanes_v1<!--/n--> and the replication succeeded by the registration's own definition.
+
+Pooled across both experiments, a secondary reading the registration announced, the <!--n:replication.pooled.n:int-->266<!--/n--> tasks give a change in cost per solved task of <!--n:replication.pooled.cost_per_solve_pct:pct1-->−52.5%<!--/n--> (bootstrap interval <!--n:replication.pooled.cost_per_solve_pct_ci.0:pct1-->−65.9%<!--/n--> to <!--n:replication.pooled.cost_per_solve_pct_ci.1:pct1-->−33.2%<!--/n-->) and a solve-rate difference of <!--n:replication.pooled.solve_rate_pp:pp1-->−3.2 pp<!--/n--> (posterior interval <!--n:replication.pooled.solve_rate_ci.0:pp1-->−14.9 pp<!--/n--> to <!--n:replication.pooled.solve_rate_ci.1:pp1-->+8.8 pp<!--/n-->). The pools differ in task age, so the pooled figures summarise the evidence and do not replace either experiment's decision.
+
+`analysis/decide.py` applied the decision: it ended the Flagsmith experiment with `lanes_v1` as the rollout decision and appended the result to the run's ledger. Fresh identities then received `lanes_v1`, and the policy was made the flag's own value with the variant weights at zero, as after the first experiment.
+<!--results:end-->
+
+![Experiment 1, experiment 3 and the pooled estimate on both registered metrics](../analysis/charts/replication.png)
+
+## 9 Threats to validity and limits
 
 The margin was set after the pilot. m = 20 points was chosen with the pilot's numbers in view (section 3.7), before any experiment task ran. The guardrail rules out large losses only, and the point estimate leans toward a small loss.
 
@@ -272,7 +286,7 @@ Platform. Flagsmith's experimentation feature is in beta and its results respons
 
 Repeated attempt. One identity ran twice (section 4); the analysis keeps its last attempt. Both attempts were in the same arm and both failed, so the choice does not change any rate.
 
-## 9 Reproducibility
+## 10 Reproducibility
 
 The run logs (`runs/<exp>/*.jsonl`), ledgers, environment snapshots and raw Flagsmith results are committed. From a clean clone, after `uv sync`:
 
@@ -288,9 +302,9 @@ make docs                    # fill this paper and the deck from numbers.json, t
 
 No API key is needed for any of these. Running the experiment again needs Flagsmith, a model API key and Docker; the README lists the setup and every Flagsmith CLI call.
 
-## 10 Conclusion
+## 11 Conclusion
 
-With the planner fixed on Sonnet 5.5, moving the worker lane to Haiku 5.5 cut the cost per solved task from <!--n:exp1.arms.control.cost_per_solve:usd4-->$0.1753<!--/n--> to <!--n:exp1.arms.lanes_v1.cost_per_solve:usd4-->$0.0837<!--/n--> on real SWE-bench-Live tasks. The solve rate changed by <!--n:exp1.delta.solve_rate_pp:pp1-->−4.2 pp<!--/n--> at the point estimate, inside a margin that rules out large losses but not small ones. Flagsmith chose every arm, its verdict and our replication agree on cost to within a hundredth of a cent, and every assignment re-derives offline. The winner now runs as the flag's value. The rollout batch and experiment 2 will show whether the saving holds outside the experiment and whether a different worker prompt changes it.
+With the planner fixed on Sonnet 5.5, moving the worker lane to Haiku 5.5 cut the cost per solved task from <!--n:exp1.arms.control.cost_per_solve:usd4-->$0.1753<!--/n--> to <!--n:exp1.arms.lanes_v1.cost_per_solve:usd4-->$0.0837<!--/n--> on real SWE-bench-Live tasks. The solve rate changed by <!--n:exp1.delta.solve_rate_pp:pp1-->−4.2 pp<!--/n--> at the point estimate, inside a margin that rules out large losses but not small ones. Flagsmith chose every arm, its verdict and our replication agree on cost to within a hundredth of a cent, and every assignment re-derives offline. The winner now runs as the flag's value. A fresh batch ran on it with no code change; a draft-review prompt for the worker (experiment 2) lost and was not shipped; and the same question asked again on unused tasks (experiment 3) gave the same answer, about half the cost per solved task with the solve-rate check passed.
 
 ## Appendix A: results by trait
 

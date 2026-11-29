@@ -4,6 +4,18 @@ Notable changes to this project, newest first. Versions are git tags. Result fig
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-29
+
+### Added
+
+- Experiment 3's run records, transcripts, environment snapshots, raw Flagsmith results and analysis: the registered replication of experiment 1 on unused tasks. The registered rule shipped `lanes_v1` again, and `analysis/decide.py` ended the Flagsmith experiment with that rollout (D31).
+- Pooled estimates across experiments 1 and 3, labelled secondary as the registration said (`replication` in `numbers.json`), and the chart `analysis/charts/replication.png`.
+- Experiment 3 in the README, the paper (a new section 8), the deck, the submission text, the site and the film.
+
+### Changed
+
+- The `lanes_v1` policy is again the flag's own value, with the variant weights at 0, so the environment-level reading and the routing badge match what every identity receives (D31).
+
 ## [0.4.0] - 2026-11-28
 
 ### Added
