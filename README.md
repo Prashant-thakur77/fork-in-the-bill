@@ -173,14 +173,17 @@ change.
 Every step goes into a hash-chained audit log in this repository's ledger format, which
 `integrity/verify_ledger.py` verifies. [Example 10](examples/10-approval-rollout/README.md) runs
 the whole flow against a self-hosted Flagsmith with simulated traffic: the rule registered
-before the start, an edited copy of it refused, the apply refused before anyone approved, the
-terminal approval recorded (the demo script typed the word, standing in for a person), then the rollout applied and checked from outside the server. On
+before the start, an edited copy of it refused, the apply refused before anyone approved, then a
+person reading the proposal at a terminal of their own and typing `approve` (recorded in
+[`output-person/`](examples/10-approval-rollout/output-person/approve-tty.typescript); the
+approval is signed `via: tty` and named in the audit log), the rollout applied and checked from
+outside the server, and a second apply with the same approval refused. On
 experiment 2's real saved results, the same rule code returns keep, with the cost bar and the
 guardrail both failing, and on experiment 3's it returns ship `lanes_v1` with all three conditions
 holding: in both cases the decision the study applied (`kit/ts/test/decision.test.ts`). The study's
 own three experiments were ended without this server, by hand for experiment 1 and by
-`analysis/decide.py` for experiments 2 and 3, so the approval step has so far run only in example
-10's recording and in the tests. What the approval step does
+`analysis/decide.py` for experiments 2 and 3, so the approval step has run in example 10's two
+recordings (one approved by a person, one by the demo script) and in the tests. What the approval step does
 and does not prevent is written down in
 [kit/mcp/README.md](kit/mcp/README.md#what-the-approval-step-prevents-and-what-it-does-not).
 

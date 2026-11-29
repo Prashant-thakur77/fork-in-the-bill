@@ -104,11 +104,12 @@ function tracks(): Track[] {
       ) : (
         "Tools for an agent"
       ),
-      body: "An agent reads Flagsmith's results, applies the registered rule and proposes the rollout. Then it waits: nothing changes in Flagsmith until a person approves that exact proposal.",
+      body: "An agent reads Flagsmith's results, applies the registered rule and proposes the rollout. Then it waits: nothing changes in Flagsmith until a person approves that exact proposal. In the recorded run a person read it at their own terminal and typed approve; the rollout followed 1.6 s later.",
       figure: K.mcp ? `${K.mcp.tools.length} tools${rollout ? `, ${rollout} of them for the rule and the rollout` : ""}` : "an MCP server for any agent",
       links: (
         <>
           {repo.tracks.approvalExample && <a href={ghFile("examples/10-approval-rollout")}>The approval example</a>}
+          {repo.tracks.approvalExample && <a href={ghFile("examples/10-approval-rollout/output-person/approve-tty.typescript")}>The person's approval, recorded</a>}
           <a href={ghFile("kit/mcp/README.md")}>kit/mcp/README.md</a>
         </>
       ),
@@ -118,7 +119,7 @@ function tracks(): Track[] {
       kind: "host",
       name: "Build on Open Source Flagsmith",
       title: "A one-command self-hosted starter",
-      body: "One command brings up open-source Flagsmith with Experimentation on your own machine, a sample app whose button is a flag, a pre-registered experiment on simulated visitors, and a results dashboard that applies the rule and shows flag changes from the webhook. From a fresh clone it was ready in about three minutes.",
+      body: "One command brings up open-source Flagsmith with Experimentation on your own machine, a sample app whose button is a flag, a pre-registered experiment on simulated visitors, and a results dashboard that applies the rule and shows flag changes from the webhook. From a fresh clone, with the images already pulled, it was ready in about three minutes.",
       figure: V.flagsmithImage ? `Flagsmith ${V.flagsmithImage}, in Docker Compose` : "in Docker Compose",
       links: <a href={ghFile("docs/self-hosted-starter.md")}>docs/self-hosted-starter.md</a>,
     },
