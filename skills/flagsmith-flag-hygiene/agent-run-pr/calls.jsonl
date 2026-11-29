@@ -1,0 +1,17 @@
+{"turn": 1, "usd": 0.00010555, "input": 4, "cache_write_5m": 0, "cache_write_1h": 0, "cache_read": 3615, "output": 138}
+{"turn": 2, "usd": 0.0001346, "input": 2, "cache_write_5m": 182, "cache_write_1h": 0, "cache_read": 3615, "output": 151}
+{"turn": 3, "usd": 0.00021492, "input": 2, "cache_write_5m": 414, "cache_write_1h": 0, "cache_read": 3797, "output": 250}
+{"turn": 4, "usd": 0.00060218, "input": 2, "cache_write_5m": 1899, "cache_write_1h": 0, "cache_read": 4211, "output": 645}
+{"turn": 5, "usd": 0.0001818, "input": 2, "cache_write_5m": 676, "cache_write_1h": 0, "cache_read": 6110, "output": 72}
+{"turn": 6, "usd": 0.00019169, "input": 2, "cache_write_5m": 293, "cache_write_1h": 0, "cache_read": 6786, "output": 174}
+{"turn": 7, "usd": 0.00015237, "input": 2, "cache_write_5m": 203, "cache_write_1h": 0, "cache_read": 7079, "output": 112}
+{"turn": 8, "usd": 0.00058652, "input": 2, "cache_write_5m": 444, "cache_write_1h": 0, "cache_read": 7282, "output": 916}
+{"turn": 9, "usd": 0.00027791, "input": 4, "cache_write_5m": 950, "cache_write_1h": 0, "cache_read": 7726, "output": 163}
+{"turn": 10, "usd": 0.00035134, "input": 2, "cache_write_5m": 243, "cache_write_1h": 0, "cache_read": 8676, "output": 468}
+{"turn": 11, "usd": 0.00020347, "input": 4, "cache_write_5m": 491, "cache_write_1h": 0, "cache_read": 8919, "output": 105}
+{"turn": 12, "usd": 0.00019755, "input": 2, "cache_write_5m": 138, "cache_write_1h": 0, "cache_read": 9410, "output": 172}
+{"turn": 13, "usd": 0.00042193, "input": 2, "cache_write_5m": 802, "cache_write_1h": 0, "cache_read": 9548, "output": 452}
+{"turn": 14, "usd": 0.00022478, "input": 4, "cache_write_5m": 499, "cache_write_1h": 0, "cache_read": 10350, "output": 117}
+{"turn": 15, "usd": 0.00021907, "input": 2, "cache_write_5m": 375, "cache_write_1h": 0, "cache_read": 10849, "output": 127}
+{"turn": 16, "usd": 0.00020056, "input": 2, "cache_write_5m": 345, "cache_write_1h": 0, "cache_read": 11224, "output": 90}
+{"turn": 17, "usd": 0.00037564, "input": 2, "cache_write_5m": 406, "cache_write_1h": 0, "cache_read": 11569, "output": 418}

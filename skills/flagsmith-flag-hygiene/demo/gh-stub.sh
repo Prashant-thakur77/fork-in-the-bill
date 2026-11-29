@@ -4,6 +4,7 @@
 # files in $GH_STUB_DIR and answers only what the demo uses:
 #   gh pr create --base B --head H --title T --body-file F|--body TEXT   prints the new PR's URL
 #   gh pr view <url|number> --json <fields> [--jq <filter>]
+#   gh pr comment <url|number> --body-file F|--body TEXT   prints the comment's URL
 #   gh pr merge <url|number>    (the reviewer's merge: merges H into B in the bare remote)
 # Anything else exits 1. The URLs it prints (https://git.example/demo/app/pull/N) are not real.
 set -euo pipefail
@@ -41,6 +42,18 @@ case $cmd in
       shift 2
     done
     jq -r --arg f "$fields" '. as $pr | $f | split(",") | map({(.): $pr[.]}) | add' "$f" | jq -r "$q"
+    ;;
+  comment)
+    f="$DIR/$(num "$1").json"
+    shift
+    [ -f "$f" ] || { echo "gh stub: no such pull request" >&2; exit 1; }
+    body=
+    while [ $# -gt 0 ]; do
+      case $1 in --body-file) body=$(cat "$2") ;; --body) body=$2 ;; *) echo "gh stub: unsupported option $1" >&2; exit 1 ;; esac
+      shift 2
+    done
+    jq --arg b "$body" '.comments = ((.comments // []) + [$b])' "$f" >"$f.tmp" && mv "$f.tmp" "$f"
+    echo "$(jq -r .url "$f")#issuecomment-$(jq '.comments | length' "$f")"
     ;;
   merge)
     f="$DIR/$(num "$1").json"

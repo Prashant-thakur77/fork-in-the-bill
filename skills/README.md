@@ -6,7 +6,7 @@ Two skills. The table is for the first, `flagsmith-preregistered-rollout`; the s
 `flagsmith-flag-hygiene` (clean up stale flags), has its own evidence in
 [its section](#flagsmith-flag-hygiene): a demo with every gate, from stale flags to the dead code
 removed in a pull request and the flag archived after the merge, its token count (4,061 against
-4,516) and a real agent run.
+4,516) and two real agent runs, the second of the whole job with the pull request.
 
 | Criterion | Evidence |
 |---|---|
@@ -380,7 +380,7 @@ description, always in context, are 193 tokens (166 before).
 ### A real agent run
 
 This run was recorded before the pull request path (`sites.sh`, `pr.sh`) was added, so it covers
-the inventory, the archive, verify and the receipt.
+the inventory, the archive, verify and the receipt. The next section is the whole job.
 
 [`agent-run/agent.py`](flagsmith-flag-hygiene/agent-run/agent.py) is the rollout skill's harness pointed at this
 skill: Claude Haiku 5.5, SKILL.md as the system prompt, the job as the first message (with
@@ -409,6 +409,45 @@ Files: [`run.txt`](flagsmith-flag-hygiene/agent-run/run.txt) (readable log),
 [`transcript.jsonl`](flagsmith-flag-hygiene/agent-run/transcript.jsonl) (every message),
 [`usage.json`](flagsmith-flag-hygiene/agent-run/usage.json) (per-call counts and the gate answers),
 [`commands.jsonl`](flagsmith-flag-hygiene/agent-run/commands.jsonl), [`receipt.md`](flagsmith-flag-hygiene/agent-run/receipt.md).
+
+### A real agent run with the pull request
+
+[`agent-run-pr/agent.py`](flagsmith-flag-hygiene/agent-run-pr/agent.py) reuses that harness for the whole job:
+the demo's eight flags (`dark_mode` with a segment override) and repository, pushed to a local bare
+git remote, with [`demo/gh-stub.sh`](flagsmith-flag-hygiene/demo/gh-stub.sh) as `gh`, so the pull request never left the
+machine and its URL is not real. Claude Haiku 5.5, SKILL.md as the system prompt, a `bash` tool
+with the same allowlist plus `git pull`, a `write_file` tool for the code edit, and a $0.10 cap per
+run. The harness answered as the operator at each gate (yes to the plan id shown, `--by "demo
+operator"`, `Demo` typed for the archive) and, once the agent stopped after opening the pull
+request, merged it as the reviewer on the stub and said so.
+
+The agent completed the job. It ran the inventory and `sites.sh`, read `src/pricing.py`, rewrote it
+to return the served values only, checked with `git grep`, showed the `pr.sh` plan and opened the
+pull request after approval (it changed `src/pricing.py` only). After the merge it ran `git pull`,
+then one archive plan for all five flags (the four unused ones and `new_pricing`, with the merged
+pull request as its evidence), archived them after approval, verified, wrote the receipt and
+committed it. It took the four unused flags and `new_pricing` through a single archive rather
+than two; the skill allows both. Three of its commands were refused by the allowlist before they
+ran (a literal `<skill>`, an `echo` and a direct `gh pr view`); it rewrote them.
+
+| From the API's `usage` | |
+|---|---:|
+| Model calls | 17 |
+| Commands | 14 (3 refused by the allowlist), plus 1 `write_file` |
+| Operator messages | 3 (PR approval, the merge, archive approval) |
+| Prompt tokens, all calls | 139,168 (130,766 cache reads) |
+| Output tokens | 4,570 |
+| Context at the last call | 11,977 |
+| Cost | $0.0046 |
+
+A first attempt ($0.0085, 30 calls) did every step too but stopped short of the harness's finish
+line: it ran `receipt.sh --pr 1`, which writes the receipt and then posts it with `gh pr comment`,
+and the stand-in did not support that command yet. The agent reported the failure and did not
+retry it, as SKILL.md says. The stand-in now answers `gh pr comment`; that attempt is not kept.
+
+Files: [`run.txt`](flagsmith-flag-hygiene/agent-run-pr/run.txt), [`transcript.jsonl`](flagsmith-flag-hygiene/agent-run-pr/transcript.jsonl),
+[`usage.json`](flagsmith-flag-hygiene/agent-run-pr/usage.json), [`commands.jsonl`](flagsmith-flag-hygiene/agent-run-pr/commands.jsonl),
+[`pr-body.md`](flagsmith-flag-hygiene/agent-run-pr/pr-body.md), [`receipt.md`](flagsmith-flag-hygiene/agent-run-pr/receipt.md).
 
 ## Tests
 
