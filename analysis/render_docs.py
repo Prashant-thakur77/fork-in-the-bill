@@ -35,7 +35,16 @@ RESULTS_END = "<!--results:end-->"
 FORMATS = ("usd2", "usd4", "pct1", "pp1", "int", "f3", "prob1", "hash12", "p3", "str")
 MISSING = "n/a"
 
-MARKDOWN_TARGETS = ("README.md", "analysis/results.md", "docs/paper.md", "docs/build/deck.html", "SUBMISSION.md")
+MARKDOWN_TARGETS = (
+    "README.md",
+    "analysis/results.md",
+    "docs/paper.md",
+    "docs/build/deck.html",
+    "SUBMISSION.md",
+    "docs/flagsmith-in-depth.md",
+    "docs/research-to-code.md",
+    "docs/method-details.md",
+)
 JSON_TARGETS = ("board/web/src/seed.json", "video/captions.json")
 
 

@@ -210,7 +210,15 @@ def test_render_then_check_passes(balanced: tuple[Path, dict[str, Any]], tmp_pat
     assert (root / "analysis" / "results.md").exists()
     problems, skipped = check(root, root / "analysis" / "out" / "numbers.json")
     assert problems == [], [str(p) for p in problems]
-    assert skipped == ["docs/paper.md", "docs/build/deck.html", "SUBMISSION.md", "video/captions.json"]
+    assert skipped == [
+        "docs/paper.md",
+        "docs/build/deck.html",
+        "SUBMISSION.md",
+        "docs/flagsmith-in-depth.md",
+        "docs/research-to-code.md",
+        "docs/method-details.md",
+        "video/captions.json",
+    ]
 
 
 def test_check_fails_on_tampered_readme(balanced: tuple[Path, dict[str, Any]], tmp_path: Path) -> None:

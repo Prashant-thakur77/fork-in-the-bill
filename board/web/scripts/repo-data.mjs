@@ -838,7 +838,7 @@ export function loadRepoData(root = REPO_ROOT) {
       kitOpenFeature: fenced(root, "README.md", /OpenFeature \(\[`kit\/forkbill\/openfeature\.py`\]/, "python"),
       tsInstall: fenced(root, "kit/ts/README.md", /## Install\n/, "bash"),
       tsBuild: fenced(root, "kit/ts/README.md", /which is built on it:/, "bash"),
-      selfhostRun: fenced(root, "README.md", /It uses a fake agent loop: no model is called and no money is spent\./, "sh"),
+      selfhostRun: fenced(root, "docs/setup.md", /It uses a fake agent loop: no model is called and no money is spent\./, "sh"),
       mcpApprove: existsSync(join(root, "kit/mcp/README.md")) && /\n### Approving\n/.test(read(root, "kit/mcp/README.md")) ? fenced(root, "kit/mcp/README.md", /### Approving\n/, "sh") : null,
       selfhostDown: S("selfhost/README.md", /^docker compose -f selfhost\/docker-compose\.yml --profile edge down -v/, { count: 1 }),
       verifyLedgerUsage: S("integrity/verify_ledger.py", /^Usage: python -m integrity\.verify_ledger/, { count: 2 }),
