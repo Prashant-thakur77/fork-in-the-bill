@@ -359,7 +359,7 @@
     "scale_unit_tests": {
       "key": "scale.unit_tests",
       "fmt": "int",
-      "text": "550"
+      "text": "567"
     },
     "scale_examples": {
       "key": "scale.examples",

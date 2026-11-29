@@ -5466,7 +5466,7 @@
     ],
     "seed": 20260201
   },
-  "generated_at": "2026-11-29T18:29:06+00:00",
+  "generated_at": "2026-11-29T18:30:04+00:00",
   "integrity": {
     "assignment": {
       "checked": 146,
@@ -5913,9 +5913,9 @@
       "output": 2297197
     },
     "transcripts": 434,
-    "unit_tests": 550,
+    "unit_tests": 567,
     "unit_tests_python": 296,
-    "unit_tests_ts": 254
+    "unit_tests_ts": 271
   },
   "skill": {
     "naive_whole_job": 8178,
@@ -5952,7 +5952,7 @@
     "usd_all_runs": 0.1766151,
     "usd_if_uncached": 0.53112
   },
-  "source_commit": "3fc276dad18e106cb982a0b507fd76098152f507",
+  "source_commit": "4f3c7eec63209fababb8227dd75601e22ba1dc80",
   "spend": {
     "by_experiment": {
       "dryrun-control": 0.145731,
