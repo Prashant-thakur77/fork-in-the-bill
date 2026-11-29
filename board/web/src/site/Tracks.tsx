@@ -104,11 +104,12 @@ function tracks(): Track[] {
       ) : (
         "Tools for an agent"
       ),
-      body: "An agent reads Flagsmith's results, applies the registered rule and proposes the rollout. Then it waits: nothing changes in Flagsmith until a person approves that exact proposal. In the recorded run a person read it at their own terminal and typed approve; the rollout followed 1.6 s later.",
+      body: "An agent reads Flagsmith's results, applies the registered rule and proposes the rollout. Then it waits: nothing changes in Flagsmith until a person approves that exact proposal. In the recorded run a person read it at their own terminal and typed approve; the rollout followed seconds later. Flagsmith's own MCP server works alongside it to inspect the project and read the rollout back.",
       figure: K.mcp ? `${K.mcp.tools.length} tools${rollout ? `, ${rollout} of them for the rule and the rollout` : ""}` : "an MCP server for any agent",
       links: (
         <>
           {repo.tracks.approvalExample && <a href={ghFile("examples/10-approval-rollout")}>The approval example</a>}
+          <a href="/flagsmith-features#mcp">Flagsmith's MCP server, with ours</a>
           {repo.tracks.approvalExample && <a href={ghFile("examples/10-approval-rollout/output-person/approve-tty.typescript")}>The person's approval, recorded</a>}
           <a href={ghFile("kit/mcp/README.md")}>kit/mcp/README.md</a>
         </>
