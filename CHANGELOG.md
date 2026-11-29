@@ -8,6 +8,7 @@ Notable changes to this project, newest first. Versions are git tags. Result fig
 
 ### Added
 
+- A real agent run of the Track 04 skill (`skills/flagsmith-preregistered-rollout/agent-run/`): Claude Sonnet 5.5 with SKILL.md and an allowlisted `bash` tool did the whole job on self-hosted Flagsmith, with the API's own token counts per call (`skill_agent_run` in `numbers.json`, D34). The failed first attempt is kept.
 - `analysis/flag_latency.py`: times how long Flagsmith takes to give a task its arm (environment flags, one identity with traits through the SDK, local evaluation with the flag-engine) and checks that local and remote evaluation agree; `flagsmith_overhead` in `numbers.json` sets it against the committed tasks' duration and cost (D33).
 - `integrity.assignment_total` in `numbers.json`: the offline re-derivation summed over every committed run.
 - Market and platform sources in `docs/references.md` (section 11), each with the exact line used.

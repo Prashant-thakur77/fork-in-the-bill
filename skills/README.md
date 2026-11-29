@@ -4,8 +4,8 @@
 
 | Criterion | Evidence |
 |---|---|
-| **Completes the whole job** | [`demo/transcript.md`](flagsmith-preregistered-rollout/demo/transcript.md), a recorded run on self-hosted Flagsmith from an empty instance: 1 inspect, 2 flag + keyed variant + metrics, 3 pre-registration (SHA-256, git commit and tag), 4 experiment created and started, 5 results, 6 the registered rule says `ship`, 7c experiment ended with `rollout_decision=variant` and a fresh identity gets `lanes_v1` with `SPLIT; weight=100.0`, 8 receipt with a cleanup plan, 9 rollback plan ready, 10 cleanup refused while code reads the flag, then the flag archived after the code change, 11 final receipt ([`demo/receipt.md`](flagsmith-preregistered-rollout/demo/receipt.md)). The run is `run-demo.sh` executing SKILL.md's commands in order, not an agent session. Test: `test_whole_job_ships_the_winner_and_leaves_a_trail` ([`tests/unit/test_flagsmith_skill.py:182`](../tests/unit/test_flagsmith_skill.py#L182)) |
-| **Token efficiency** | [The token table below](#token-count-of-the-demo-run), per step in [`demo/tokens.md`](flagsmith-preregistered-rollout/demo/tokens.md), counted with tiktoken `cl100k_base` (and `o200k_base`) by [`demo/count_tokens.py`](flagsmith-preregistered-rollout/demo/count_tokens.py) against the same job with plain CLI calls ([`demo/naive-transcript.md`](flagsmith-preregistered-rollout/demo/naive-transcript.md)). Every script prints one JSON line built from `--jq`-selected fields, e.g. the results filter at [`scripts/status.sh:43`](flagsmith-preregistered-rollout/scripts/status.sh#L43) |
+| **Completes the whole job** | A real agent did the whole job: [A real agent run](#a-real-agent-run), 9 of 9 steps, [`agent-run/run.txt`](flagsmith-preregistered-rollout/agent-run/run.txt). Also [`demo/transcript.md`](flagsmith-preregistered-rollout/demo/transcript.md), a recorded run on self-hosted Flagsmith from an empty instance: 1 inspect, 2 flag + keyed variant + metrics, 3 pre-registration (SHA-256, git commit and tag), 4 experiment created and started, 5 results, 6 the registered rule says `ship`, 7c experiment ended with `rollout_decision=variant` and a fresh identity gets `lanes_v1` with `SPLIT; weight=100.0`, 8 receipt with a cleanup plan, 9 rollback plan ready, 10 cleanup refused while code reads the flag, then the flag archived after the code change, 11 final receipt ([`demo/receipt.md`](flagsmith-preregistered-rollout/demo/receipt.md)). The run is `run-demo.sh` executing SKILL.md's commands in order, not an agent session. Test: `test_whole_job_ships_the_winner_and_leaves_a_trail` ([`tests/unit/test_flagsmith_skill.py:182`](../tests/unit/test_flagsmith_skill.py#L182)) |
+| **Token efficiency** | The real agent's API counts: [A real agent run](#a-real-agent-run) (4,355 output tokens, 16,635 tokens of context at the end, $0.0968 for the whole job). [The token table below](#token-count-of-the-demo-run), per step in [`demo/tokens.md`](flagsmith-preregistered-rollout/demo/tokens.md), counted with tiktoken `cl100k_base` (and `o200k_base`) by [`demo/count_tokens.py`](flagsmith-preregistered-rollout/demo/count_tokens.py) against the same job with plain CLI calls ([`demo/naive-transcript.md`](flagsmith-preregistered-rollout/demo/naive-transcript.md)). Every script prints one JSON line built from `--jq`-selected fields, e.g. the results filter at [`scripts/status.sh:43`](flagsmith-preregistered-rollout/scripts/status.sh#L43) |
 | **Creative use of the CLI** | [The techniques list below](#cli-techniques), each with its file and line |
 | **Safety around production changes** | [The safety list below](#safety), including [what the gate does not prevent](#what-the-gate-does-not-prevent); the gate at [`scripts/lib.sh:200`](flagsmith-preregistered-rollout/scripts/lib.sh#L200); transcript steps 2a, 4a, 7a and 10b (dry runs with the exact calls), 7b (approval without the typed environment name refused, exit 13), 9 (one-command rollback planned from the saved state) and 10a (cleanup refused while code still reads the flag). Tests: `test_approval_gate`, `test_production_needs_its_name_typed`, `test_change_request_environment_is_never_changed_directly`, `test_rollback_*`, `test_cleanup_waits_for_the_code_then_archives`, `test_flagsmith_error_is_shown_as_is_and_not_retried` |
 
@@ -91,6 +91,66 @@ with plain CLI calls and full JSON output on a second flag for the comparison. S
 shows what an agent following SKILL.md would run and read; it does not show an agent's own
 reasoning or tool choices. The recorded run used self-hosted Flagsmith 2.295.2 and CLI v2.0.0 on a
 cloud VM, bound to 127.0.0.1, and was torn down with `docker compose down -v` afterwards.
+
+## A real agent run
+
+The demo below is a script. To see the skill used by an agent, a real model did the same job:
+[`agent-run/agent.py`](flagsmith-preregistered-rollout/agent-run/agent.py) gives Claude Sonnet 5.5
+SKILL.md as its system prompt, the values the operator agreed (the same flag, variant, metrics,
+hypothesis and thresholds as the demo) as its first message, and one tool, `bash`, limited to the
+skill's scripts, `flagsmith`, `jq`, `cat`, `ls` and a few `git` subcommands. It ran on 2026-11-29
+against a fresh self-hosted Flagsmith 2.295.2 with Experimentation, in an application repository
+built the same way as the demo's.
+
+The model chose and wrote every command. The harness answered as the operator, the way the demo's
+operator did, and each answer is in the transcript: yes to the 4 plan ids the skill printed (setup,
+start, end, cleanup) with `--by "demo operator"` and the environment's name typed (`Demo`, treated
+as production); the simulated traffic (200 identities through the SDK) played right after the
+start; and, when the agent asked for it after the receipt, the code change the cleanup plan lists.
+
+| Result | |
+|---|---|
+| Completed | yes: inspect, flag with keyed variant and metrics, pre-registration (hash, commit, tag), start, status, the rule (`ship`), End Experiment with the winner and a fresh identity checked, receipt, cleanup (flag archived), final receipt |
+| Model calls (turns) | 24 |
+| Commands | 19, of which 2 refused by the skill's scripts and 1 by the harness (see below) |
+| Operator messages | 5 (4 plan approvals, 1 code change), plus the traffic note |
+
+| API usage, whole job (the API's own `usage` per call, summed) | tokens |
+|---|---:|
+| Output (everything the agent wrote: commands, plans shown to the operator, reports) | 4,355 |
+| Prompt, read from cache | 231,723 |
+| Prompt, written to cache | 12,000 |
+| Prompt, uncached input | 62 |
+| Context at the end (the last call's prompt: SKILL.md, the task, tools and every message) | 16,635 |
+| **Cost** with prompt caching, priced with [`harness/pricing.json`](../harness/pricing.json) | **$0.0968** |
+| The same tokens at the uncached input price (arithmetic, not a run) | $0.5311 |
+
+How this relates to the demo's count: the demo's 4,675 tokens (tiktoken `cl100k_base`) count the
+job's content once: SKILL.md, the commands and their output. The agent's 16,635-token final context
+holds that same kind of content plus the task, the tool definition and what the agent wrote to the
+operator, in Claude's tokenizer; the 243,785 prompt tokens are that context re-read on each of the
+24 calls, which is why prompt caching matters (95% of them were cache reads). The plain-CLI baseline
+(8,178) was not run by an agent, so there is no agent-to-agent percentage here.
+
+What went wrong, and what caught it: the agent approved the setup plan without repeating setup's
+arguments (`refused: unknown option`) and, in the same turn, ran the pre-registration before setup
+had finished (`refused: --ship lanes_v1 is not a variant`). Both were refused by the scripts before
+anything was sent; the agent re-ran them correctly. It also tried `>/dev/null`, which the harness's
+allowlist refuses. It never passed a plan id it hadn't been given.
+
+An earlier attempt (`agent-run/failed-1/`) did steps 1 to 8 and then stopped on a harness bug (the
+stand-in code change wrote into a folder `git rm` had removed). Its per-call usage was held in memory
+and lost; its cost, $0.0798, is the settled amount in the budget ledger. Both runs together cost
+$0.1766, under a per-run cap of $5 and the study's global cap.
+
+Files: [`usage.json`](flagsmith-preregistered-rollout/agent-run/usage.json) (per call and totals),
+[`calls.jsonl`](flagsmith-preregistered-rollout/agent-run/calls.jsonl),
+[`transcript.jsonl`](flagsmith-preregistered-rollout/agent-run/transcript.jsonl) (every message),
+[`commands.jsonl`](flagsmith-preregistered-rollout/agent-run/commands.jsonl),
+[`run.txt`](flagsmith-preregistered-rollout/agent-run/run.txt) (readable),
+[`receipt.md`](flagsmith-preregistered-rollout/agent-run/receipt.md) and
+[`prereg.md`](flagsmith-preregistered-rollout/agent-run/prereg.md). Keys are masked as `<env>` or
+`<redacted>`, and the folder was checked with gitleaks.
 
 ## Token count of the demo run
 
