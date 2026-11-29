@@ -2,13 +2,21 @@
 
 An agent that ends a Flagsmith experiment the way the study's rule says to, but only after a
 person approves. The agent here is [`client.mjs`](client.mjs), a scripted MCP client with no
-dependencies. It drives `forkbill-mcp` over stdio (0.2.1 now; both recordings below were made with
-0.2.0) and does everything up to the change
+dependencies. It drives `forkbill-mcp` 0.2.1 over stdio and does everything up to the change
 itself: it reads the results, applies the registered rule and writes the proposal. Its first
 attempt to apply is refused. The approval is then given at a terminal, and the second attempt
 goes through and is checked from outside the server.
 
-There are two recorded runs. In [`output-person/`](output-person/run.txt) (2026-11-29) a person
+There are three recorded runs. The main one is [`output-person-v021/`](output-person-v021/run.txt)
+(2026-11-29, `forkbill-mcp` 0.2.1, on self-hosted Flagsmith on the owner's laptop): the run stopped at the
+approval step, the owner ran `approve.sh` at their own terminal, and the server read the approver from the GitHub
+CLI's signed-in login, so the signed approval says `github:Prashant-thakur77` and `via: tty` with nothing typed
+but the word `approve`
+([`approve-tty.typescript`](output-person-v021/approve-tty.typescript),
+[`approval.json`](output-person-v021/approval.json), [`audit.jsonl`](output-person-v021/audit.jsonl)). The
+rollout followed 1.7 s after the approval and a second apply with the same approval was refused.
+
+The two earlier runs used 0.2.0, where the approver's name was passed as text. In [`output-person/`](output-person/run.txt) (2026-11-29) a person
 approved: the run stopped at the approval step, and the team's own GitHub login,
 `Prashant-thakur77`, read the proposal at a terminal of their own over SSH and typed `approve`
 4 minutes 32 seconds after it was written. In [`output/`](output/run.txt) (2026-11-28) the demo

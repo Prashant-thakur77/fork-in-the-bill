@@ -1,0 +1,30 @@
+Script started on 2026-11-29 16:13:48+05:30 [COMMAND="node /home/prashant/projects/toggle/kit/mcp/dist/src/cli.js approve rp-4756c48aa7437395" TERM="xterm-256color" TTY="/dev/pts/1" COLUMNS="87" LINES="24"]
+Rollout proposal rp-4756c48aa7437395
+
+SHIP lanes_v1: end experiment 1 ("example 10: approval before rollout (simulated traffic, not study data)") on flag ex10_routing_c with {"rollout_decision":"variant","rollout_variant":1}.
+Why: every condition of the rule registered before the experiment started (rule.json, sha256 c3ee2dd5b357) holds on Flagsmith's results as of 2026-11-29T10:42:27.978429Z:
+  [pass] primary: chance to beat control on task_cost 1.000 is at least the bar 0.95
+  [pass] guardrail: P(lanes_v1 rate - control rate > -0.2) under Beta(1,1) priors, from 58/92 and 25/108 = 1.000, at least the bar 0.9
+  [pass] no_guardrail_loss: chance to beat control on task_solved 0.999 is not below the losing line 0.05
+After: every identity gets lanes_v1 (policy lanes_v1).
+Nothing has been sent to Flagsmith. It changes only when a person approves this proposal.
+
+Details
+  proposal    sha256 4756c48aa7437395801ddbc9c96a727118c20aa39567ea4022c8a682405a47bb, written 2026-11-29T10:42:29.760Z
+  experiment  1 "example 10: approval before rollout (simulated traffic, not study data)" on flag ex10_routing_c (running when proposed)
+  Flagsmith   http://localhost:8000/api/v1/ (environment sha256:5050b3e414f77fed)
+  rule        rule.json "example 10: roll out lanes_v1 if it costs less and solves no fewer tasks", sha256 c3ee2dd5b3570b0a8e0b2dfa0df29934ce2d387611878475b81736efec104199
+              registered 2026-11-29T10:42:12.636+00:00 (audit seq 0) while the experiment was created
+  results     as of 2026-11-29T10:42:27.978429Z, raw answer sha256 04f33bb5f359fe31a559762f4685dac12484ba9923209351be483395dbc43af3
+  request     POST http://localhost:8000/api/v1/environments/{environment}/experiments/1/complete/
+              {"rollout_decision":"variant","rollout_variant":1}
+  afterwards  every identity gets lanes_v1: Flagsmith sets option 1 to 100% on the environment's own feature state and removes the experiment's segment override; the flag's own value is left as it is
+
+You are approving as github:Prashant-thakur77 (the GitHub CLI's signed-in account (gh api user)).
+Approving signs an approval for exactly this proposal (sha256 4756c48aa7437395...), usable once, for 60 minutes.
+[1G[0JType "approve" to approve it, anything else to cancel: [56Gapprove
+Approved by github:Prashant-thakur77 until 2026-11-29T11:43:51.654Z.
+Approval written to /home/prashant/projects/toggle/examples/10-approval-rollout/work/state/approvals/rp-4756c48aa7437395.json (audit seq 5).
+The agent can now call apply_rollout with proposal_id rp-4756c48aa7437395.
+
+Script done on 2026-11-29 16:13:51+05:30 [COMMAND_EXIT_CODE="0"]
