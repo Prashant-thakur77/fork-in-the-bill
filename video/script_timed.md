@@ -47,7 +47,7 @@ Total 3:58.9. Two narrators: A tells the story, B gives the evidence. Times are 
 | 2:49.0 |  | B | 434 transcripts and graded patches, published. |  |
 | 2:52.6 |  | B | 1,762,767 graded test results. CI green. |  |
 | 2:57.1 | research | B | Four more checks, in code: an always-valid test, a specification curve, a cost frontier, a Merkle proof for any task. | The real charts (always-valid test, specification curve, frontier) and the Merkle proof in the terminal |
-| 3:04.9 | track2 | B | Track two: an agent. | Track 02, recorded demo run read from examples/10-approval-rollout: the MCP tools, the proposal, the refused apply, the approval prompt, the applied rollout and its time |
+| 3:04.9 | track2 | B | Track two: an agent. | Track 02, recorded run read from examples/10-approval-rollout/output-person: the MCP tools, the proposal, the refused apply, the prompt a person answered at their own terminal, the applied rollout and its times |
 | 3:07.2 |  | B | Through its own MCP server, it reads Flagsmith's results, applies the written rule and proposes the rollout. |  |
 | 3:13.6 |  | B | Then it stops, until a person approves. |  |
 | 3:17.7 | track3 | A | Track three: open source. | Track 03, recorded run read from docs/self-hosted-starter: the quickstart log, the self-hosted dashboard, the sample app, the results page, the examples run against it |
