@@ -1,0 +1,26 @@
+{
+  "$comment": "Site experiment 1 body (prereg/experiment-site-1.md): the home hero's main button, on real visitors. Ids come from flagsmith/site-ids.json (site_setup.sh). Created by site_create_experiment.sh.",
+  "feature": "@feature_id:site_home_cta",
+  "name": "site1: home hero main button, Use it on your agent (use_it) vs Open the board",
+  "hypothesis": "@hypothesis",
+  "metrics": [
+    {
+      "metric": "@metric_id:site_hero_click",
+      "expected_direction": "increase"
+    }
+  ],
+  "experiment_rollout": {
+    "enabled": true,
+    "rollout_percentage": 100,
+    "feature_state_value": {
+      "type": "string",
+      "value": "board"
+    },
+    "multivariate_feature_state_values": [
+      {
+        "multivariate_feature_option": "@variant_id:site_home_cta:use_it",
+        "percentage_allocation": 50
+      }
+    ]
+  }
+}

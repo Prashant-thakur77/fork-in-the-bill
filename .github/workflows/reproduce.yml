@@ -69,6 +69,7 @@ jobs:
           check_tag prereg-exp2 prereg/experiment-2.md
           check_tag prereg-exp3 prereg/experiment-3.md
           check_tag prereg-exp4 prereg/experiment-4.md
+          check_tag prereg-site1 prereg/experiment-site-1.md
           echo "| Registrations | every file matches HASHES.txt and its prereg tag |" >> checks.md
 
       - name: ledgers and arms of every committed run
