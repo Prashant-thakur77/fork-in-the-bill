@@ -1,0 +1,10 @@
+{"turn": 1, "usd": 0.00048315, "input": 4, "cache_write_5m": 3086, "cache_write_1h": 0, "cache_read": 0, "output": 194}
+{"turn": 2, "usd": 0.00012569, "input": 2, "cache_write_5m": 485, "cache_write_1h": 0, "cache_read": 3086, "output": 68}
+{"turn": 3, "usd": 7.891e-05, "input": 2, "cache_write_5m": 92, "cache_write_1h": 0, "cache_read": 3571, "output": 63}
+{"turn": 4, "usd": 0.00035508, "input": 2, "cache_write_5m": 1134, "cache_write_1h": 0, "cache_read": 3663, "output": 353}
+{"turn": 5, "usd": 0.00013867, "input": 2, "cache_write_5m": 384, "cache_write_1h": 0, "cache_read": 4797, "output": 85}
+{"turn": 6, "usd": 0.00048463, "input": 2, "cache_write_5m": 437, "cache_write_1h": 0, "cache_read": 5181, "output": 756}
+{"turn": 7, "usd": 0.00024433, "input": 4, "cache_write_5m": 802, "cache_write_1h": 0, "cache_read": 5618, "output": 175}
+{"turn": 8, "usd": 0.00021428, "input": 2, "cache_write_5m": 395, "cache_write_1h": 0, "cache_read": 6420, "output": 201}
+{"turn": 9, "usd": 0.0001826, "input": 2, "cache_write_5m": 442, "cache_write_1h": 0, "cache_read": 6815, "output": 118}
+{"turn": 10, "usd": 0.00036677, "input": 2, "cache_write_5m": 344, "cache_write_1h": 0, "cache_read": 7257, "output": 502}
