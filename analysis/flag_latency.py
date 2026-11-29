@@ -40,7 +40,7 @@ from flagsmith.local_evaluation import LocalEvaluation
 from harness.schema import FLAG_ROUTING
 
 EDGE = "https://edge.api.flagsmith.com/api/v1/"
-CLIENT_LABEL = "laptop, India, mobile network"
+CLIENT_LABEL = "one laptop on a mobile network"
 WARMUP = 5
 # Shaped like the traits the runner sends for a task (harness/policy.py); the values are made up.
 BENCH_TRAITS: dict[str, Any] = {

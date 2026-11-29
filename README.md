@@ -19,8 +19,8 @@
 | **<!--n:exp1.delta.cost_per_solve_pct:pct1-->−52.2%<!--/n-->** cost per solved bug in experiment 1 | **<!--n:scale.tasks_run:int-->468<!--/n-->** task records on real SWE-bench-Live bug fixes in **<!--n:scale.languages:int-->8<!--/n-->** languages | **<!--n:integrity.assignment_total.matched:int-->430<!--/n--> of <!--n:integrity.assignment_total.checked:int-->430<!--/n-->** recorded arms re-derived offline with Flagsmith's own engine |
 | **<!--n:exp3.delta.cost_per_solve_pct:pct1-->−51.7%<!--/n-->** in the registered replication on new tasks | **<!--n:scale.model_calls:int-->6,344<!--/n-->** model calls and **<!--n:scale.tokens:int-->43,084,065<!--/n-->** tokens, each priced | **<!--n:scale.ledger_records:int-->1,313<!--/n-->** hash-chained ledger records, a Merkle root per run |
 | **<!--n:replication.pooled.cost_per_solve_pct:pct1-->−52.5%<!--/n-->** pooled over **<!--n:replication.pooled.n:int-->266<!--/n-->** tasks (secondary) | **<!--n:scale.tests_executed:int-->1,762,767<!--/n-->** test results read by the grader | **<!--n:scale.env_snapshots:int-->122<!--/n-->** Flagsmith environment snapshots; the routing flag unchanged within every run |
-| **<!--n:exp1.flagsmith.chance_to_beat_control_cost:prob1-->100.0%<!--/n-->** and **<!--n:exp3.flagsmith.chance_to_beat_control_cost:prob1-->100.0%<!--/n-->**: Flagsmith's chance to beat control, experiments 1 and 3 | **<!--n:scale.events_sent:int-->1,495<!--/n-->** events sent to Flagsmith | **<!--n:scale.unit_tests:int-->520<!--/n-->** unit tests and a figure-consistency gate on every commit |
-| Three pre-registered experiments, three decisions applied in Flagsmith: <!--n:exp1.decision.ship:str-->lanes_v1<!--/n-->, <!--n:exp2.decision.ship:str-->control<!--/n-->, <!--n:exp3.decision.ship:str-->lanes_v1<!--/n--> | **<!--n:spend.total_usd:usd2-->$23.34<!--/n-->** total model spend | **<!--n:flagsmith_overhead.per_task.remote_share_of_median_task_pct:f3-->0.064<!--/n-->%** of a task's time spent reading its arm from Flagsmith |
+| **<!--n:exp1.flagsmith.chance_to_beat_control_cost:prob1-->100.0%<!--/n-->** and **<!--n:exp3.flagsmith.chance_to_beat_control_cost:prob1-->100.0%<!--/n-->**: Flagsmith's chance to beat control, experiments 1 and 3 | **<!--n:scale.events_sent:int-->1,495<!--/n-->** events sent to Flagsmith | **<!--n:scale.unit_tests:int-->523<!--/n-->** unit tests and a figure-consistency gate on every commit |
+| Three pre-registered experiments, three decisions applied in Flagsmith: <!--n:exp1.decision.ship:str-->lanes_v1<!--/n-->, <!--n:exp2.decision.ship:str-->control<!--/n-->, <!--n:exp3.decision.ship:str-->lanes_v1<!--/n--> | **<!--n:spend.total_usd:usd2-->$23.34<!--/n-->** total model spend | **<!--n:flagsmith_overhead.per_task.remote_share_of_median_task_pct:f3-->0.064<!--/n-->%** of a task's time spent reading its arm from Flagsmith (measured from one laptop after the study, not on the runner) |
 
 Every figure in this README is filled from [`numbers.json`](analysis/out/numbers.json) by `make analyse`, and CI fails if one goes stale.
 
@@ -54,7 +54,7 @@ uv run python -m analysis.check_consistency                                   # 
 - **Agents multiply the tokens.** "agents typically use about 4× more tokens than chat interactions" ([Anthropic Engineering](https://www.anthropic.com/engineering/multi-agent-research-system), June 2025).
 - **Almost every developer is in.** "84% of respondents are using or planning to use AI tools in their development process", and "51% of professional developers use AI tools daily" ([Stack Overflow Developer Survey 2025](https://survey.stackoverflow.co/2025/ai)).
 - **Routing is known to save money on benchmarks** ([FrugalGPT](https://arxiv.org/abs/2305.05176), [RouteLLM](https://arxiv.org/abs/2406.18665)). What a team cannot take from a paper is whether it holds for its own agent on its own work without losing fixes. That takes a controlled experiment, and a feature-flag platform is where a team already decides who gets which version.
-- **What this project measured.** On real bug fixes, the cost per solved bug fell by about half, twice, with the solve-rate guardrail passing both times. As arithmetic on the measured figures, a thousand solved bugs cost <!--n:projection.per_1000_solved.control:usd2-->$175.28<!--/n--> with the frontier model on every lane and <!--n:projection.per_1000_solved.lanes_v1:usd2-->$83.75<!--/n--> with the small worker ([projection](#by-the-numbers)). Flagsmith made each call in <!--n:flagsmith_overhead.per_task.remote_share_of_median_task_pct:f3-->0.064<!--/n-->% of a task's time ([measured](docs/flagsmith-in-depth.md#what-flagsmith-costs-per-task-measured)).
+- **What this project measured.** On real bug fixes, the cost per solved bug fell by about half, twice, with the solve-rate guardrail passing both times. As arithmetic on the measured figures, a thousand solved bugs cost <!--n:projection.per_1000_solved.control:usd2-->$175.28<!--/n--> with the frontier model on every lane and <!--n:projection.per_1000_solved.lanes_v1:usd2-->$83.75<!--/n--> with the small worker ([projection](#by-the-numbers)). Reading the arm from Flagsmith took <!--n:flagsmith_overhead.per_task.remote_share_of_median_task_pct:f3-->0.064<!--/n-->% of a task's time, measured from one laptop after the study, not on the runner ([measured](docs/flagsmith-in-depth.md#what-flagsmith-costs-per-task-measured)).
 
 ## What makes this different
 
@@ -106,7 +106,7 @@ The project is entered in all four tracks; each track's case, criterion by crite
 
 A coding agent spends most of its tokens on work that needs little judgement: searching a repository, reading long files, running a test suite and reading the log. If that work runs on the same frontier model that plans the fix, the bill for the cheap work is paid at the frontier price.
 
-The price gap is large. In [`harness/pricing.json`](harness/pricing.json) (copied from the [provider's pricing page](https://platform.claude.com/docs/en/about-claude/pricing) on 2026-11-27), Claude Sonnet 5.5 costs $2 per million input tokens and $10 per million output tokens, and Claude Haiku 5.5 costs $0.10 and $0.50, a 20x difference. In this project's own pilot ([`prereg/pilot-report.md`](prereg/pilot-report.md)), the delegate lane accounted for 61% of the all-Sonnet arm's cost.
+The price gap is large. In [`harness/pricing.json`](harness/pricing.json) (copied from the [provider's pricing page](https://platform.claude.com/docs/en/about-claude/pricing) on 2026-11-27), Claude Sonnet 5.5 costs $2 per million input tokens and $10 per million output tokens, and Claude Haiku 5.5 costs $0.10 and $0.50, a 20x difference. In this project's own pilot ([`prereg/pilot-report.md`](prereg/pilot-report.md)), the delegate lane accounted for 61% of the all-Sonnet arm's cost, and in experiment 1 for <!--n:exp1.arms.control.delegate_share_cost:prob1-->62.5%<!--/n-->.
 
 Moving that lane to the small model is the obvious saving. The open question is whether the agent then solves fewer tasks, so that each solved task costs the same or more. A routing claim measured on someone else's benchmark doesn't answer that for your own work. A controlled experiment on real tasks, with the arm chosen by something other than the person running it, does.
 
@@ -181,7 +181,7 @@ Why it is a strong Track 01 entry: one question answered three times on one flag
 
 ### Track 02: an agent that proposes the winner and waits for a person
 
-`forkbill-mcp` 0.2.1 ([npm](https://www.npmjs.com/package/forkbill-mcp)) gives any MCP client five tools that end a Flagsmith experiment with a person in the middle. The agent does the reading and the arithmetic. A person makes the change.
+`forkbill-mcp` 0.2.1 ([npm](https://www.npmjs.com/package/forkbill-mcp)) gives any MCP client five tools that end a Flagsmith experiment with a person in the middle. The agent does the reading and the arithmetic. A person makes the change. The recorded person approval was made with 0.2.0, where the name was passed with `--as`; 0.2.1 reads it from the GitHub login instead.
 
 | Criterion | What this entry does | Evidence |
 |---|---|---|
@@ -384,7 +384,7 @@ Every figure here is counted from the committed runs and the repository by `make
 | Flagsmith environment snapshots | <!--n:scale.env_snapshots:int-->122<!--/n--> |
 | Planner transcripts and graded patches published | <!--n:scale.transcripts:int-->434<!--/n--> |
 | Repositories and languages in experiment 1 | <!--n:scale.repos:int-->67<!--/n--> repositories, <!--n:scale.languages:int-->8<!--/n--> languages |
-| Unit tests in the repository (Python and TypeScript) | <!--n:scale.unit_tests:int-->520<!--/n--> |
+| Unit tests in the repository (Python and TypeScript) | <!--n:scale.unit_tests:int-->523<!--/n--> |
 | Runnable examples, npm packages, tagged registrations | <!--n:scale.examples:int-->10<!--/n--> examples, <!--n:scale.npm_packages:int-->2<!--/n--> packages, <!--n:scale.prereg_tags:int-->4<!--/n--> registrations |
 
 </details>

@@ -2,7 +2,7 @@
   "what": "time for this client to get agent_routing for one identity from Flagsmith, three ways",
   "measured_at": "2026-11-29T06:13:31+00:00",
   "finished_at": "2026-11-29T06:13:49+00:00",
-  "client": "laptop, India, mobile network",
+  "client": "one laptop on a mobile network",
   "edge_api_host": "edge.api.flagsmith.com",
   "versions": {
     "flagsmith": "6.7.0",

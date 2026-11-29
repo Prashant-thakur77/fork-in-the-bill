@@ -99,7 +99,7 @@ Flagsmith assigns a variant by hashing the identity, so the arm each task should
 
 ## What Flagsmith costs per task (measured)
 
-Measured after the study ([D33](../DECISIONS.md#d33-what-flagsmith-costs-per-task-measured-after-the-study)) with [`analysis/flag_latency.py`](../analysis/flag_latency.py), from one client (a laptop on a mobile network in India) against the study's own Flagsmith Cloud environment, at <!--n:flagsmith_overhead.measured_at:str-->2026-11-29T06:13:31+00:00<!--/n-->. Each call is timed on its own, after warm-up calls. The runner itself ran on AWS in us-east-1, which was shut down after the study, so these are this client's figures, not the runner's.
+Measured after the study ([D33](../DECISIONS.md#d33-what-flagsmith-costs-per-task-measured-after-the-study)) with [`analysis/flag_latency.py`](../analysis/flag_latency.py), from one client (a laptop on a mobile network) against the study's own Flagsmith Cloud environment, at <!--n:flagsmith_overhead.measured_at:str-->2026-11-29T06:13:31+00:00<!--/n-->. Each call is timed on its own, after warm-up calls. The runner itself ran on AWS in us-east-1, which was shut down after the study, so these are this client's figures, not the runner's.
 
 | How a task's arm is read | p50 | p90 | Calls timed |
 |---|---|---|---|

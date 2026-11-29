@@ -5212,7 +5212,7 @@
       "checked": 60,
       "matched": 60
     },
-    "client": "laptop, India, mobile network",
+    "client": "one laptop on a mobile network",
     "document_fetch_ms": {
       "max": 104.49752098065801,
       "mean": 73.27309200384964,
@@ -5466,7 +5466,7 @@
     ],
     "seed": 20260201
   },
-  "generated_at": "2026-11-29T07:22:58+00:00",
+  "generated_at": "2026-11-29T10:21:44+00:00",
   "integrity": {
     "assignment": {
       "checked": 146,
@@ -5913,8 +5913,8 @@
       "output": 2297197
     },
     "transcripts": 434,
-    "unit_tests": 520,
-    "unit_tests_python": 276,
+    "unit_tests": 523,
+    "unit_tests_python": 279,
     "unit_tests_ts": 244
   },
   "skill": {
@@ -5952,7 +5952,7 @@
     "usd_all_runs": 0.1766151,
     "usd_if_uncached": 0.53112
   },
-  "source_commit": "f97ecc1770f8649fe817b9941b27b68cfea35007",
+  "source_commit": "9fb0724cf87a20791a032ec13e8f17cab24b48b4",
   "spend": {
     "by_experiment": {
       "dryrun-control": 0.145731,
