@@ -35,6 +35,7 @@ from analysis.render_docs import process as render_process
 from analysis.scale import build_pricing, build_scale
 from analysis.to_parquet import convert_all, read_jsonl
 from harness import cost
+from harness.schema import run_routing_flag
 from integrity.prove import export as export_proofs
 from integrity.verify_assignment import verify as verify_assignment
 from integrity.verify_ledger import verify as verify_ledger
@@ -850,15 +851,16 @@ def projection_block(exp: dict[str, Any]) -> dict[str, Any]:
 ROUTING_FEATURES = ("agent_routing", "routing_kill")
 
 
-def routing_config_digest(path: Path) -> str:
+def routing_config_digest(path: Path, routing: str = "agent_routing") -> str:
     """Hash of what decides a task's arm in one environment snapshot: the environment values and weights of
     the routing flag and its kill switch, and every segment override of them with that segment's rules.
     Other flags (for example the site's notice text) can change without changing this digest."""
+    names = (routing, "routing_kill")
     doc = json.loads(path.read_text(encoding="utf-8"))
-    env = [fs for fs in doc.get("feature_states", []) if fs.get("feature", {}).get("name") in ROUTING_FEATURES]
+    env = [fs for fs in doc.get("feature_states", []) if fs.get("feature", {}).get("name") in names]
     segments = []
     for seg in doc.get("project", {}).get("segments", []):
-        states = [fs for fs in seg.get("feature_states", []) if fs.get("feature", {}).get("name") in ROUTING_FEATURES]
+        states = [fs for fs in seg.get("feature_states", []) if fs.get("feature", {}).get("name") in names]
         if states:
             segments.append({"name": seg.get("name"), "rules": seg.get("rules"), "feature_states": states})
     blob = json.dumps({"environment": env, "segments": segments}, sort_keys=True, separators=(",", ":"))
@@ -879,7 +881,7 @@ def integrity_block(runs: Path, primary: str) -> dict[str, Any]:
             "task_done_records": rep.task_done_records,
             "env_snapshots": len(snaps),
             "env_snapshot_distinct_hashes": len(digests),
-            "routing_config_distinct_hashes": len({routing_config_digest(p) for p in snaps}),
+            "routing_config_distinct_hashes": len({routing_config_digest(p, run_routing_flag(run_dir)) for p in snaps}),
             "ledger_ok": rep.ok,
             "ledger_errors": rep.errors[:20],
             "assignment": assignment_check(run_dir) if (run_dir / "env").is_dir() else None,

@@ -6,8 +6,10 @@ field rename shows up as a type error instead of a silently missing column.
 
 from __future__ import annotations
 
+import json
 import os
 from enum import StrEnum
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -15,6 +17,25 @@ from pydantic import BaseModel, ConfigDict, Field
 # Flagsmith names. The flag value of each variation is a RoutingPolicy as JSON.
 FLAG_ROUTING = "agent_routing"
 FLAG_KILL = "routing_kill"
+ROUTING_FLAG_ENV = "FORKBILL_ROUTING_FLAG"
+
+
+def routing_flag() -> str:
+    """The flag a run reads its routing policy from: `agent_routing`, unless the run sets
+    FORKBILL_ROUTING_FLAG (the worker's `--routing-flag`). Experiment 5 runs on its own flag so it
+    can run alongside experiment 4 (prereg/experiment-5-amendment-1.md)."""
+    return os.environ.get(ROUTING_FLAG_ENV) or FLAG_ROUTING
+
+
+def run_routing_flag(run_dir: Path) -> str:
+    """The routing flag a run recorded in its meta.json (runs before experiment 5 used the default)."""
+    meta = run_dir / "meta.json"
+    if meta.exists():
+        value = json.loads(meta.read_text(encoding="utf-8")).get("routing_flag")
+        if value:
+            return str(value)
+    return FLAG_ROUTING
+
 
 # Event names sent to Flagsmith; metric definitions in flagsmith/metrics.json match these exactly.
 EVENT_COST = "task_cost"

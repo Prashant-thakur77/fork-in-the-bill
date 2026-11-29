@@ -20,7 +20,7 @@ from typing import Annotated, Any
 
 import typer
 
-from harness.schema import FLAG_KILL, FLAG_ROUTING, LedgerKind
+from harness.schema import FLAG_KILL, LedgerKind, routing_flag
 from integrity.canonical import canonical_json
 from integrity.ledger import Ledger
 
@@ -77,12 +77,12 @@ def flag_summary(doc: dict[str, Any]) -> dict[str, Any]:
 
     for fs in doc.get("feature_states") or []:
         name = fs["feature"]["name"]
-        if name in (FLAG_ROUTING, FLAG_KILL):
+        if name in (routing_flag(), FLAG_KILL):
             summary[name] = state(fs)
     for seg in (doc.get("project") or {}).get("segments") or []:
         for fs in seg.get("feature_states") or []:
             name = fs["feature"]["name"]
-            if name in (FLAG_ROUTING, FLAG_KILL):
+            if name in (routing_flag(), FLAG_KILL):
                 summary[f"{name}@segment:{seg['id']}"] = state(fs)
     return summary
 

@@ -33,7 +33,7 @@ from harness.budget import BudgetExceeded, Ledgerish, TaskBudget
 from harness.events import emit_task_events
 from harness.lanes import LaneCaller
 from harness.policy import Assignment, FlagsmithLike, assign, load_policy_file, make_client
-from harness.schema import CallRecord, Lane, LedgerKind, Outcome, TaskRecord, identity_for
+from harness.schema import CallRecord, Lane, LedgerKind, Outcome, TaskRecord, identity_for, routing_flag
 from harness.tools.sandbox import ExecResult as SbExec
 from integrity.ledger import Ledger
 from runner.containers import Docker, Limits, TaskContainer
@@ -420,6 +420,9 @@ def run(
     identity_prefix: Annotated[
         str | None, typer.Option(help="Flagsmith identity prefix for this run (default swelive:)")
     ] = None,
+    routing_flag_name: Annotated[
+        str | None, typer.Option("--routing-flag", help="routing flag for this run (default agent_routing)")
+    ] = None,
     valid_report: Annotated[
         list[Path] | None,
         typer.Option(help="run only tasks valid in these reports, enqueuing more as they pass validation"),
@@ -428,6 +431,8 @@ def run(
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     if identity_prefix:
         os.environ["FORKBILL_IDENTITY_PREFIX"] = identity_prefix
+    if routing_flag_name:
+        os.environ["FORKBILL_ROUTING_FLAG"] = routing_flag_name
     run_dir = Path("runs") / exp
     run_dir.mkdir(parents=True, exist_ok=True)
     instances = {i.instance_id: i for p in pool for i in read_pool(p)}
@@ -449,6 +454,7 @@ def run(
                     "started_at": now(),
                     "flagsmith_experiment_id": os.environ.get("FLAGSMITH_EXPERIMENT_ID"),
                     "identity_prefix": identity_for(""),
+                    "routing_flag": routing_flag(),
                 },
                 indent=1,
             )

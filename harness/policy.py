@@ -11,7 +11,7 @@ from typing import Literal, Protocol
 
 from pydantic import ValidationError
 
-from harness.schema import FLAG_KILL, FLAG_ROUTING, RoutingPolicy
+from harness.schema import FLAG_KILL, RoutingPolicy, routing_flag
 
 log = logging.getLogger(__name__)
 
@@ -88,7 +88,7 @@ def assign(client: FlagsmithLike, identity: str, traits: dict[str, object], cont
         log.warning("routing_kill is on: %s runs control without exposure", identity)
         return Assignment("control", control, "kill_switch")
 
-    flag = client.get_experiment_flag(FLAG_ROUTING, identifier=identity, traits=traits)
+    flag = client.get_experiment_flag(routing_flag(), identifier=identity, traits=traits)
     # With max_buffer_items=1 the SDK drops the oldest buffered event when a second is tracked
     # before the first is sent, so the exposure is flushed before anything else is tracked.
     client.flush_events()
@@ -97,7 +97,11 @@ def assign(client: FlagsmithLike, identity: str, traits: dict[str, object], cont
         policy = parse_policy(flag.value)
     except (ValidationError, json.JSONDecodeError, TypeError) as exc:
         log.error(
-            "invalid %s value for %s (variant %s): %s; failing closed to control", FLAG_ROUTING, identity, variant, exc
+            "invalid %s value for %s (variant %s): %s; failing closed to control",
+            routing_flag(),
+            identity,
+            variant,
+            exc,
         )
         return Assignment(variant, control, "fail_closed")
     return Assignment(variant, policy, "experiment")

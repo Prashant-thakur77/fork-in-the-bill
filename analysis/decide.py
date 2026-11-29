@@ -101,7 +101,7 @@ def run(
     numbers_path: Path = Path("analysis/out/numbers.json"),
     prereg_dir: Path = Path("prereg"),
     ids_path: Path = Path("flagsmith/ids.json"),
-    flag: str = "agent_routing",
+    flag: str | None = None,
     api: Any = _cli_api,
 ) -> dict[str, Any]:
     numbers = json.loads(numbers_path.read_text(encoding="utf-8"))
@@ -110,6 +110,7 @@ def run(
     experiment_id = meta.get("flagsmith_experiment_id")
     if not experiment_id:
         raise DecisionError(f"runs/{exp}/meta.json has no flagsmith_experiment_id")
+    flag = flag or meta.get("routing_flag") or "agent_routing"
     variant_ids = json.loads(ids_path.read_text(encoding="utf-8")).get("variants", {}).get(flag, {})
     fields = complete_fields(decision["ship"], variant_ids)
 

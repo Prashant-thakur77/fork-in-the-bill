@@ -27,7 +27,7 @@ from flag_engine import engine
 from flagsmith.api.types import EnvironmentModel
 from flagsmith.local_evaluation import LocalEvaluation
 
-from harness.schema import FLAG_ROUTING
+from harness.schema import FLAG_ROUTING, run_routing_flag
 from integrity.canonical import canonical_json
 
 DEFAULT_VARIANT = "control"  # the engine's name for the remainder bucket of a multivariate flag
@@ -215,7 +215,8 @@ def read_records(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n") if line.strip()]
 
 
-def verify(run_dir: Path, env_file: Path | None = None, flag: str = FLAG_ROUTING) -> AssignmentReport:
+def verify(run_dir: Path, env_file: Path | None = None, flag: str | None = None) -> AssignmentReport:
+    flag = flag or run_routing_flag(run_dir)
     env_path = env_file or first_snapshot(run_dir)
     doc: dict[str, Any] = json.loads(env_path.read_text(encoding="utf-8"))
     evaluator = EngineEvaluator(doc)
