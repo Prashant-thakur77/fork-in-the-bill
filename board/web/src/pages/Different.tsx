@@ -197,7 +197,7 @@ export const ROWS: Row[] = [
         infrastructure for running experiments on a live system). The loop is published as a kit and a server anyone can install.
       </>
     ),
-    figure: repo.scale.packages.length ? [repo.scale.packages.map((p) => p.name).join(" · "), `npm, ${repo.scale.packages[0]!.version}`] : undefined,
+    figure: repo.scale.packages.length ? [repo.scale.packages.map((p) => p.name).join(" · "), `npm, ${repo.scale.packages.map((p) => p.version).join(" · ")}`] : undefined,
     evidence: (
       <>
         <Link to="/results#end-experiment">The rollout</Link> · <Link to="/use-it">Use it</Link>

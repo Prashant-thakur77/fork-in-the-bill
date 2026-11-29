@@ -326,7 +326,7 @@ login cannot approve.
 | `FLAGSMITH_BIN` | The Flagsmith CLI, with `FORKBILL_ADMIN_VIA=cli`. | `flagsmith` |
 | `FORKBILL_STATE_DIR` | Proposals, approvals, saved results and `audit.jsonl`. | `~/.forkbill` |
 | `FORKBILL_APPROVAL_SECRET` | The approval secret, 32 characters or more. `FORKBILL_APPROVAL_SECRET_FILE` reads it from a file instead. | none |
-| `FORKBILL_GITHUB_REPO`, `FORKBILL_APPROVERS` | Approval by issue comment: the repository and the logins allowed to approve. | off |
+| `FORKBILL_GITHUB_REPO`, `FORKBILL_APPROVERS` | Approval by issue comment: the repository, and the GitHub logins allowed to approve. Since 0.2.1, `FORKBILL_APPROVERS` also limits approvals at a terminal to those logins (read from the GitHub CLI). | off |
 | `FORKBILL_GITHUB_APPROVAL_MINUTES`, `FORKBILL_GH_BIN` | How long an approving comment counts, and the GitHub CLI. | 1440, `gh` |
 
 ```json

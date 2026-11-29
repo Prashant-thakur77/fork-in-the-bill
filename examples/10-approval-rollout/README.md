@@ -2,7 +2,8 @@
 
 An agent that ends a Flagsmith experiment the way the study's rule says to, but only after a
 person approves. The agent here is [`client.mjs`](client.mjs), a scripted MCP client with no
-dependencies. It drives `forkbill-mcp` 0.2.0 over stdio and does everything up to the change
+dependencies. It drives `forkbill-mcp` over stdio (0.2.1 now; both recordings below were made with
+0.2.0) and does everything up to the change
 itself: it reads the results, applies the registered rule and writes the proposal. Its first
 attempt to apply is refused. The approval is then given at a terminal, and the second attempt
 goes through and is checked from outside the server.

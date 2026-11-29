@@ -2,11 +2,11 @@
 
 This page takes you from a clone to four checks: the registrations are the ones that were tagged, the run ledgers are intact, every task ran the arm Flagsmith's hashing gives it, and the published numbers come out of the committed logs again. None of it needs a Flagsmith key, a model key, Docker or any money. After the install, the checks take under a minute of compute.
 
-The output shown here was captured on 27 November 2026 at the commit tagged `v0.2.0`, with the release tooling from this branch on top. Counts will grow when experiment 2 is added; the experiment 1 figures will not change.
+The output shown here was captured on 27 November 2026 at the commit tagged `v0.2.0`, with the release tooling from this branch on top. Later runs (experiments 2 and 3, the rollout) added to the counts; the experiment 1 figures did not change.
 
 ## What you need
 
-Python 3.12 or newer, [uv](https://docs.astral.sh/uv/), git and make. The clone is about 350 MB because the run logs are committed.
+Python 3.12 or newer, [uv](https://docs.astral.sh/uv/), git and make. The clone is about 570 MB because the run logs are committed; `git clone --filter=blob:limit=5m` skips the largest logs if you only want the code and docs (the checks below need the full logs).
 
 If you would rather not install anything, open the repository in a GitHub codespace. [`.devcontainer/devcontainer.json`](../.devcontainer/devcontainer.json) builds a container with Python 3.12, uv and Node 22 and runs the `uv sync` below for you, so you can start at step 2. The steps on this page were also run in that container's base image, on Python 3.12.16, and gave the same Merkle roots and the same comparison result as the laptop the excerpts come from.
 

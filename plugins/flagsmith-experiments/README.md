@@ -14,9 +14,8 @@ A Claude Code plugin with two Flagsmith tools from this repository:
 /plugin install flagsmith-experiments@fork-in-the-bill
 ```
 
-The marketplace add clones the whole repository, about 570 MB because the run logs are committed. To fetch only the plugin (about 2 MB), add it from a shell instead: `claude plugin marketplace add Prashant-thakur77/fork-in-the-bill --sparse .claude-plugin plugins`.
-
-From a shell: `claude plugin marketplace add Prashant-thakur77/fork-in-the-bill --sparse .claude-plugin plugins`, then
+The marketplace add clones the whole repository, about 570 MB because the run logs are committed. To fetch only the plugin (about 2 MB), add it from a shell instead:
+`claude plugin marketplace add Prashant-thakur77/fork-in-the-bill --sparse .claude-plugin plugins`, then
 `claude plugin install flagsmith-experiments@fork-in-the-bill`.
 
 The skill runs as `/flagsmith-experiments:flagsmith-preregistered-rollout`, or on its own when you
@@ -33,7 +32,7 @@ which it treats as not set. Export the ones you need before starting Claude Code
 |---|---|
 | The routing tools | `FLAGSMITH_SERVER_KEY`; for self-hosted Flagsmith also `FLAGSMITH_SDK_API_URL` and `FLAGSMITH_EVENTS_API_URL`; optional `FLAGSMITH_EDGE_API_URL`, `FORKBILL_MODE`, `FORKBILL_FLAG`, `FORKBILL_KILL_FLAG`, `FORKBILL_PRICING_FILE`, `FORKBILL_REQUEST_TIMEOUT_SECONDS`, `FORKBILL_RETRIES`, `FORKBILL_LOG_LEVEL` |
 | The rollout tools | `FLAGSMITH_ENVIRONMENT`, `FLAGSMITH_ADMIN_API_URL`, `FLAGSMITH_ADMIN_API_KEY` (or `FORKBILL_ADMIN_VIA=cli` with `FLAGSMITH_BIN`), `FORKBILL_APPROVAL_SECRET_FILE` (or `FORKBILL_APPROVAL_SECRET`), optional `FORKBILL_STATE_DIR` |
-| Approval by GitHub comment | `FORKBILL_GITHUB_REPO`, `FORKBILL_APPROVERS`, optional `FORKBILL_GITHUB_APPROVAL_MINUTES`, `FORKBILL_GH_BIN` |
+| Approval by GitHub comment, and who may approve | `FORKBILL_GITHUB_REPO`, `FORKBILL_APPROVERS` (the GitHub logins allowed to approve, by comment or at a terminal), optional `FORKBILL_GITHUB_APPROVAL_MINUTES`, `FORKBILL_GH_BIN` |
 
 What each one means is in [`kit/mcp/README.md`](../../kit/mcp/README.md#configuration). The
 person who approves a rollout runs `npx forkbill-mcp@0.2.1 approve <id>` at their own terminal
