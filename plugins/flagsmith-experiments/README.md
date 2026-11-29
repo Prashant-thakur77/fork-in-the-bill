@@ -14,7 +14,9 @@ A Claude Code plugin with two Flagsmith tools from this repository:
 /plugin install flagsmith-experiments@fork-in-the-bill
 ```
 
-From a shell: `claude plugin marketplace add Prashant-thakur77/fork-in-the-bill`, then
+The marketplace add clones the whole repository, about 570 MB because the run logs are committed. To fetch only the plugin (about 2 MB), add it from a shell instead: `claude plugin marketplace add Prashant-thakur77/fork-in-the-bill --sparse .claude-plugin plugins`.
+
+From a shell: `claude plugin marketplace add Prashant-thakur77/fork-in-the-bill --sparse .claude-plugin plugins`, then
 `claude plugin install flagsmith-experiments@fork-in-the-bill`.
 
 The skill runs as `/flagsmith-experiments:flagsmith-preregistered-rollout`, or on its own when you

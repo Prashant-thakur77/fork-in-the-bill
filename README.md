@@ -201,6 +201,8 @@ The server and the [Track 04 skill](#track-04-the-flagsmith-skill) install toget
 /plugin install flagsmith-experiments@fork-in-the-bill
 ```
 
+The marketplace add clones the whole repository, about 570 MB because the run logs are committed. To fetch only the plugin (about 2 MB), add it from a shell instead: `claude plugin marketplace add Prashant-thakur77/fork-in-the-bill --sparse .claude-plugin plugins`.
+
 The plugin starts `npx -y forkbill-mcp@0.2.1` and holds no keys: it passes the server's variables through from the environment Claude Code starts in. Export `FLAGSMITH_SERVER_KEY` for the routing tools (plus `FLAGSMITH_SDK_API_URL` and `FLAGSMITH_EVENTS_API_URL` for self-hosted Flagsmith), and `FLAGSMITH_ENVIRONMENT`, `FLAGSMITH_ADMIN_API_URL`, `FLAGSMITH_ADMIN_API_KEY` and `FORKBILL_APPROVAL_SECRET_FILE` for the rollout tools. The full list is in the [plugin's README](plugins/flagsmith-experiments/README.md#configuration).
 
 <details>
