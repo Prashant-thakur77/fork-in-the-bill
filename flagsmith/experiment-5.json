@@ -1,21 +1,38 @@
 {
-  "$comment": "Experiment 5 body (is the frontier planner needed?). Run after experiment 4 has ended, with the lanes_v1 policy as the flag's own value (control). lanes_v3 differs from lanes_v1 only in main.model. Other variants are added at 0% by create_experiment.sh. prereg/experiment-5.md.",
-  "feature": "@feature_id:agent_routing",
+  "$comment": "Experiment 5 body (is the frontier planner needed?). Runs on its own flag agent_routing_exp5 (amendment 1), whose own value is the lanes_v1 policy (control); lanes_v3 differs from it only in main.model. prereg/experiment-5.md.",
+  "feature": "@feature_id:agent_routing_exp5",
   "name": "exp5: small model on both lanes (lanes_v3) vs lanes_v1",
   "hypothesis": "@hypothesis",
   "metrics": [
-    {"metric": "@metric_id:task_cost", "expected_direction": "decrease"},
-    {"metric": "@metric_id:task_solved", "expected_direction": "not_decrease"},
-    {"metric": "@metric_id:task_turns", "expected_direction": "not_increase"},
-    {"metric": "@metric_id:task_seconds", "expected_direction": "not_increase"}
+    {
+      "metric": "@metric_id:task_cost",
+      "expected_direction": "decrease"
+    },
+    {
+      "metric": "@metric_id:task_solved",
+      "expected_direction": "not_decrease"
+    },
+    {
+      "metric": "@metric_id:task_turns",
+      "expected_direction": "not_increase"
+    },
+    {
+      "metric": "@metric_id:task_seconds",
+      "expected_direction": "not_increase"
+    }
   ],
   "experiment_rollout": {
     "enabled": true,
     "rollout_percentage": 100,
-    "feature_state_value": {"type": "string", "value": "@policy:lanes_v1"},
+    "feature_state_value": {
+      "type": "string",
+      "value": "@policy:lanes_v1"
+    },
     "multivariate_feature_state_values": [
-      {"multivariate_feature_option": "@variant_id:agent_routing:lanes_v1", "percentage_allocation": 0},
-      {"multivariate_feature_option": "@variant_id:agent_routing:lanes_v3", "percentage_allocation": 50}
+      {
+        "multivariate_feature_option": "@variant_id:agent_routing_exp5:lanes_v3",
+        "percentage_allocation": 50
+      }
     ]
   }
 }

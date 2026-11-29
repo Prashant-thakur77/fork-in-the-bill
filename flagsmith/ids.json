@@ -2,12 +2,16 @@
   "api_url": "https://api.flagsmith.com",
   "features": {
     "agent_routing": 306193,
-    "routing_kill": 306194
+    "routing_kill": 306194,
+    "agent_routing_exp5": 310280
   },
   "variants": {
     "agent_routing": {
       "lanes_v2": 38243,
       "lanes_v1": 37431
+    },
+    "agent_routing_exp5": {
+      "lanes_v3": 40523
     }
   },
   "metrics": {
