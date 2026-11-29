@@ -8,8 +8,10 @@ CONCURRENCY ?= 4
 REDIS_IMAGE := redis:8.12.0-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
 ENV := set -a; [ -f .env ] && . ./.env; set +a;
 
+SITE_URL ?= https://forkbill.prashantthakur.dev
+
 .PHONY: help setup check test lint services-up services-down pools validate flagsmith-setup smoke \
-        dryrun pilot power exp1 rollout exp2 analyse docs verify board-seed infra-up infra-down infra-ssh flags-drift \
+        dryrun pilot power exp1 rollout exp2 exp3 analyse docs verify board-seed site-deploy infra-up infra-down infra-ssh flags-drift \
         quickstart quickstart-decide quickstart-down starter-smoke starter-export
 
 help: ## List targets
@@ -72,6 +74,9 @@ rollout: ## Fresh batch after the winner is rolled out on the same flag
 exp2: ## Main run of experiment 2
 	$(ENV) $(UV) run python -m runner.worker run --exp exp2 --pool tasks/pools/exp2.jsonl.gz --concurrency $(CONCURRENCY) --prune-images
 
+exp3: ## Main run of experiment 3, the replication of experiment 1
+	$(ENV) $(UV) run python -m runner.worker run --exp exp3 --pool tasks/pools/exp3.jsonl.gz --concurrency $(CONCURRENCY) --prune-images
+
 analyse: ## Reproduce every published number from the run logs
 	$(UV) run python -m analysis.analyse --runs runs --out analysis/out
 	$(UV) run python -m analysis.charts
@@ -85,6 +90,12 @@ docs: ## Fill the paper and deck from numbers.json, then build docs/paper.pdf an
 verify: ## Re-check the hash-chained ledgers and print the Merkle roots
 	for d in runs/*/; do [ -f "$$d/ledger.jsonl" ] && $(UV) run python -m integrity.verify_ledger "$$d"; done
 	for d in runs/*/; do [ -d "$$d/env" ] && $(UV) run python -m integrity.verify_assignment --run "$$d" --out /dev/null >/dev/null && echo "$$d assignments match Flagsmith engine"; done
+
+site-deploy: ## Build the site against its live API and deploy the Worker and assets (wrangler login)
+	cd board/web && VITE_BOARD_API=$(SITE_URL) npm run build
+	grep -q 'forkbill.prashantthakur.dev' board/web/dist/assets/*.js
+	cd board/worker && npx wrangler deploy
+	curl -fsS $(SITE_URL)/site/flags >/dev/null
 
 board-seed: ## Write final numbers into the board's static seed
 	cd board/web && npm run seed -- ../../analysis/out/numbers.json

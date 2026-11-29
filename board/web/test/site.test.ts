@@ -276,10 +276,10 @@ describe("four tracks, current versions and the sign-up offer", () => {
     }
   });
 
-  it("offers the replication result and the next kit version at every sign-up, not the experiment 2 write-up", () => {
+  it("offers the three-experiment write-up and the next kit version at every sign-up, not the experiment 2 write-up", () => {
     for (const path of ["/", "/updates", "/method"]) {
       const html = plain(path);
-      expect(html).toContain("experiment 3's replication result");
+      expect(html).toContain("the write-up of all three experiments");
       expect(html).not.toMatch(/experiment 2 write-up/i);
       expect(html).not.toContain("the kit is on npm");
     }

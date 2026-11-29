@@ -54,9 +54,9 @@ export async function attemptKey(salt: string, ip: string, nowSeconds: number): 
  * was published; they are still accepted, and a stored value keeps the meaning it was given with.
  */
 export const WANTS = {
-  replication: "Experiment 3's replication result",
+  replication: "The write-up of all three experiments",
   release: "A note when the kit's next version ships",
-  all: "Both: the replication result and the kit note",
+  all: "Both: the write-up and the kit note",
   writeup: "The experiment 2 write-up",
   kit: "A note when the kit is on npm",
   both: "Both: the write-up and the kit note",

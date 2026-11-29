@@ -36,13 +36,13 @@ export default function Updates() {
           <ol className="up-items" data-reveal="row">
             <li>
               <span className="up-tab">One email</span>
-              <b>Experiment 3's replication result</b>
+              <b>The write-up of all three experiments</b>
               <p>
                 {exp3?.state === "final" ? (
                   <>
                     Experiment 3 ran experiment 1 again on tasks no earlier run had touched, and it is decided:{" "}
-                    {exp3.ship === "control" ? "it did not replicate" : `${exp3.ship} shipped again`}. The email goes out once, with the result and the same tables as
-                    experiment 1. <Link to="/results#exp3">Experiment 3 on the results page</Link>.
+                    {exp3.ship === "control" ? "it did not replicate" : `${exp3.ship} shipped again`}. The email goes out once, with the paper covering all three experiments, the
+                    replication and the pooled tables. <Link to="/results#exp3">Experiment 3 on the results page</Link>.
                   </>
                 ) : (
                   <>

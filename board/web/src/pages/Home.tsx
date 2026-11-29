@@ -644,7 +644,7 @@ export default function Home() {
       <section className="closing-booth" aria-labelledby="cb-h">
         <div className="closing-booth-copy">
           <p className="eyebrow-sign">Updates</p>
-          <Kinetic id="cb-h" text="Get the replication result" />
+          <Kinetic id="cb-h" text="Get the write-up" />
           <p>
             {open && HERO_BATCH.id === "exp3" ? "Experiment 3 is still running. " : ""}Leave an address at the window and you get {OFFER_TEXT}, if you ask for that too.
             Nothing else is sent.

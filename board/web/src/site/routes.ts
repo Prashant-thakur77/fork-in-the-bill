@@ -147,8 +147,8 @@ const DRAFTS: Draft[] = [
   {
     path: "/updates",
     label: "Updates",
-    title: "Get the replication result",
-    description: "Leave an email address and get one message with experiment 3's replication result, and one when the kit's next version ships.",
+    title: "Get the write-up",
+    description: "Leave an email address and get one message with the write-up of all three experiments, and one when the kit's next version ships.",
     group: "more",
     menu: "use",
     blurb: "One email, when it ships",
