@@ -2,6 +2,7 @@
 #
 # Based on the upstream repo-root docker-compose.yml (Flagsmith/flagsmith, main, Nov 2026), which
 # runs experimentation on the Flagsmith Postgres database ("Flagsmith database" warehouse).
+# Portions (c) Bullet Train Ltd (Flagsmith), BSD-3-Clause: see selfhost/LICENSE-flagsmith-compose.md.
 # SDK events go to the API itself: http://localhost:8000/api/v1/events/.
 #
 # Images are pinned by tag and digest. Values below marked "local only" are fine for a laptop demo
