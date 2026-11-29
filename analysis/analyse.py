@@ -18,6 +18,7 @@ import json
 import math
 import re
 import subprocess
+from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -33,6 +34,7 @@ from analysis import always_valid, frontier, multiverse, pull_results
 from analysis.render_docs import process as render_process
 from analysis.scale import build_pricing, build_scale
 from analysis.to_parquet import convert_all, read_jsonl
+from harness import cost
 from integrity.prove import export as export_proofs
 from integrity.verify_assignment import verify as verify_assignment
 from integrity.verify_ledger import verify as verify_ledger
@@ -939,6 +941,58 @@ def skill_tokens(path: Path) -> dict[str, Any] | None:
     }
 
 
+def skill_agent_run(folder: Path) -> dict[str, Any] | None:
+    """A real agent session running the Track 04 skill's whole job (D34): the API's own token counts.
+
+    `folder` holds `usage.json` of the recorded run; `failed-*/usage.json` are earlier attempts, which
+    are counted in `runs` and `usd_all_runs` and never hidden.
+    """
+    usage = folder / "usage.json"
+    if not usage.exists():
+        return None
+    u = json.loads(usage.read_text(encoding="utf-8"))
+    tot = u["totals"]
+    failed = [json.loads(f.read_text(encoding="utf-8")) for f in sorted(folder.glob("failed-*/usage.json"))]
+    gates = Counter(g["kind"] for g in u.get("gates", []))
+    steps = u.get("steps", {})
+    calls = u.get("calls", [])
+    last = calls[-1] if calls else {}
+    # The whole job as the model held it at the end: the last call's prompt (system, tools, every message).
+    final_context = sum(
+        int(last.get(k, 0))
+        for k in ("input_tokens", "cache_write_5m_tokens", "cache_write_1h_tokens", "cache_read_tokens")
+    )
+    # Arithmetic, not a measurement: the same tokens priced as if no prompt caching had been used.
+    rates = cost.rates_for(u["model"], 0, cost.load_pricing())
+    usd_if_uncached = (tot["prompt_tokens"] * rates.input + tot["output_tokens"] * rates.output) / 1_000_000
+    return {
+        "model": u["model"],
+        "completed": bool(u["completed"]),
+        "outcome": u["outcome"],
+        "steps_done": sum(1 for v in steps.values() if v),
+        "steps_total": len(steps),
+        "turns": u["turns"],
+        "commands": u["commands"],
+        "commands_failed": u.get("commands_failed", 0),
+        "commands_refused_by_harness": u.get("commands_refused_by_harness", 0),
+        "plan_approvals": gates.get("plan_approval", 0),
+        "operator_messages": u.get("operator_messages", 0),
+        "input_tokens": tot["input_tokens"],
+        "cache_write_tokens": tot["cache_write_5m_tokens"] + tot["cache_write_1h_tokens"],
+        "cache_read_tokens": tot["cache_read_tokens"],
+        "output_tokens": tot["output_tokens"],
+        "prompt_tokens": tot["prompt_tokens"],
+        "all_tokens": tot["all_tokens"],
+        "uncached_tokens": tot["input_tokens"] + tot["output_tokens"],
+        "final_context_tokens": final_context,
+        "usd": tot["usd"],
+        "usd_if_uncached": usd_if_uncached,
+        "runs": 1 + len(failed),
+        "usd_all_runs": tot["usd"] + sum(f["totals"]["usd"] for f in failed),
+        "source": "skills/flagsmith-preregistered-rollout/agent-run/usage.json",
+    }
+
+
 def build_numbers(
     runs: Path,
     out: Path,
@@ -1035,6 +1089,9 @@ def build_numbers(
     skill = skill_tokens(root / "skills" / "flagsmith-preregistered-rollout" / "demo" / "tokens.json")
     if skill:
         numbers["skill"] = skill
+    agent_run = skill_agent_run(root / "skills" / "flagsmith-preregistered-rollout" / "agent-run")
+    if agent_run:
+        numbers["skill_agent_run"] = agent_run
     numbers["integrity"]["proofs"] = proofs_block(runs, out)
     numbers["scale"] = build_scale(runs, root, primary)
     return clean(numbers)

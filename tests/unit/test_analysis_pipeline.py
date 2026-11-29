@@ -389,3 +389,42 @@ def test_flagsmith_overhead_sets_latency_against_task_time(tmp_path: Path) -> No
     assert round(out["per_task"]["local_ms"], 6) == 0.08
     assert out["model_cost_usd"] == 0.0
     assert out["agreement"] == {"checked": 3, "matched": 3}
+
+
+def test_skill_agent_run_reads_the_recorded_usage_and_counts_failed_runs(tmp_path: Path) -> None:
+    from analysis.analyse import skill_agent_run
+
+    assert skill_agent_run(tmp_path) is None
+
+    def usage(usd: float, completed: bool) -> dict[str, Any]:
+        return {
+            "model": "claude-sonnet-5-5",
+            "outcome": "completed" if completed else "turn_cap",
+            "completed": completed,
+            "steps": {"inspect": True, "setup": True, "cleanup": completed},
+            "turns": 12,
+            "commands": 15,
+            "commands_failed": 1,
+            "commands_refused_by_harness": 0,
+            "operator_messages": 4,
+            "gates": [{"kind": "plan_approval"}, {"kind": "plan_approval"}, {"kind": "traffic"}],
+            "totals": {
+                "input_tokens": 100,
+                "cache_write_5m_tokens": 50,
+                "cache_write_1h_tokens": 0,
+                "cache_read_tokens": 1000,
+                "output_tokens": 200,
+                "prompt_tokens": 1150,
+                "all_tokens": 1350,
+                "usd": usd,
+            },
+        }
+
+    (tmp_path / "usage.json").write_text(json.dumps(usage(0.5, True)))
+    (tmp_path / "failed-1").mkdir()
+    (tmp_path / "failed-1" / "usage.json").write_text(json.dumps(usage(0.2, False)))
+    out = skill_agent_run(tmp_path)
+    assert out is not None
+    assert out["completed"] is True and out["steps_done"] == 3 and out["steps_total"] == 3
+    assert out["plan_approvals"] == 2 and out["cache_write_tokens"] == 50 and out["uncached_tokens"] == 300
+    assert out["runs"] == 2 and abs(out["usd_all_runs"] - 0.7) < 1e-12

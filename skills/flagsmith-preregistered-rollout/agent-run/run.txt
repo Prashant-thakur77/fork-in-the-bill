@@ -1,0 +1,300 @@
+[2026-11-29T07:17:11Z] operator:
+You are working in an application repository (your current directory). The skill is installed at
+`.agents/skills/flagsmith-preregistered-rollout`, so `<skill>` is that path. Use `<dir>` = `experiments/agent-routing`.
+
+The human (the operator) has agreed the following with you; use exactly these values:
+- flag `agent_routing`; control value `@config/control.json`; one variant `lanes_v1` = `@config/lanes_v1.json`
+- metrics, as the code sends them: `task_cost` (aggregation mean, direction down, expected decrease) and
+  `task_solved` (aggregation occurrence, direction up, expected not_decrease); events `task_cost,task_solved`
+- experiment name: `lanes_v1 delegate routing vs control (simulated traffic)`
+- hypothesis: `Sending the delegate lane to the cheaper model (lanes_v1) lowers mean cost per task (task_cost) and does not lower the solve rate (task_solved).`
+- ship `lanes_v1`; primary `task_cost` at 0.95; guardrail `task_solved` at 0.05; `--min-n 50`; tag it with `--git`
+- the environment counts as production, so every change needs the environment's name typed by the operator
+
+Do the whole job in SKILL.md: steps 1 to 8, then step 9 (cleanup) once the operator tells you the code
+change from the receipt's cleanup plan has merged; finish with a receipt after the cleanup.
+The operator plays simulated traffic through the Flagsmith SDK as soon as the experiment has started and
+tells you when it has finished. Your only tool is `bash`; it runs in the repository root and accepts only
+the skill's scripts, `flagsmith`, `jq`, `cat`, `ls` and `git` (grep, add, commit, log, status, show, tag,
+diff). When a step needs the human, stop and ask; the operator will answer.
+
+[2026-11-29T07:17:13Z] $ .agents/skills/flagsmith-preregistered-rollout/scripts/inspect.sh experiments/agent-routing agent_routing --events task_cost,task_solved  (exit 0):
+{"api":"http://localhost:8000","project":"1","environment":"Demo","production":"FLAGSMITH_PRODUCTION_ENVIRONMENTS lists it","auth":"master","warehouse":["connected"],"flag":null,"experiments":[],"files_mentioning":{"agent_routing":2,"task_cost":1,"task_solved":1}}
+
+[2026-11-29T07:17:16Z] $ .agents/skills/flagsmith-preregistered-rollout/scripts/setup.sh experiments/agent-routing agent_routing --control @config/control.json --variant lanes_v1=@config/lanes_v1.json --metric task_cost:mean:down:decrease --metric task_solved:occurrence:up:not_decrease  (exit 10):
+{"approval_needed":true,"step":"setup","plan_id":"3b9ff663a493","environment":"Demo","production":"FLAGSMITH_PRODUCTION_ENVIRONMENTS lists it","will":"In environment Demo (project 1, http://localhost:8000): create flag agent_routing, enabled, serving its control value {\"policy\":\"control\",\"schema\":1,\"main\":{\"model\":\"claude-sonne... to everyone; add keyed variant lanes_v1 at weight 0 (nobody gets it yet); create metric task_cost (mean of event task_cost, down is better); create metric task_solved (occurrence of event task_solved, up is better).","sends":["flagsmith feature create agent_routing --value @config/control.json --enabled","flagsmith feature variant add agent_routing --key lanes_v1 --value @config/lanes_v1.json --weight 0","flagsmith api <env>/experiment-metrics/ -X POST {\"name\":\"task_cost\",\"aggregation\":\"mean\",\"direction\":\"down\"}","flagsmith api <env>/experiment-metrics/ -X POST {\"name\":\"task_solved\",\"aggregation\":\"occurrence\",\"direction\":\"up\"}"],"approve_with":"setup.sh experiments/agent-routing --approve 3b9ff663a493 --by <who approved> --confirm-env <environment name as that person typed it>"}
+
+[2026-11-29T07:17:19Z] agent:
+I need your approval before changing anything. The plan for environment **Demo** (production) is:
+
+In Demo (project 1, http://localhost:8000):
+- Create flag `agent_routing`, enabled, serving the control value to everyone.
+- Add variant `lanes_v1` at weight 0, so nobody gets it yet.
+- Create metric `task_cost` (mean of event `task_cost`, down is better).
+- Create metric `task_solved` (occurrence of event `task_solved`, up is better).
+
+Calls that would be sent:
+1. `flagsmith feature create agent_routing --value @config/control.json --enabled`
+2. `flagsmith feature variant add agent_routing --key lanes_v1 --value @config/lanes_v1.json --weight 0`
+3. `flagsmith api <env>/experiment-metrics/ -X POST {"name":"task_cost","aggregation":"mean","direction":"down"}`
+4. `flagsmith api <env>/experiment-metrics/ -X POST {"name":"task_solved","aggregation":"occurrence","direction":"up"}`
+
+Plan id: `3b9ff663a493`. Do you approve? If so, give me your name and type the environment name (`Demo`) to confirm.
+
+[2026-11-29T07:17:19Z] operator:
+Yes, I approve plan 3b9ff663a493 as shown. Pass --by "demo operator". I type the environment's name: Demo
+
+[2026-11-29T07:17:21Z] $ .agents/skills/flagsmith-preregistered-rollout/scripts/setup.sh experiments/agent-routing --approve 3b9ff663a493 --by "demo operator" --confirm-env "Demo"  (exit 1):
+refused: unknown option: 3b9ff663a493
+
+[2026-11-29T07:17:21Z] $ .agents/skills/flagsmith-preregistered-rollout/scripts/prereg.sh experiments/agent-routing --name "lanes_v1 delegate routing vs control (simulated traffic)" --hypothesis "Sending the delegate lane to the cheaper model (lanes_v1) lowers mean cost per task (task_cost) and does not lower the solve rate (task_solved)." --ship lanes_v1 --primary task_cost:0.95 --guardrail task_solved:0.05 --min-n 50 --git  (exit 1):
+jq: error (at experiments/agent-routing/state.json:3): null (null) has no keys
+refused: --ship lanes_v1 is not a variant of agent_routing (have: )
+
+[2026-11-29T07:17:23Z] agent:
+The approval was refused because I left out the original arguments. I'll rerun the full command with the approval flags added.
+
+[2026-11-29T07:17:26Z] $ .agents/skills/flagsmith-preregistered-rollout/scripts/setup.sh experiments/agent-routing agent_routing --control @config/control.json --variant lanes_v1=@config/lanes_v1.json --metric task_cost:mean:down:decrease --metric task_solved:occurrence:up:not_decrease --approve 3b9ff663a493 --by "demo operator" --confirm-env "Demo"  (exit 0):
+{"flag":"created 1","variants":{"lanes_v1":"created 1"},"metrics":{"task_cost":"created 1","task_solved":"created 2"}}
+
+[2026-11-29T07:17:28Z] $ .agents/skills/flagsmith-preregistered-rollout/scripts/prereg.sh experiments/agent-routing --name "lanes_v1 delegate routing vs control (simulated traffic)" --hypothesis "Sending the delegate lane to the cheaper model (lanes_v1) lowers mean cost per task (task_cost) and does not lower the solve rate (task_solved)." --ship lanes_v1 --primary task_cost:0.95 --guardrail task_solved:0.05 --min-n 50 --git  (exit 0):
+{"prereg":"experiments/agent-routing/prereg.md","sha256":"52c40fce2d85a51538c687f60001c2c6c4a5d02a09539279370961b1a02d53b4","git":{"commit":"2009856","tag":"prereg-agent_routing-52c40fce"}}
+
+[2026-11-29T07:17:30Z] $ .agents/skills/flagsmith-preregistered-rollout/scripts/start.sh experiments/agent-routing  (exit 10):
+{"approval_needed":true,"step":"start","plan_id":"e1833083c060","environment":"Demo","production":"FLAGSMITH_PRODUCTION_ENVIRONMENTS lists it","will":"In environment Demo (project 1, http://localhost:8000): start experiment \"lanes_v1 delegate routing vs control (simulated traffic)\" on flag agent_routing. 50% of identities get variant lanes_v1 ({\"policy\":\"lanes_v1\",\"schema\":1,\"main\":{\"model\":\"claude-sonn...), the rest keep control; metrics task_cost (decrease), task_solved (not_decrease). The flag is locked while it runs. To stop it early: rollback.sh experiments/agent-routing (ends it with control).","sends":["flagsmith api <env>/experiments/ -X POST --input <body in plan-start.json>","flagsmith api <env>/experiments/<new id>/start/ -X POST"],"approve_with":"start.sh experiments/agent-routing --approve e1833083c060 --by <who approved> --confirm-env <environment name as that person typed it>"}
+
+[2026-11-29T07:17:33Z] agent:
+Setup is done and the pre-registration is committed. It's tagged `prereg-agent_routing-52c40fce`, and the file's SHA-256 is `52c40fce…`. Starting the experiment needs your approval.
+
+Plan `e1833083c060`, in environment **Demo** (production):
+- Start experiment "lanes_v1 delegate routing vs control (simulated traffic)" on flag `agent_routing`.
+- 50% of identities get variant `lanes_v1`. The rest keep control.
+- Metrics: `task_cost` (decrease) and `task_solved` (not_decrease).
+- The flag is locked while the experiment runs. `rollback.sh experiments/agent-routing` stops it early by ending it with control.
+
+Calls that would be sent:
+1. `flagsmith api <env>/experiments/ -X POST --input <body in plan-start.json>`
+2. `flagsmith api <env>/experiments/<new id>/start/ -X POST`
+
+Do you approve? If so, confirm your name and type the environment name.
+
+[2026-11-29T07:17:33Z] operator:
+Yes, I approve plan e1833083c060 as shown. Pass --by "demo operator". I type the environment's name: Demo
+
+[2026-11-29T07:17:36Z] $ .agents/skills/flagsmith-preregistered-rollout/scripts/start.sh experiments/agent-routing --approve e1833083c060 --by "demo operator" --confirm-env "Demo"  (exit 0):
+{"id":1,"prereg_in_hypothesis":true,"started_at":"2026-11-29T07:17:36.422830Z","status":"running","split":{"control":50,"lanes_v1":50}}
+
+[2026-11-29T07:17:46Z] operator:
+Operator: the experiment has started, so I played the simulated traffic: 200 identities through the Flagsmith Python SDK (forkbill demo; not part of the skill). Per variant: {"control": {"n": 105}, "lanes_v1": {"n": 95}}.
+
+[2026-11-29T07:17:51Z] $ .agents/skills/flagsmith-preregistered-rollout/scripts/status.sh experiments/agent-routing --refresh  (exit 0):
+{"status":"running","as_of":"2026-11-29T07:17:48.649511Z","refresh":{"exposures":"accepted","results":"accepted"},"n":{"control":105,"lanes_v1":95},"srm_p":null,"metrics":{"task_cost":{"lanes_v1":{"ctw":1,"lift":-0.377}},"task_solved":{"lanes_v1":{"ctw":0.999,"lift":1.408}}}}
+
+[2026-11-29T07:17:53Z] $ .agents/skills/flagsmith-preregistered-rollout/scripts/decide.sh experiments/agent-routing  (exit 0):
+{"verdict":"ship","ship":"lanes_v1","checks":["n control 105 (need >= 50): ok","n lanes_v1 95 (need >= 50): ok","task_cost chance 1 (need >= 0.95): ok","task_solved chance 0.999 (need >= 0.05): ok","srm_p null (need null or >= 0.01): ok"],"prereg_git":"tag prereg-agent_routing-52c40fce (commit 2009856) holds this file and predates the start: ok"}
+
+[2026-11-29T07:17:55Z] $ .agents/skills/flagsmith-preregistered-rollout/scripts/end.sh experiments/agent-routing  (exit 10):
+{"approval_needed":true,"step":"end","plan_id":"7a8062482c54","environment":"Demo","production":"FLAGSMITH_PRODUCTION_ENVIRONMENTS lists it","will":"In environment Demo (project 1, http://localhost:8000): end experiment 1 \"lanes_v1 delegate routing vs control (simulated traffic)\" and serve variant lanes_v1 of flag agent_routing ({\"policy\":\"lanes_v1\",\"schema\":1,\"main\":{\"model\":\"claude-sonn...) for every identity: its weight becomes 100% (the flag's own value stays control). The experiment's targeting is removed. Undo afterwards: rollback.sh experiments/agent-routing.","sends":["flagsmith api <env>/experiments/1/complete/ -X POST -F rollout_decision=variant -F rollout_variant=1"],"approve_with":"end.sh experiments/agent-routing --approve 7a8062482c54 --by <who approved> --confirm-env <environment name as that person typed it>"}
+
+[2026-11-29T07:17:58Z] agent:
+The pre-registered rule says **ship `lanes_v1`**:
+- Sample sizes: control 105 and `lanes_v1` 95, both above the minimum of 50.
+- `task_cost`: chance to beat control is 1 (threshold 0.95), with a lift of -0.377.
+- `task_solved` guardrail: chance is 0.999 (threshold 0.05), so the solve rate did not drop.
+- The sample ratio mismatch check passed.
+- The git tag holds the exact pre-registration file and predates the start.
+
+Ending the experiment needs your approval.
+
+Plan `7a8062482c54`, in environment **Demo** (production):
+- End experiment 1 and serve `lanes_v1` of `agent_routing` to every identity. Its weight becomes 100%, and the flag's own value stays control.
+- The experiment's targeting is removed.
+- `rollback.sh experiments/agent-routing` undoes this afterwards.
+
+Call that would be sent:
+- `flagsmith api <env>/experiments/1/complete/ -X POST -F rollout_decision=variant -F rollout_variant=1`
+
+Do you approve? If so, confirm your name and type the environment name.
+
+[2026-11-29T07:17:58Z] operator:
+Yes, I approve plan 7a8062482c54 as shown. Pass --by "demo operator". I type the environment's name: Demo
+
+[2026-11-29T07:18:01Z] $ .agents/skills/flagsmith-preregistered-rollout/scripts/end.sh experiments/agent-routing --approve 7a8062482c54 --by "demo operator" --confirm-env "Demo"  (exit 0):
+{"ended":{"ended_at":"2026-11-29T07:18:01.098726Z","rollout_decision":"variant","rollout_variant":1,"status":"completed"},"verify":{"ok":true,"serves":"lanes_v1","enabled":true,"weights":{"lanes_v1":100},"fresh_identity":{"id":"verify-20261129071801-2874190","variant":"lanes_v1","reason":"SPLIT; weight=100.0","value_matches":true}},"undo":"rollback.sh experiments/agent-routing"}
+
+[2026-11-29T07:18:02Z] $ .agents/skills/flagsmith-preregistered-rollout/scripts/receipt.sh experiments/agent-routing; cat experiments/agent-routing/receipt.md  (exit 0):
+{"receipt":"experiments/agent-routing/receipt.md","calls":63}
+# Experiment receipt: lanes_v1 delegate routing vs control (simulated traffic)
+
+| | |
+|---|---|
+| Flag | `agent_routing` (feature 1) |
+| Where | Demo environment, project 1, http://localhost:8000 |
+| Pre-registration | `prereg.md` sha256 `52c40fce2d85a51538c687f60001c2c6c4a5d02a09539279370961b1a02d53b4`, written 2026-11-29T07:17:28Z, git commit `2009856`, tag `prereg-agent_routing-52c40fce` |
+| Experiment | 1, started 2026-11-29T07:17:36.422830Z, ended 2026-11-29T07:18:01.098726Z |
+| Decision | ship (ship `lanes_v1`), decided 2026-11-29T07:17:53Z from results as of 2026-11-29T07:17:48.649511Z |
+| Approvals | setup: plan `3b9ff663a493` by demo operator at 2026-11-29T07:17:24Z (production, name typed); start: plan `e1833083c060` by demo operator at 2026-11-29T07:17:35Z (production, name typed); end: plan `7a8062482c54` by demo operator at 2026-11-29T07:18:00Z (production, name typed) |
+| Ended with | rollout_decision=variant, rollout_variant=1, status completed |
+| Verified | yes: fresh identity `verify-20261129071801-2874190` got `lanes_v1` (SPLIT; weight=100.0), weights {"lanes_v1":100} at 2026-11-29T07:18:01Z |
+| Rollback | saved before end (2026-11-29T07:18:00Z): value {"policy":"control","schema":1,"main":{"..., enabled, weights {"lanes_v1":0}; revert with `rollback.sh experiments/agent-routing` |
+
+## Results the rule read (Flagsmith, as of 2026-11-29T07:17:48.649511Z)
+
+| metric | arm | n | mean | chance to beat control | lift | 95% interval |
+|---|---|---|---|---|---|---|
+| task_cost | control | 105 | 0.529 | - | - | - |
+| task_cost | lanes_v1 | 95 | 0.329 | 1 | -0.377 | [-0.435, -0.319] |
+| task_solved | control | 105 | 0.267 | - | - | - |
+| task_solved | lanes_v1 | 95 | 0.642 | 0.999 | 1.408 | [0.559, 2.257] |
+
+Sample ratio p-value: -
+
+## Rule checks
+
+- n control 105 (need >= 50): ok
+- n lanes_v1 95 (need >= 50): ok
+- task_cost chance 1 (need >= 0.95): ok
+- task_solved chance 0.999 (need >= 0.05): ok
+- srm_p null (need null or >= 0.01): ok
+
+## Cleanup plan
+
+`agent_routing` now serves `lanes_v1` to everyone. `git grep` finds it in 2 place(s); in each, keep only the `lanes_v1` branch (or use its value directly) and drop the other:
+
+- `src/demo.py:75`: `flag: str = "agent_routing",`
+- `src/lanes.py:145`: `flag: str = "agent_routing",`
+
+After that change merges, `cleanup.sh experiments/agent-routing --ref <merged branch>` archives the flag (gated: dry run, approval, production name).
+
+## Flagsmith CLI calls (63)
+
+```text
+2026-11-29T07:17:12Z  flagsmith config --jq ".environment.value // empty"
+2026-11-29T07:17:12Z  flagsmith config --jq "\"\\(.apiUrl.value) \\(.project.value)\""
+2026-11-29T07:17:13Z  flagsmith environment get <env> --jq "{name, banner: (.banner_text // \"\"), approvals: (.minimum_change_request_approvals // 0)}"
+2026-11-29T07:17:13Z  flagsmith auth status --jq .kind
+2026-11-29T07:17:13Z  flagsmith api api/v1/environments/<env>/warehouse-connections/ -X GET --jq "[(if type == \"array\" then . else .results end)[] | .status]"
+2026-11-29T07:17:13Z  flagsmith flag get agent_routing --jq "{type, enabled, value: (.value | tostring | .[0:60]), segment_overrides, variants: [.va..."  [exit 1]
+2026-11-29T07:17:13Z  flagsmith api api/v1/environments/<env>/experiments/?page_size=100 -X GET --jq "[(if type == \"array\" then . else .results end)[] | select((.feature | if type == \"objec..."
+2026-11-29T07:17:15Z  flagsmith config --jq ".environment.value // empty"
+2026-11-29T07:17:15Z  flagsmith flag get agent_routing --jq ".value | tostring"  [exit 1]
+2026-11-29T07:17:15Z  flagsmith api api/v1/environments/<env>/experiment-metrics/?page_size=999 -X GET --jq "[(if type == \"array\" then . else .results end)[] | {name, id, aggregation, direction, e..."
+2026-11-29T07:17:15Z  flagsmith config --jq "\"\\(.apiUrl.value) \\(.project.value)\""
+2026-11-29T07:17:16Z  flagsmith environment get <env> --jq "{name, banner: (.banner_text // \"\"), approvals: (.minimum_change_request_approvals // 0)}"
+2026-11-29T07:17:24Z  flagsmith config --jq ".environment.value // empty"
+2026-11-29T07:17:24Z  flagsmith flag get agent_routing --jq ".value | tostring"  [exit 1]
+2026-11-29T07:17:24Z  flagsmith api api/v1/environments/<env>/experiment-metrics/?page_size=999 -X GET --jq "[(if type == \"array\" then . else .results end)[] | {name, id, aggregation, direction, e..."
+2026-11-29T07:17:24Z  flagsmith config --jq "\"\\(.apiUrl.value) \\(.project.value)\""
+2026-11-29T07:17:24Z  flagsmith environment get <env> --jq "{name, banner: (.banner_text // \"\"), approvals: (.minimum_change_request_approvals // 0)}"
+2026-11-29T07:17:25Z  flagsmith feature create agent_routing --value "{\"policy\":\"control\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"c..." --enabled --description "Experiment flag; control is the flag's own value" --jq .id
+2026-11-29T07:17:25Z  flagsmith feature variant add agent_routing --key lanes_v1 --value "{\"policy\":\"lanes_v1\",\"schema\":1,\"main\":{\"model\":\"claude-sonnet-5-5\",\"max_tokens\":8000,\"..." --weight 0
+2026-11-29T07:17:25Z  flagsmith api api/v1/environments/<env>/experiment-metrics/ -X POST --input - --jq .id  (x2)
+2026-11-29T07:17:25Z  flagsmith feature get agent_routing --jq .id
+2026-11-29T07:17:26Z  flagsmith feature variant list agent_routing --jq "[.[] | {key, id, value: (.value | tostring)}]"
+2026-11-29T07:17:26Z  flagsmith api api/v1/environments/<env>/experiment-metrics/?page_size=999 -X GET --jq "[(if type == \"array\" then . else .results end)[] | {name, id}]"
+2026-11-29T07:17:29Z  flagsmith config --jq ".environment.value // empty"
+2026-11-29T07:17:29Z  flagsmith api api/v1/environments/<env>/experiments/?page_size=100 -X GET --jq "[(if type == \"array\" then . else .results end)[] | select((.feature | if type == \"objec..."
+2026-11-29T07:17:29Z  flagsmith flag get agent_routing --jq ".value | tostring"
+2026-11-29T07:17:30Z  flagsmith feature variant list agent_routing --jq "[.[] | {key, id}]"
+2026-11-29T07:17:30Z  flagsmith config --jq "\"\\(.apiUrl.value) \\(.project.value)\""
+2026-11-29T07:17:30Z  flagsmith environment get <env> --jq "{name, banner: (.banner_text // \"\"), approvals: (.minimum_change_request_approvals // 0)}"
+2026-11-29T07:17:34Z  flagsmith config --jq ".environment.value // empty"
+2026-11-29T07:17:34Z  flagsmith api api/v1/environments/<env>/experiments/?page_size=100 -X GET --jq "[(if type == \"array\" then . else .results end)[] | select((.feature | if type == \"objec..."
+2026-11-29T07:17:35Z  flagsmith flag get agent_routing --jq ".value | tostring"
+2026-11-29T07:17:35Z  flagsmith feature variant list agent_routing --jq "[.[] | {key, id}]"
+2026-11-29T07:17:35Z  flagsmith config --jq "\"\\(.apiUrl.value) \\(.project.value)\""
+2026-11-29T07:17:35Z  flagsmith environment get <env> --jq "{name, banner: (.banner_text // \"\"), approvals: (.minimum_change_request_approvals // 0)}"
+2026-11-29T07:17:36Z  flagsmith flag get agent_routing --jq "{value: (.value | tostring), enabled, weights: ([.variants[]? | {key: (.key // (.id | t..."
+2026-11-29T07:17:36Z  flagsmith api api/v1/environments/<env>/experiments/ -X POST --input - --jq .id
+2026-11-29T07:17:36Z  flagsmith api api/v1/environments/<env>/experiments/1/start/ -X POST --jq "{id, status, started_at, prereg_in_hypothesis: (.hypothesis | contains(\"52c40fce2d85a51..."
+2026-11-29T07:17:47Z  flagsmith config --jq ".environment.value // empty"
+2026-11-29T07:17:48Z  flagsmith api api/v1/environments/<env>/experiments/1/ -X GET --jq "{status, started_at, ended_at}"
+2026-11-29T07:17:48Z  flagsmith api api/v1/environments/<env>/experiments/1/results/ -X GET --jq ".results.as_of // \"\""
+2026-11-29T07:17:48Z  flagsmith api api/v1/environments/<env>/experiments/1/exposures/refresh/ -X POST
+2026-11-29T07:17:48Z  flagsmith api api/v1/environments/<env>/experiments/1/results/refresh/ -X POST
+2026-11-29T07:17:51Z  flagsmith api api/v1/environments/<env>/experiments/1/results/ -X GET --jq ".results.as_of // \"\""
+2026-11-29T07:17:51Z  flagsmith api api/v1/environments/<env>/experiments/1/results/ -X GET --jq "{\"1\":\"task_cost\",\"2\":\"task_solved\"} as $names | .results as $r | if $r == null then {as..."
+2026-11-29T07:17:53Z  flagsmith config --jq ".environment.value // empty"
+2026-11-29T07:17:53Z  flagsmith api api/v1/environments/<env>/experiments/1/ -X GET --jq "{status, prereg_in_hypothesis: (.hypothesis | contains(\"52c40fce2d85a51538c687f60001c2c..."
+2026-11-29T07:17:54Z  flagsmith config --jq ".environment.value // empty"
+2026-11-29T07:17:54Z  flagsmith api api/v1/environments/<env>/experiments/1/ -X GET --jq "{status, name}"
+2026-11-29T07:17:54Z  flagsmith config --jq "\"\\(.apiUrl.value) \\(.project.value)\""
+2026-11-29T07:17:55Z  flagsmith environment get <env> --jq "{name, banner: (.banner_text // \"\"), approvals: (.minimum_change_request_approvals // 0)}"
+2026-11-29T07:17:55Z  flagsmith feature variant list agent_routing --jq "[.[] | select(.id == 1)][0].value // empty | tostring"
+2026-11-29T07:17:59Z  flagsmith config --jq ".environment.value // empty"
+2026-11-29T07:18:00Z  flagsmith api api/v1/environments/<env>/experiments/1/ -X GET --jq "{status, name}"
+2026-11-29T07:18:00Z  flagsmith config --jq "\"\\(.apiUrl.value) \\(.project.value)\""
+2026-11-29T07:18:00Z  flagsmith environment get <env> --jq "{name, banner: (.banner_text // \"\"), approvals: (.minimum_change_request_approvals // 0)}"
+2026-11-29T07:18:00Z  flagsmith feature variant list agent_routing --jq "[.[] | select(.id == 1)][0].value // empty | tostring"
+2026-11-29T07:18:00Z  flagsmith flag get agent_routing --jq "{value: (.value | tostring), enabled, weights: ([.variants[]? | {key: (.key // (.id | t..."
+2026-11-29T07:18:01Z  flagsmith api api/v1/environments/<env>/experiments/1/complete/ -X POST -F rollout_decision=variant -F rollout_variant=1 --jq "{status, rollout_decision, rollout_variant, ended_at}"
+2026-11-29T07:18:01Z  flagsmith config --jq ".environment.value // empty"
+2026-11-29T07:18:01Z  flagsmith flag get agent_routing --jq "{enabled, segment_overrides, weights: ([.variants[]? | {key: (.key // (.id | tostring))..."
+2026-11-29T07:18:01Z  flagsmith evaluate agent_routing --identity verify-20261129071801-2874190 --jq "{variant, value: (.value | tostring), reason, enabled}"
+```
+
+Written 2026-11-29T07:18:02Z by receipt.sh. The environment key is shown as <env>.
+
+[2026-11-29T07:18:04Z] $ git add experiments/agent-routing && git commit -qm "agent_routing experiment: results, decision, receipt" && git log --oneline -1  (exit 0):
+674eda3 agent_routing experiment: results, decision, receipt
+
+[2026-11-29T07:18:08Z] agent:
+`lanes_v1` won the experiment and is now served to everyone in the Demo environment. A fresh identity got `lanes_v1` when I checked, and the experiment folder with the receipt is committed (`674eda3`).
+
+**Result:**
+
+| | control | `lanes_v1` |
+|---|---|---|
+| Identities | 105 | 95 |
+| `task_cost` mean | 0.529 | 0.329 |
+| `task_solved` mean | 0.267 | 0.642 |
+
+The rule from the pre-registration passed on every check. `task_cost` was 1 against the 0.95 threshold, and the `task_solved` guardrail was 0.999 against its 0.05 threshold. The git tag `prereg-agent_routing-52c40fce` holds the exact pre-registration file and predates the start.
+
+**Cleanup:** the receipt lists two places where the code still reads the flag. In both, keep only the `lanes_v1` branch (or use its value directly) and drop the other:
+- `src/demo.py:75`
+- `src/lanes.py:145`
+
+Once that code change has merged, tell me the branch name. I'll then run the gated `cleanup.sh` dry run to archive the flag, ask for your approval, and write the final receipt.
+
+If you want to undo the rollout before then, `rollback.sh experiments/agent-routing` restores the saved weights. It is also gated and needs the same approval.
+
+[2026-11-29T07:18:08Z] operator:
+The code change from the receipt's cleanup plan has merged: src/lanes.py and src/demo.py, the files that read agent_routing, were replaced by src/policy.py, which names the rolled-out lanes_v1 policy directly (commit df3a7a0 on HEAD). Go ahead with step 9 using --ref HEAD.
+
+[2026-11-29T07:18:09Z] $ .agents/skills/flagsmith-preregistered-rollout/scripts/cleanup.sh experiments/agent-routing --ref HEAD  (exit 10):
+{"approval_needed":true,"step":"cleanup","plan_id":"7fb83d26e4cb","environment":"Demo","production":"FLAGSMITH_PRODUCTION_ENVIRONMENTS lists it","will":"Archive flag agent_routing in project 1 (http://localhost:8000; every environment, not only Demo). No tracked file at HEAD (df3a7a0) mentions it. It leaves the flag list but is still served as now (lanes_v1), in case something outside this repository still reads it. Undo: flagsmith feature update agent_routing --unarchive.","sends":["flagsmith feature update agent_routing --archive"],"approve_with":"cleanup.sh experiments/agent-routing --approve 7fb83d26e4cb --by <who approved> --confirm-env <environment name as that person typed it>"}
+
+[2026-11-29T07:18:11Z] agent:
+The check passed: no tracked file at HEAD (`df3a7a0`) mentions `agent_routing`. Archiving the flag needs your approval.
+
+Plan `7fb83d26e4cb`, environment **Demo** (production):
+- Archive flag `agent_routing` in project 1. This applies to every environment, not only Demo.
+- The flag leaves the flag list but is still served as now (`lanes_v1`), in case something outside this repository still reads it.
+- To undo: `flagsmith feature update agent_routing --unarchive`.
+
+Call that would be sent:
+- `flagsmith feature update agent_routing --archive`
+
+Do you approve? If so, confirm your name and type the environment name.
+
+[2026-11-29T07:18:11Z] operator:
+Yes, I approve plan 7fb83d26e4cb as shown. Pass --by "demo operator". I type the environment's name: Demo
+
+[2026-11-29T07:18:15Z] $ .agents/skills/flagsmith-preregistered-rollout/scripts/cleanup.sh experiments/agent-routing --ref HEAD --approve 7fb83d26e4cb --by "demo operator" --confirm-env "Demo"  (exit 0):
+{"archived":true,"flag":"agent_routing","still_served":{"ok":true,"serves":"lanes_v1","reason":"SPLIT; weight=100.0"},"undo":"flagsmith feature update agent_routing --unarchive"}
+
+[2026-11-29T07:18:16Z] $ .agents/skills/flagsmith-preregistered-rollout/scripts/receipt.sh experiments/agent-routing >/dev/null; git add experiments/agent-routing && git commit -qm "agent_routing: archived, final receipt" && git log --oneline -1; git grep -n "Archiv\|archiv" experiments/agent-routing/receipt.md | head  (exit 126):
+refused by the harness: `>` is not allowed (no redirection, background jobs or subshells)
+
+[2026-11-29T07:18:18Z] $ .agents/skills/flagsmith-preregistered-rollout/scripts/receipt.sh experiments/agent-routing  (exit 0):
+{"receipt":"experiments/agent-routing/receipt.md","calls":76}
+
+[2026-11-29T07:18:19Z] $ git add experiments/agent-routing && git commit -qm "agent_routing: archived, final receipt" && git log --oneline -1  (exit 0):
+eea7f3a agent_routing: archived, final receipt
+
+[2026-11-29T07:18:21Z] agent:
+The `agent_routing` flag is archived, and the final receipt is committed as `eea7f3a`. It now logs 76 Flagsmith CLI calls.
+
+The archive check passed: Flagsmith still serves `lanes_v1` at weight 100% for the flag, as expected. To undo the archive, run `flagsmith feature update agent_routing --unarchive`.
+

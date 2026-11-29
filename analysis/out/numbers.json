@@ -5466,7 +5466,7 @@
     ],
     "seed": 20260201
   },
-  "generated_at": "2026-11-29T06:21:26+00:00",
+  "generated_at": "2026-11-29T07:22:58+00:00",
   "integrity": {
     "assignment": {
       "checked": 146,
@@ -5913,9 +5913,9 @@
       "output": 2297197
     },
     "transcripts": 434,
-    "unit_tests": 518,
-    "unit_tests_python": 275,
-    "unit_tests_ts": 243
+    "unit_tests": 520,
+    "unit_tests_python": 276,
+    "unit_tests_ts": 244
   },
   "skill": {
     "naive_whole_job": 8178,
@@ -5926,7 +5926,33 @@
     "tokenizer": "cl100k_base",
     "whole_job": 4675
   },
-  "source_commit": "7fd23e37891d0c37d45334f07456a7efed16fb54",
+  "skill_agent_run": {
+    "all_tokens": 248140,
+    "cache_read_tokens": 231723,
+    "cache_write_tokens": 12000,
+    "commands": 19,
+    "commands_failed": 3,
+    "commands_refused_by_harness": 1,
+    "completed": true,
+    "final_context_tokens": 16635,
+    "input_tokens": 62,
+    "model": "claude-sonnet-5-5",
+    "operator_messages": 5,
+    "outcome": "completed",
+    "output_tokens": 4355,
+    "plan_approvals": 4,
+    "prompt_tokens": 243785,
+    "runs": 2,
+    "source": "skills/flagsmith-preregistered-rollout/agent-run/usage.json",
+    "steps_done": 9,
+    "steps_total": 9,
+    "turns": 24,
+    "uncached_tokens": 4417,
+    "usd": 0.096846,
+    "usd_all_runs": 0.1766151,
+    "usd_if_uncached": 0.53112
+  },
+  "source_commit": "f97ecc1770f8649fe817b9941b27b68cfea35007",
   "spend": {
     "by_experiment": {
       "dryrun-control": 0.145731,

@@ -1,0 +1,46 @@
+{
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "outcome": "harness error: FileNotFoundError in the operator's code change (git rm removed src/, then the harness wrote into it)",
+  "completed": false,
+  "steps": {
+    "inspect": true,
+    "setup": true,
+    "prereg": true,
+    "start": true,
+    "status": true,
+    "decide": true,
+    "end": true,
+    "receipt": true,
+    "cleanup": false
+  },
+  "turns": 16,
+  "commands": 13,
+  "commands_failed": 1,
+  "operator_messages": 3,
+  "gates": [
+    {
+      "kind": "plan_approval"
+    },
+    {
+      "kind": "plan_approval"
+    },
+    {
+      "kind": "plan_approval"
+    },
+    {
+      "kind": "traffic"
+    }
+  ],
+  "totals": {
+    "usd": 0.0797691,
+    "input_tokens": null,
+    "cache_write_5m_tokens": null,
+    "cache_write_1h_tokens": null,
+    "cache_read_tokens": null,
+    "output_tokens": null,
+    "prompt_tokens": null,
+    "all_tokens": null
+  },
+  "note": "The harness held per-call usage in memory and lost it in the crash, so token counts are unknown. The dollar total is this run's settled spend in the budget ledger (Redis namespace budget:skillrun). The harness now writes calls.jsonl as it goes and saves usage.json on any failure."
+}
