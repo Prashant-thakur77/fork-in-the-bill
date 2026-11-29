@@ -71,6 +71,26 @@ test("experiment 2's registered rule on Flagsmith's saved answer keeps control, 
   assert.equal(ruleSha256(ruleText), ruleSha256(Buffer.from(ruleText, "utf8")));
 });
 
+test("experiment 3's rule (experiment 1's, unchanged) on Flagsmith's saved answer ships lanes_v1, the decision that was applied", () => {
+  const rule = parseDecisionRule(readFileSync(join(FIXTURES, "exp2-rule.json"), "utf8").replace('"lanes_v2"', '"lanes_v1"'));
+  const raw = read(join(ROOT, "analysis", "flagsmith", "exp3", "results-20261129T042504Z.json"));
+  const summary = summarizeResults(raw, studyMetrics());
+  const ev = evaluateDecisionRule(rule, summary);
+  // Flagsmith counts every identity that sent events, including the two tasks the registered rule excludes.
+  assert.deepEqual(summary.exposures, { control: 63, lanes_v1: 60 });
+  assert.equal(ev.outcome, "ship");
+  assert.equal(ev.reason, "all three conditions hold, so the rule ships lanes_v1");
+  assert.match(ev.conditions[1]!.reason, /from 31\/60 and 33\/63 = 0\.986, at least the bar 0\.9/);
+  assert.equal(ev.rollout, "lanes_v1");
+  assert.ok(ev.conditions.every((c) => c.passed));
+  const applied = readFileSync(join(ROOT, "runs", "exp3", "ledger.jsonl"), "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => JSON.parse(l) as { payload: Record<string, unknown> })
+    .find((r) => r.payload["event"] === "decision_applied");
+  assert.equal(applied?.payload["ship"], ev.rollout);
+});
+
 test("example 03's saved answer from self-hosted Flagsmith ships lanes_v1 under the same thresholds", () => {
   const rule = parseDecisionRule(readFileSync(join(FIXTURES, "exp2-rule.json"), "utf8").replace('"lanes_v2"', '"lanes_v1"'));
   const raw = read(join(ROOT, "examples", "03-full-experiment-selfhosted", "output", "flagsmith-results.json"));

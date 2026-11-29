@@ -29,7 +29,7 @@ examples/10-approval-rollout/run.sh            # about 36 seconds
 It creates its own flag (`ex10_routing`), kill switch (`ex10_kill`) and experiment, so the
 experiment the other examples share keeps running. For a second run on the same instance, use
 `FLAG=ex10_routing_b KILL_FLAG=ex10_kill_b examples/10-approval-rollout/run.sh`. To use the
-package from the registry once it is published, set
+package from the registry, set
 `FORKBILL_MCP_COMMAND="npx -y forkbill-mcp@0.2.0"`.
 
 The server gets what an MCP host's configuration would give it: the SDK key and URLs from

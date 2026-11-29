@@ -40,7 +40,7 @@ uv run python -m analysis.check_consistency                                   # 
 
 - **The flag value is the whole agent policy.** `agent_routing` serves a JSON policy (a model per lane, caps, prompt role), so an experiment on model routing is a Flagsmith experiment, not a script with a flag check in it.
 - **The rule decides, and code applies it.** The decision rule was hashed and tagged before the first task, and for experiments 2 and 3 [`analysis/decide.py`](analysis/decide.py) read Flagsmith's verdict, checked the registration's hash and ended the Flagsmith experiment itself, writing the call into the run ledger.
-- **It replicated.** The same registered question, asked again on tasks no earlier run had touched, gave the same answer: about half the cost per solved bug, with the solve-rate check passed both times.
+- **It replicated.** The same registered question, asked again on tasks no earlier run had touched, gave the same answer: about half the cost per solved bug, with the solve-rate check passed both times. The replication's tasks are all older than the models' training cutoff, so it does not settle the newest-task caveat ([limits](#limits)).
 - **Every assignment can be re-derived without trusting us.** Each arm is recomputed offline with Flagsmith's own engine from the saved environment document, in CI, for every committed run.
 - **Any single task can be proven in a browser.** A Merkle inclusion proof ties one task's record to the published root ([verify page](https://forkbill.prashantthakur.dev/verify#proof)).
 - **A loss is published like a win.** Experiment 2 lost under the same rule, and its tables, transcripts and ledger are in the repository next to experiment 1's.
@@ -176,7 +176,11 @@ the whole flow against a self-hosted Flagsmith with simulated traffic: the rule 
 before the start, an edited copy of it refused, the apply refused before anyone approved, the
 terminal approval recorded (the demo script typed the word, standing in for a person), then the rollout applied and checked from outside the server. On
 experiment 2's real saved results, the same rule code returns keep, with the cost bar and the
-guardrail both failing, which is the decision the study applied. What the approval step does
+guardrail both failing, and on experiment 3's it returns ship `lanes_v1` with all three conditions
+holding: in both cases the decision the study applied (`kit/ts/test/decision.test.ts`). The study's
+own three experiments were ended without this server, by hand for experiment 1 and by
+`analysis/decide.py` for experiments 2 and 3, so the approval step has so far run only in example
+10's recording and in the tests. What the approval step does
 and does not prevent is written down in
 [kit/mcp/README.md](kit/mcp/README.md#what-the-approval-step-prevents-and-what-it-does-not).
 
@@ -189,7 +193,7 @@ git clone https://github.com/Prashant-thakur77/fork-in-the-bill.git && cd fork-i
 selfhost/quickstart.sh        # then open http://localhost:8080/results
 ```
 
-From a fresh clone it was ready in 3 min 11 s and reached its decision in 5 min 12 s ([log](docs/self-hosted-starter/quickstart-cold.txt)). `--decide` ends the experiment with the rule's outcome, `--down` deletes everything, and `selfhost/starter/export.sh` copies the starter into a folder of its own to start a repository from. The Python kit, OpenFeature and the Edge Proxy were re-run against the starter's instance (examples 01, 05 and 09); the TypeScript kit and the MCP server (examples 02, 04 and 10) ran against the same self-hosted Flagsmith stack in their own recorded runs. Walkthrough, screenshots, how to swap in your own app, and troubleshooting, with a "For judges" table: [docs/self-hosted-starter.md](docs/self-hosted-starter.md).
+From a fresh clone, with the Flagsmith and Postgres images already pulled, it was ready in 3 min 11 s and reached its decision in 5 min 12 s ([log](docs/self-hosted-starter/quickstart-cold.txt)); a first run also downloads those images. `--decide` ends the experiment with the rule's outcome, `--down` deletes everything, and `selfhost/starter/export.sh` copies the starter into a folder of its own to start a repository from. The Python kit, OpenFeature and the Edge Proxy were re-run against the starter's instance (examples 01, 05 and 09); the TypeScript kit and the MCP server (examples 02, 04 and 10) ran against the same self-hosted Flagsmith stack in their own recorded runs. Walkthrough, screenshots, how to swap in your own app, and troubleshooting, with a "For judges" table: [docs/self-hosted-starter.md](docs/self-hosted-starter.md).
 
 ![The starter's results dashboard: Flagsmith's results, the registered rule's outcome, the flag's split and the webhook feed](docs/self-hosted-starter/results-dashboard.png)
 
@@ -273,8 +277,6 @@ Setup goes through the [Flagsmith CLI v2](https://docs.flagsmith.com/) only. The
 flagsmith login                                   # or a master API key in FLAGSMITH_API_KEY
 flagsmith init --project <project-id> --environment <environment-key>
 
-</details>
-
 # flagsmith/setup.sh
 flagsmith feature create agent_routing --value "$(cat flagsmith/policies/control.json)" --enabled \
   --description "Routing policy JSON for the agent's main and delegate lanes"
@@ -296,6 +298,8 @@ flagsmith environment document --no-input
 # ending an experiment (the form printed by flagsmith/smoke_test.sh)
 flagsmith api api/v1/environments/<env>/experiments/<id>/complete/ -X POST -F rollout_decision=variant -F rollout_variant=<option id>   # or rollout_decision=control
 ```
+
+</details>
 
 ### Offline assignment re-derivation
 
@@ -373,7 +377,7 @@ Running a real experiment end to end turned up behaviour worth knowing before yo
 
 ## From the research to the code
 
-Each statistical and integrity method in this repository comes from a source in [docs/references.md](docs/references.md). The table says where each one is implemented and what it shows on experiment 1. The first eight rows were fixed before any result was seen: by the registration, and in the case of the tier split by the amendment. The last four were added after experiment 1 had ended and been decided ([D29](DECISIONS.md#d29-secondary-analyses-added-after-experiment-1-ended)). They are secondary robustness readings, they run for experiment 2 as soon as its logs are committed, and none of them changes the registered decision.
+Each statistical and integrity method in this repository comes from a source in [docs/references.md](docs/references.md). The table says where each one is implemented and what it shows on experiment 1. The first eight rows were fixed before any result was seen: by the registration, and in the case of the tier split by the amendment. The last four were added after experiment 1 had ended and been decided ([D29](DECISIONS.md#d29-secondary-analyses-added-after-experiment-1-ended)). They are secondary robustness readings, they run for every experiment whose logs are committed, and none of them changes a registered decision.
 
 | Source | Idea | Implemented in | What it shows here |
 |---|---|---|---|
@@ -421,7 +425,7 @@ Every figure here is counted from the committed runs and the repository by `make
 | Flagsmith environment snapshots | <!--n:scale.env_snapshots:int-->122<!--/n--> |
 | Planner transcripts and graded patches published | <!--n:scale.transcripts:int-->434<!--/n--> |
 | Repositories and languages in experiment 1 | <!--n:scale.repos:int-->67<!--/n--> repositories, <!--n:scale.languages:int-->8<!--/n--> languages |
-| Unit tests in the repository (Python and TypeScript) | <!--n:scale.unit_tests:int-->514<!--/n--> |
+| Unit tests in the repository (Python and TypeScript) | <!--n:scale.unit_tests:int-->516<!--/n--> |
 | Runnable examples, npm packages, tagged registrations | <!--n:scale.examples:int-->10<!--/n--> examples, <!--n:scale.npm_packages:int-->2<!--/n--> packages, <!--n:scale.prereg_tags:int-->4<!--/n--> registrations |
 
 What the saving means at scale, as arithmetic on the measured cost per solved task (a projection, not a measurement): per thousand solved bugs, <!--n:projection.per_1000_solved.control:usd2-->$175.28<!--/n--> with the worker lane on the frontier model against <!--n:projection.per_1000_solved.lanes_v1:usd2-->$83.75<!--/n--> with it on the small model, <!--n:projection.per_1000_solved.saved:usd2-->$91.53<!--/n--> saved. The list prices behind it are <!--n:pricing.frontier_input_per_mtok:usd2-->$2.00<!--/n--> against <!--n:pricing.small_input_per_mtok:usd2-->$0.10<!--/n--> per million input tokens, a ratio of <!--n:pricing.frontier_to_small_ratio:int-->20<!--/n-->.
@@ -560,9 +564,9 @@ Without these, the two arms would have run the same model on nearly every call a
 
 ## Integrity and how to verify
 
-Each run writes a hash-chained ledger (`runs/<exp>/ledger.jsonl`): every record's hash is `sha256(prev_hash + canonical_json(payload))`, so changing or deleting any record breaks every hash after it. The ledger holds task completions, events sent, exclusions, environment snapshots, config checks and kill-switch uses. Environment snapshots ([D21](DECISIONS.md#d21-environment-snapshots)) are taken at the start, every 15 minutes and at the end of a run, and would show any change to the flag or the split.
+Each run writes a hash-chained ledger (`runs/<exp>/ledger.jsonl`): every record's hash is `sha256(prev_hash + canonical_json(payload))`, so changing any record's payload, or deleting or reordering records, breaks every hash after it. A record's `ts`, `kind` and `seq` fields sit outside the hash; `verify_ledger` checks that `seq` runs without gaps, and the time and kind of every event that matters are also inside its payload. The ledger holds task completions, events sent, exclusions, environment snapshots, config checks and kill-switch uses. Environment snapshots ([D21](DECISIONS.md#d21-environment-snapshots)) are taken at the start, every 15 minutes and at the end of a run, and would show any change to the flag or the split.
 
-For experiment 1: Merkle root over <!--n:integrity.task_done_records:int-->146<!--/n--> `task_done` records is <!--n:integrity.merkle_root:str-->7ed364648c7513ef22280eaed97a2ab77e92d91b8f88f5bbfab08d747a989929<!--/n-->. <!--n:integrity.env_snapshots:int-->56<!--/n--> environment snapshots were taken, with <!--n:integrity.env_snapshot_distinct_hashes:int-->1<!--/n--> distinct hashes. <!--n:integrity.assignment.matched:int-->146<!--/n--> of <!--n:integrity.assignment.checked:int-->146<!--/n--> recorded arms match Flagsmith's engine offline.
+For experiment 1: Merkle root over <!--n:integrity.task_done_records:int-->146<!--/n--> `task_done` records is <!--n:integrity.merkle_root:str-->7ed364648c7513ef22280eaed97a2ab77e92d91b8f88f5bbfab08d747a989929<!--/n-->. <!--n:integrity.env_snapshots:int-->56<!--/n--> environment snapshots were taken, with <!--n:integrity.env_snapshot_distinct_hashes:int-->1<!--/n--> distinct hashes. <!--n:integrity.assignment.matched:int-->146<!--/n--> of <!--n:integrity.assignment.checked:int-->146<!--/n--> recorded arms match Flagsmith's engine offline. In experiment 3 the whole environment document has <!--n:integrity.by_experiment.exp3.env_snapshot_distinct_hashes:int-->2<!--/n--> distinct hashes because the site's notice text was edited during the run; the routing flag, its split and its kill switch have <!--n:integrity.by_experiment.exp3.routing_config_distinct_hashes:int-->1<!--/n--> across all <!--n:integrity.by_experiment.exp3.env_snapshots:int-->25<!--/n--> snapshots, and so does every other run ([D32](DECISIONS.md#d32-the-routing-only-snapshot-hash)).
 
 ```mermaid
 flowchart LR
@@ -597,19 +601,20 @@ sha256sum -c prereg/HASHES.txt
 make verify
 ```
 
-Every task attempt's planner transcript and graded patch is public too: [`runs/exp1/transcripts/`](runs/exp1/transcripts/) and [`runs/rollout/transcripts/`](runs/rollout/transcripts/) hold the raw files, and [`examples/transcripts/`](examples/transcripts/README.md) renders four of them (a solved and an unsolved task from each arm) so you can read what the agent did.
+Every task attempt's planner transcript and graded patch is public too: [`runs/exp1/transcripts/`](runs/exp1/transcripts/), [`runs/rollout/transcripts/`](runs/rollout/transcripts/), [`runs/exp2/transcripts/`](runs/exp2/transcripts/) and [`runs/exp3/transcripts/`](runs/exp3/transcripts/) hold the raw files, and [`examples/transcripts/`](examples/transcripts/README.md) renders four of them (a solved and an unsolved task from each arm) so you can read what the agent did.
 
-Three things a careful reader will ask about:
+Four things a careful reader will ask about:
 
 - **The ledger has one more `task_done` record than the results table has tasks.** `swelive:gui-cs__Terminal.Gui-4860` ran twice in `lanes_v1`, because the worker was interrupted and its lease was re-queued as an infra retry; both attempts were unsolved. The analysis keeps the last attempt. Both attempts sent events to Flagsmith, which departs from the registration's "events are sent only for a task's final attempt"; the effect on the arm's mean cost in Flagsmith is about a hundredth of a cent, visible in the agreement check in [`analysis/results.md`](analysis/results.md).
 - **One snapshot file has no ledger record.** The snapshot count above is of files in `runs/exp1/env/`. `030-end.json` was written when a ledger parsing bug stopped the worker and the snapshotter (ledger record 317 describes the incident and the fix); its hash is the same as every other snapshot's.
 - **Could someone else have sent events?** The environment's client-side key is public by design and is in the snapshots, because the offline re-derivation needs it ([D28](DECISIONS.md#d28-environment-snapshots-keep-the-client-side-environment-key)). Only identities in our ledger enter our analysis, and Flagsmith's count and mean for each arm are compared with the ledger's in the agreement check, so outside traffic would show up as a mismatch.
+- **Flagsmith's experiment 3 control mean differs from ours by about a fifth of a cent.** Flagsmith counts every identity that sent events: <!--n:exp3.arms.control.n_exposed:int-->63<!--/n--> in control, including the <!--n:exp3.arms.control.n_excluded:int-->2<!--/n--> tasks the registered rule excludes as infrastructure failures, against our <!--n:exp3.arms.control.n_analysed:int-->61<!--/n-->. The gap is listed in the agreement check in [`analysis/results.md`](analysis/results.md), and the decision reads Flagsmith's verdict on its own counts.
 
 `verify_ledger` prints the Merkle root; compare it with the one above. The Merkle rule (raw 32-byte leaves, odd node paired with itself) is in [`docs/interfaces.md`](docs/interfaces.md#ledger) and [`integrity/merkle.py`](integrity/merkle.py).
 
 ## Architecture
 
-[![The live site: the decided result, with experiment 2's running totals on the signs](docs/img/site-home.png)](https://forkbill.prashantthakur.dev)
+[![The live site's home page](docs/img/site-home.png)](https://forkbill.prashantthakur.dev)
 
 The site at [forkbill.prashantthakur.dev](https://forkbill.prashantthakur.dev) is the same data as this repository: the [live board](https://forkbill.prashantthakur.dev/live) reads the runner's feed, the [results](https://forkbill.prashantthakur.dev/results) are filled from `numbers.json` at build, and [verify](https://forkbill.prashantthakur.dev/verify) checks a real ledger's hash chain in your browser.
 
@@ -811,7 +816,7 @@ uv run python -m analysis.pull_results --exp exp1
 make analyse
 ```
 
-Then End Experiment with the winner, `make rollout`, register experiment 2 the same way and `make exp2`. `make help` lists every target, and `make infra-up` creates the EC2 runner ([`infra/README.md`](infra/README.md); billable).
+Then End Experiment with the winner, `make rollout`, register experiment 2 the same way and `make exp2`, and register the replication and `make exp3`; `uv run python -m analysis.decide --exp <exp> --apply` ends each experiment with its rule's outcome. `make help` lists every target, and `make infra-up` creates the EC2 runner ([`infra/README.md`](infra/README.md); billable).
 
 ### Self-hosted path
 
@@ -964,7 +969,7 @@ The full list of 28 sources, each checked against its own page and with a note o
 ## Limits
 
 - Task source. Units are SWE-bench-Live MultiLang tasks (C, C++, C#, Go, Java, JavaScript, Rust, TypeScript) in one stratum: gold patches touching at most 3 files and 60 changed lines, problem statements under 12,000 characters ([D10](DECISIONS.md#d10-final-difficulty-stratum-at-most-3-files-and-60-changed-lines-c-included)). The result says nothing about larger changes or Python repositories.
-- Pre-cutoff tier. The registration used only tasks created after the models' June 2026 training cutoff. The amendment added 80 tasks from March to June 2026, which the models may have seen in training. Random assignment spreads that evenly across arms, but it can raise absolute solve rates, so the tiers are reported separately, and on the fresh tier alone the solve-rate guardrail would not have cleared its bar (see [By tier](#by-tier-secondary-not-part-of-the-decision)). The pilot, the rollout batch and experiment 2 are pre-cutoff only ([D1](DECISIONS.md#d1-task-pools-fresh-tier-for-experiment-1-newest-pre-cutoff-tier-for-the-rest)).
+- Pre-cutoff tier. The registration used only tasks created after the models' June 2026 training cutoff. The amendment added 80 tasks from March to June 2026, which the models may have seen in training. Random assignment spreads that evenly across arms, but it can raise absolute solve rates, so the tiers are reported separately, and on the fresh tier alone the solve-rate guardrail would not have cleared its bar (see [By tier](#by-tier-secondary-not-part-of-the-decision)). The pilot, the rollout batch, experiment 2 and experiment 3 are pre-cutoff only ([D1](DECISIONS.md#d1-task-pools-fresh-tier-for-experiment-1-newest-pre-cutoff-tier-for-the-rest)); experiment 3's tasks were created between 2020 and February 2026. So the replication confirms the cost result and the guardrail on older tasks, and does not test whether the solve rate holds on tasks newer than the models' training.
 - Model pair. One frontier model (Sonnet 5.5) and one small model (Haiku 5.5), chosen to fit a $100 model budget ([D8](DECISIONS.md#d8-100-total-model-budget-sonnet-55-as-the-frontier-model-smaller-and-easier-pools)). Other pairs or an Opus planner may behave differently.
 - N and power. The cost question is reasonably powered. The solve-rate guardrail only rules out large drops (see [Power](#power-and-what-was-chosen-after-seeing-data)).
 - Single provider. All calls go to the Anthropic API at list prices on one date; cached-token pricing and price changes move the dollar figures.
@@ -980,11 +985,11 @@ Citation metadata is in [`CITATION.cff`](CITATION.cff); GitHub's "Cite this repo
 
 <details>
 <summary>Every top-level directory and what it holds</summary>
-| [`.github/workflows/`](.github/workflows/ci.yml) | CI and the release workflow; [`.github/actions/verify-run/`](.github/actions/verify-run/README.md) is the reusable ledger and assignment check |
+
 | Path | Contents |
 |---|---|
 | [`prereg/`](prereg/experiment-1.md) | Registrations, amendment, pilot report, hashes |
-| [`DECISIONS.md`](DECISIONS.md) | Every design choice and why (D1 to D29) |
+| [`DECISIONS.md`](DECISIONS.md) | Every design choice and why (D1 to D32) |
 | [`PROGRESS.md`](PROGRESS.md) | Phase gates with evidence |
 | [`docs/interfaces.md`](docs/interfaces.md) | File formats, ledger rule, numbers.json keys, board and webhook wire formats |
 | [`flagsmith/`](flagsmith/setup.sh) | CLI setup scripts, policies, metrics, experiment bodies, ids |
@@ -1000,7 +1005,7 @@ Citation metadata is in [`CITATION.cff`](CITATION.cff); GitHub's "Cite this repo
 | [`otel/`](otel/docker-compose.yml), [`otel_setup/`](otel_setup/tracing.py) | Telemetry stack and tracing |
 | [`infra/`](infra/README.md) | Terraform for the EC2 runner and for the Flagsmith flags |
 | [`tests/`](tests/unit/test_ledger.py) | Unit and integration tests |
-| [`.github/workflows/`](.github/workflows/ci.yml) | CI and the manual kit demo |
+| [`.github/workflows/`](.github/workflows/ci.yml) | CI, the release workflow and the manual kit demo; [`.github/actions/verify-run/`](.github/actions/verify-run/README.md) is the reusable ledger and assignment check |
 
 </details>
 
