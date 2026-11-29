@@ -2,6 +2,23 @@ import { dedupeKey, parseFlagWebhook, type StoredFlagChange } from "./flags";
 import { verifyFlagsmithSignature, verifySignature } from "./hmac";
 import { parseSnapshot } from "./payload";
 import { routingBadge, SITE_FLAG_FEATURES, SITE_FLAGS_FRESH_MS, siteFlagsKey, type SiteFlags, type SiteFlagsReader } from "./siteflags";
+import {
+  armFromBody,
+  armPagePath,
+  BEACON_TIMEOUT_MS,
+  CHECK_EVENT,
+  CLICK_EVENT,
+  CTA_FLAG,
+  evaluateVisitor,
+  EXPOSURE_EVENT,
+  isAutomated,
+  newVisitorId,
+  PAGE_TIMEOUT_MS,
+  sendEvent,
+  visitorCookie,
+  visitorFrom,
+  type Fetcher,
+} from "./sitecta";
 import type { Store, StoredSnapshot } from "./store";
 import {
   attemptKey,
@@ -32,6 +49,14 @@ export interface AppOptions {
   siteFlagsSettleMs?: number;
   /** Salt for the hashed address key used to rate-limit sign-ups; falls back to `secret`. */
   waitlistSalt?: string;
+  /** The static assets (the built site). With it, GET / serves the home page for the visitor's arm. */
+  assets?: { fetch(request: Request): Promise<Response> };
+  /** The client-side key site experiment 1 evaluates visitors and sends events with; none disables it. */
+  ctaClientKey?: string;
+  /** Replaces fetch for Flagsmith's identity and events APIs (tests). */
+  ctaFetcher?: Fetcher;
+  /** Milliseconds the home page waits for Flagsmith before serving control. */
+  ctaPageTimeoutMs?: number;
   now?: () => number; // unix seconds
   pollMs?: number;
   heartbeatMs?: number;
@@ -215,6 +240,92 @@ export function createApp(opts: AppOptions) {
     }
   }
 
+  /* ---------- site experiment 1 (prereg/experiment-site-1.md) ---------- */
+
+  const ctaKey = opts.ctaClientKey ?? "";
+  const evaluate = (vid: string, timeoutMs: number) => evaluateVisitor({ clientKey: ctaKey, vid, timeoutMs, fetcher: opts.ctaFetcher });
+  const emit = (event: Parameters<typeof sendEvent>[0]["event"]) => sendEvent({ clientKey: ctaKey, event, nowMs: now() * 1000, fetcher: opts.ctaFetcher });
+
+  /**
+   * The home page, prerendered for the visitor's arm. Any failure (no key, Flagsmith slow or down,
+   * an odd answer, a missing file) serves the plain page, which is control and is not measured.
+   */
+  async function homePage(request: Request, assets: NonNullable<AppOptions["assets"]>): Promise<Response> {
+    const url = new URL(request.url);
+    const plain = () => assets.fetch(new Request(url, { method: request.method }));
+    try {
+      const had = visitorFrom(request.headers.get("Cookie"));
+      const vid = had ?? newVisitorId();
+      const a = await evaluate(vid, opts.ctaPageTimeoutMs ?? PAGE_TIMEOUT_MS);
+      let page: Response | null = null;
+      if (a) {
+        const r = await assets.fetch(new Request(new URL(armPagePath(a.arm), url), { method: request.method }));
+        if (r.status === 200) page = r;
+      }
+      const served = page ?? (await plain());
+      const res = new Response(served.body, served);
+      res.headers.delete("ETag");
+      res.headers.set("Cache-Control", "private, no-store");
+      res.headers.set("Vary", "Cookie");
+      res.headers.set("X-Site-Arm", page && a ? a.arm : "fallback");
+      if (!had) res.headers.append("Set-Cookie", visitorCookie(vid));
+      return res;
+    } catch {
+      return plain();
+    }
+  }
+
+  /** The visitor id of a beacon from the site's own pages, or the response refusing it. */
+  function beaconVisitor(request: Request, cors: Record<string, string>): string | Response {
+    const origin = request.headers.get("Origin");
+    const own = new URL(request.url).origin;
+    if (!origin || !(origin === own || opts.allowedOrigins.includes(origin))) return json({ error: "origin not allowed" }, 403);
+    return visitorFrom(request.headers.get("Cookie")) ?? json({ error: "no visitor id" }, 400, cors);
+  }
+
+  /** The home page has rendered with an arm: record the exposure, once, if Flagsmith agrees. */
+  async function ctaSeen(request: Request, cors: Record<string, string>): Promise<Response> {
+    const vid = beaconVisitor(request, cors);
+    if (vid instanceof Response) return vid;
+    const arm = armFromBody((await readCapped(request, 256)) ?? "");
+    if (!arm) return json({ error: "send {arm}" }, 400, cors);
+    const no = (reason: string) => json({ recorded: false, reason }, 200, cors);
+    if (isAutomated(request.headers.get("User-Agent"))) return no("automated client: not measured");
+    const a = await evaluate(vid, BEACON_TIMEOUT_MS);
+    if (!a) return no("Flagsmith did not answer");
+    if (a.experimentId === null) return no("not enrolled in a running experiment");
+    if (a.arm !== arm) return no("the page showed another arm than Flagsmith assigned");
+    try {
+      if (!(await store.siteAbExpose(vid, arm, now()))) return no("already exposed");
+      const status = await emit({ event: EXPOSURE_EVENT, vid, featureName: CTA_FLAG, value: a.variant, experimentId: a.experimentId });
+      // Not accepted: forget it, so the next view sends it again.
+      if (status < 200 || status >= 300) await store.siteAbForget(vid);
+      return json({ recorded: status >= 200 && status < 300, arm, flagsmith: status }, 200, cors);
+    } catch {
+      return json({ error: "store unavailable" }, 503, cors);
+    }
+  }
+
+  /** A click on the hero's main button: the metric event, for an exposed visitor's first click. */
+  async function ctaClick(request: Request, cors: Record<string, string>): Promise<Response> {
+    const vid = beaconVisitor(request, cors);
+    if (vid instanceof Response) return vid;
+    const arm = armFromBody((await readCapped(request, 256)) ?? "");
+    if (!arm) return json({ error: "send {arm}" }, 400, cors);
+    if (isAutomated(request.headers.get("User-Agent"))) {
+      // A check from curl or a headless browser: an event that is no experiment's metric.
+      const status = await emit({ event: CHECK_EVENT, vid, value: arm });
+      return json({ counted: false, check: true, event: CHECK_EVENT, flagsmith: status }, 200, cors);
+    }
+    try {
+      if (!(await store.siteAbClick(vid, arm, now()))) return json({ counted: false, reason: "not exposed to this arm, or not the first click" }, 200, cors);
+    } catch {
+      return json({ error: "store unavailable" }, 503, cors);
+    }
+    const status = await emit({ event: CLICK_EVENT, vid, value: "1" });
+    return json({ counted: true, event: CLICK_EVENT, flagsmith: status }, 200, cors);
+  }
+
   function stream(request: Request, cors: Record<string, string>, experiment?: string, feature?: string): Response {
     const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
     const writer = writable.getWriter();
@@ -354,6 +465,30 @@ export function createApp(opts: AppOptions) {
       if (url.pathname === "/site/flags" && request.method === "GET") {
         return json(await siteFlags(), 200, cors);
       }
+      if (url.pathname === "/site/ab/seen" || url.pathname === "/site/ab/click") {
+        if (request.method !== "POST") return json({ error: "method not allowed" }, 405, { Allow: "POST" });
+        return url.pathname === "/site/ab/seen" ? ctaSeen(request, cors) : ctaClick(request, cors);
+      }
+      if (url.pathname === "/site/ab/me" && request.method === "GET") {
+        // Which arm this browser is in, for the page that explains the experiment.
+        const vid = visitorFrom(request.headers.get("Cookie"));
+        const a = vid ? await evaluate(vid, BEACON_TIMEOUT_MS) : null;
+        return json({ arm: a?.arm ?? null, enrolled: !!a && a.experimentId !== null, reason: vid ? (a ? null : "Flagsmith did not answer") : "no visitor id yet" }, 200, cors);
+      }
+      if (url.pathname === "/site/ab/stats" && request.method === "GET") {
+        try {
+          return json({ flag: CTA_FLAG, metric: CLICK_EVENT, arms: await store.siteAbCounts(), as_of: now() }, 200, cors);
+        } catch {
+          return json({ error: "store unavailable" }, 503, cors);
+        }
+      }
+      if (url.pathname.startsWith("/ab/")) {
+        // The per-arm copies of the home page are served only through /.
+        return new Response(null, { status: 302, headers: { Location: "/" } });
+      }
+      if (url.pathname === "/" && opts.assets && (request.method === "GET" || request.method === "HEAD")) {
+        return homePage(request, opts.assets);
+      }
       if (url.pathname === "/badge/routing.json" && request.method === "GET") {
         // Read by shields.io, which keeps its own copy for cacheSeconds.
         return json(routingBadge(await siteFlags()), 200, { ...cors, "Cache-Control": "public, max-age=60", "Access-Control-Allow-Origin": "*" });
@@ -371,7 +506,7 @@ export function createApp(opts: AppOptions) {
         return res;
       }
       if (url.pathname === "/" && request.method === "GET") {
-        return json({ ok: true, endpoints: ["POST /ingest", "POST /flagsmith/webhook", "GET /state", "GET /flags/history", "GET /stream", "GET /site/flags", "GET /badge/routing.json", "POST /waitlist", "GET /waitlist/count"] }, 200, cors);
+        return json({ ok: true, endpoints: ["POST /ingest", "POST /flagsmith/webhook", "GET /state", "GET /flags/history", "GET /stream", "GET /site/flags", "GET /badge/routing.json", "POST /waitlist", "GET /waitlist/count", "POST /site/ab/seen", "POST /site/ab/click", "GET /site/ab/me", "GET /site/ab/stats"] }, 200, cors);
       }
       return json({ error: "not found" }, 404, cors);
     },

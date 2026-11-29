@@ -10,9 +10,12 @@ routes = [{ pattern = "forkbill.prashantthakur.dev", custom_domain = true }]
 # Each page is prerendered as its own file (/live is live.html); unknown paths get 404.html.
 [assets]
 directory = "../web/dist"
+binding = "ASSETS"
 html_handling = "auto-trailing-slash"
 not_found_handling = "404-page"
-run_worker_first = ["/ingest", "/flagsmith/*", "/flags/*", "/site/*", "/badge/*", "/state", "/stream", "/waitlist", "/waitlist/*"]
+# "/" is the home page, served by the Worker in the visitor's arm of site experiment 1
+# (prereg/experiment-site-1.md); /ab/* are its per-arm copies, reachable only through "/".
+run_worker_first = ["/", "/ab/*", "/ingest", "/flagsmith/*", "/flags/*", "/site/*", "/badge/*", "/state", "/stream", "/waitlist", "/waitlist/*"]
 
 [vars]
 # Comma-separated origins allowed to read /state and /stream.

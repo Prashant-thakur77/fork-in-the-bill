@@ -7,6 +7,7 @@ import { Kinetic, OnThisPage, PageHead, useReveals } from "../site/ui";
 import { ghFile, repo, type Snippet } from "../site/data";
 import { pageMeta } from "../site/routes";
 import { JOURNEY_STEPS } from "../site/journeySteps";
+import { SiteExperiment } from "../site/SiteExperiment";
 
 const S = repo.snippets;
 const V = repo.versions;
@@ -169,6 +170,7 @@ const WITHOUT: [string, string, string][] = [
 
 const TOC = [
   { id: "journey", label: "A task's journey" },
+  { id: "on-this-site", label: "Live on this site" },
   { id: "roles", label: "What Flagsmith does" },
   { id: "without", label: "Without it" },
 ];
@@ -197,6 +199,8 @@ export default function WhyFlagsmith() {
             <SplitLab />
             <RolloutPreview />
           </section>
+
+          <SiteExperiment />
 
           <section id="roles" className="doc-section" aria-labelledby="roles-h">
             <Kinetic id="roles-h" text="What Flagsmith does in this experiment" />

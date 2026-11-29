@@ -12,6 +12,8 @@ export interface Env {
   ALLOWED_ORIGINS?: string;
   /** The Flagsmith environment's client-side key (public by design), for the flags the site shows. */
   FLAGSMITH_CLIENT_KEY?: string;
+  /** The built site (board/web/dist). */
+  ASSETS?: Fetcher;
 }
 
 export default {
@@ -21,6 +23,8 @@ export default {
       secret: env.BOARD_INGEST_SECRET ?? "",
       flagsmithSecret: env.FLAGSMITH_WEBHOOK_SECRET ?? "",
       siteFlags: createSiteFlagsReader({ clientKey: env.FLAGSMITH_CLIENT_KEY ?? "", cache: siteFlagsCache }),
+      assets: env.ASSETS,
+      ctaClientKey: env.FLAGSMITH_CLIENT_KEY ?? "",
       allowedOrigins: (env.ALLOWED_ORIGINS ?? "")
         .split(",")
         .map((s) => s.trim())
