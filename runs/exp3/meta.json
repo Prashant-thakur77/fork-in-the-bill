@@ -1,0 +1,12 @@
+{
+ "experiment": "exp3",
+ "pool_file": [
+  "tasks/pools/exp3.jsonl.gz"
+ ],
+ "pool_sha256": {
+  "tasks/pools/exp3.jsonl.gz": "7ebb3c167e0198d2a082951652304c833a383682a2655474c22a52e9d42fffa0"
+ },
+ "force_policy": null,
+ "started_at": "2026-11-28T19:26:56.665+00:00",
+ "flagsmith_experiment_id": "1774"
+}
