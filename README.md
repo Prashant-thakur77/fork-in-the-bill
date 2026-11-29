@@ -20,7 +20,7 @@
 | **<!--n:exp1.delta.cost_per_solve_pct:pct1-->−52.2%<!--/n-->** cost per solved bug in experiment 1 | **<!--n:scale.tasks_run:int-->468<!--/n-->** task records on real SWE-bench-Live bug fixes in **<!--n:scale.languages:int-->8<!--/n-->** languages | **<!--n:integrity.assignment_total.matched:int-->430<!--/n--> of <!--n:integrity.assignment_total.checked:int-->430<!--/n-->** recorded arms re-derived offline with Flagsmith's own engine |
 | **<!--n:exp3.delta.cost_per_solve_pct:pct1-->−51.7%<!--/n-->** in the registered replication on new tasks | **<!--n:scale.model_calls:int-->6,344<!--/n-->** model calls and **<!--n:scale.tokens:int-->43,084,065<!--/n-->** tokens, each priced | **<!--n:scale.ledger_records:int-->1,313<!--/n-->** hash-chained ledger records, a Merkle root per run |
 | **<!--n:replication.pooled.cost_per_solve_pct:pct1-->−52.5%<!--/n-->** pooled over **<!--n:replication.pooled.n:int-->266<!--/n-->** tasks (secondary) | **<!--n:scale.tests_executed:int-->1,762,767<!--/n-->** test results read by the grader | **<!--n:scale.env_snapshots:int-->122<!--/n-->** Flagsmith environment snapshots; the routing flag unchanged within every run |
-| **<!--n:exp1.flagsmith.chance_to_beat_control_cost:prob1-->100.0%<!--/n-->** and **<!--n:exp3.flagsmith.chance_to_beat_control_cost:prob1-->100.0%<!--/n-->**: Flagsmith's chance to beat control, experiments 1 and 3 | **<!--n:scale.events_sent:int-->1,495<!--/n-->** events sent to Flagsmith | **<!--n:scale.unit_tests:int-->544<!--/n-->** unit tests and a figure-consistency gate on every commit |
+| **<!--n:exp1.flagsmith.chance_to_beat_control_cost:prob1-->100.0%<!--/n-->** and **<!--n:exp3.flagsmith.chance_to_beat_control_cost:prob1-->100.0%<!--/n-->**: Flagsmith's chance to beat control, experiments 1 and 3 | **<!--n:scale.events_sent:int-->1,495<!--/n-->** events sent to Flagsmith | **<!--n:scale.unit_tests:int-->524<!--/n-->** unit tests and a figure-consistency gate on every commit |
 | Three pre-registered experiments, three decisions applied in Flagsmith: <!--n:exp1.decision.ship:str-->lanes_v1<!--/n-->, <!--n:exp2.decision.ship:str-->control<!--/n-->, <!--n:exp3.decision.ship:str-->lanes_v1<!--/n--> | **<!--n:spend.total_usd:usd2-->$23.34<!--/n-->** total model spend | **<!--n:flagsmith_overhead.per_task.remote_share_of_median_task_pct:f3-->0.064<!--/n-->%** of a task's time spent reading its arm from Flagsmith (measured from one laptop after the study, not on the runner) |
 
 Every figure in this README is filled from [`numbers.json`](analysis/out/numbers.json) by `make analyse`, and CI fails if one goes stale.
@@ -385,8 +385,8 @@ Every figure here is counted from the committed runs and the repository by `make
 | Flagsmith environment snapshots | <!--n:scale.env_snapshots:int-->122<!--/n--> |
 | Planner transcripts and graded patches published | <!--n:scale.transcripts:int-->434<!--/n--> |
 | Repositories and languages in experiment 1 | <!--n:scale.repos:int-->67<!--/n--> repositories, <!--n:scale.languages:int-->8<!--/n--> languages |
-| Unit tests in the repository (Python and TypeScript) | <!--n:scale.unit_tests:int-->544<!--/n--> |
-| Runnable examples, npm packages, tagged registrations | <!--n:scale.examples:int-->12<!--/n--> examples, <!--n:scale.npm_packages:int-->2<!--/n--> packages, <!--n:scale.prereg_tags:int-->5<!--/n--> registrations |
+| Unit tests in the repository (Python and TypeScript) | <!--n:scale.unit_tests:int-->524<!--/n--> |
+| Runnable examples, npm packages, tagged registrations | <!--n:scale.examples:int-->11<!--/n--> examples, <!--n:scale.npm_packages:int-->2<!--/n--> packages, <!--n:scale.prereg_tags:int-->5<!--/n--> registrations |
 
 </details>
 
