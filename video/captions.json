@@ -284,7 +284,7 @@
     "spend": {
       "key": "spend.total_usd",
       "fmt": "usd2",
-      "text": "$23.34"
+      "text": "$26.31"
     },
     "price_ratio": {
       "key": "pricing.frontier_to_small_ratio",
@@ -334,32 +334,32 @@
     "scale_tests_executed": {
       "key": "scale.tests_executed",
       "fmt": "int",
-      "text": "1,762,767"
+      "text": "2,105,047"
     },
     "scale_tasks_run": {
       "key": "scale.tasks_run",
       "fmt": "int",
-      "text": "468"
+      "text": "594"
     },
     "scale_model_calls": {
       "key": "scale.model_calls",
       "fmt": "int",
-      "text": "6,344"
+      "text": "8,507"
     },
     "scale_ledger_records": {
       "key": "scale.ledger_records",
       "fmt": "int",
-      "text": "1,313"
+      "text": "1,586"
     },
     "scale_transcripts": {
       "key": "scale.transcripts",
       "fmt": "int",
-      "text": "434"
+      "text": "560"
     },
     "scale_unit_tests": {
       "key": "scale.unit_tests",
       "fmt": "int",
-      "text": "567"
+      "text": "573"
     },
     "scale_examples": {
       "key": "scale.examples",
@@ -374,7 +374,7 @@
     "scale_events_sent": {
       "key": "scale.events_sent",
       "fmt": "int",
-      "text": "1,495"
+      "text": "1,931"
     },
     "scale_repos": {
       "key": "scale.repos",
@@ -389,7 +389,7 @@
     "scale_prereg_tags": {
       "key": "scale.prereg_tags",
       "fmt": "int",
-      "text": "6"
+      "text": "8"
     },
     "av_cross": {
       "key": "exp1.secondary.always_valid.cost.first_cross_at",
@@ -444,12 +444,12 @@
     "fr_arms": {
       "key": "frontier.n_arms",
       "fmt": "int",
-      "text": "9"
+      "text": "11"
     },
     "fr_on": {
       "key": "frontier.n_on_frontier",
       "fmt": "int",
-      "text": "3"
+      "text": "5"
     },
     "proof_verified": {
       "key": "integrity.proofs.exp1.verified",
