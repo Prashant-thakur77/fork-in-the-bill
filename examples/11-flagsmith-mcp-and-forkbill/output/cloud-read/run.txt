@@ -1,0 +1,11 @@
+== Flagsmith's MCP server: Flagsmith 3.4.11, 54 tools
+get_project: project 56673 "fork-in-the-bill"
+list_project_features: agent_routing (id 306193, type MULTIVARIATE)
+get_feature_flag: agent_routing: Routing policy JSON for the agent's main and delegate lanes. exp1 (experiment 822): registered prereg-exp1 sha...
+list_feature_multivariate_options: option 38243 lanes_v2, option 37431 lanes_v1
+list_experiments: 2859 running, 1774 completed, 1423 completed, 822 completed, 713 completed
+get_experiment: 1774 "exp3: replication of exp1 on new tasks (lanes_v1) vs control" completed, rollout variant
+get_experiment_results: 2608 bytes of results
+== forkbill-mcp: the same experiment, summarised per metric
+get_experiment_results: completed, exposures {"control":63,"lanes_v1":60}; task_cost: lanes_v1 chance 1.000; task_solved: lanes_v1 chance 0.468; task_turns: lanes_v1 chance 0.245; task_seconds: lanes_v1 chance 0.880
+saved transcripts to ./examples/11-flagsmith-mcp-and-forkbill/output/cloud-read
