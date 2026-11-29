@@ -12,7 +12,8 @@ import { format } from "../data/format";
 
 const N1 = repo.numbers?.exp1 ?? null;
 const B1 = batchOf("exp1");
-const assign = repo.numbers?.integrity?.by_experiment.exp1?.assignment ?? null;
+// All recorded arms across every committed run when the analysis has the total, else experiment 1's.
+const assign = repo.numbers?.integrity?.assignment_total ?? repo.numbers?.integrity?.by_experiment.exp1?.assignment ?? null;
 const refs = new Map(repo.references.map((r) => [r.id, r]));
 
 /** A citation from the reference list, or nothing when the list does not hold it. */
@@ -77,7 +78,7 @@ export const ROWS: Row[] = [
         the saved environment with Flagsmith's own flag-engine.
       </>
     ),
-    figure: assign ? [`${assign.matched} of ${assign.checked}`, "arms re-derived offline"] : undefined,
+    figure: assign ? [`${assign.matched} of ${assign.checked}`, "arms re-derived offline, all runs"] : undefined,
     evidence: (
       <>
         <Link to="/flagsmith">Why Flagsmith</Link> · <a href={ghFile("integrity/verify_assignment.py")}>integrity/verify_assignment.py</a>

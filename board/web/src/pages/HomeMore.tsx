@@ -111,13 +111,14 @@ function JobArt({ kind }: { kind: "assign" | "record" | "judge" | "roll" }) {
 }
 
 export function FourJobs() {
-  const assign = N?.integrity?.by_experiment.exp1?.assignment ?? null;
+  // All recorded arms across every committed run when the analysis has the total, else experiment 1's.
+  const assign = N?.integrity?.assignment_total ?? N?.integrity?.by_experiment.exp1?.assignment ?? null;
   const jobs: { kind: "assign" | "record" | "judge" | "roll"; verb: string; what: string; fig: ReactNode; to: string }[] = [
     {
       kind: "assign",
       verb: "Assigns",
       what: "Hashes each task's identity against the split. The runner never picks an arm.",
-      fig: assign ? `${assign.matched} of ${assign.checked} arms re-derived offline` : "every arm re-derivable offline",
+      fig: assign ? `${assign.matched} of ${assign.checked} arms re-derived offline, all runs` : "every arm re-derivable offline",
       to: "/flagsmith#engine",
     },
     {

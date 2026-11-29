@@ -229,7 +229,7 @@ export interface Numbers {
   projection: { basis: string; label: string; per_1000_solved: { control: number; lanes_v1: number; saved: number } } | null;
   pricing: { frontier_model: string; small_model: string; frontier_input_per_mtok: number; small_input_per_mtok: number; frontier_output_per_mtok: number; small_output_per_mtok: number; frontier_to_small_ratio: number } | null;
   spend: { total_usd: number; by_experiment: Record<string, number> } | null;
-  integrity: { merkle_root: string; task_done_records: number; by_experiment: Record<string, IntegrityRun>; proofs?: Record<string, { leaves: number; verified: number; path_length_max: number; root: string; file: string; bytes: number }> } | null;
+  integrity: { merkle_root: string; task_done_records: number; by_experiment: Record<string, IntegrityRun>; assignment_total?: { checked: number; matched: number; runs: number }; proofs?: Record<string, { leaves: number; verified: number; path_length_max: number; root: string; file: string; bytes: number }> } | null;
 }
 
 /** What a run's first environment snapshot says about the experiment flag. */
