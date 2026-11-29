@@ -21,6 +21,7 @@ import { basename, join, resolve } from "node:path";
 
 import {
   canonicalJson,
+  DecisionRuleError,
   evaluateDecisionRule,
   Ledger,
   parseDecisionRule,
@@ -582,7 +583,20 @@ export class Rollout {
         this.state.log("watch_stopped", { experiment_id: experimentId, reason: "not_running", polls: polls.length });
         return { polls, stopped: "not_running", proposal: null };
       }
-      const ev = await this.evaluate(experimentId, rulePath, opts.refresh);
+      let ev: Awaited<ReturnType<Rollout["evaluate"]>>;
+      try {
+        ev = await this.evaluate(experimentId, rulePath, opts.refresh);
+      } catch (err) {
+        // Early in an experiment Flagsmith may have no results to read yet: that is a poll, not a failure.
+        if (!(err instanceof DecisionRuleError) || !/has no results|no payload\.metrics/.test(err.message)) throw err;
+        polls.push({ at: this.now().toISOString(), results_as_of: null, experiment_status: e.status, outcome: "no_results", failing: [] });
+        if (this.now().getTime() - started + opts.intervalMs > opts.maxMs) {
+          this.state.log("watch_stopped", { experiment_id: experimentId, reason: "time_limit", polls: polls.length });
+          return { polls, stopped: "time_limit", proposal: null };
+        }
+        await wait(opts.intervalMs);
+        continue;
+      }
       const failing = ev.evaluation.conditions.filter((c) => !c.passed).map((c) => c.id);
       polls.push({ at: this.now().toISOString(), results_as_of: ev.results.summary.as_of, experiment_status: e.status, outcome: ev.evaluation.outcome, failing });
       if (ev.evaluation.outcome === "ship") {

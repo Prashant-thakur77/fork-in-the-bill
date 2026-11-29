@@ -324,6 +324,27 @@ test("watch: polls on its interval until ship, with fake time; stops at the limi
   assert.equal(limited.polls.length, 3); // at 0, 6 and 12 minutes; the next would pass 16.7
   assert.equal(limited.proposal, null);
 
+  // Started before Flagsmith has results: those polls are "no_results", and the watch keeps going.
+  const saved = fake2.results;
+  fake2.results = null;
+  let waits = 0;
+  const early = await r2.watch(EXPERIMENT_ID, rule, {
+    intervalMs: 360_000,
+    maxMs: 3_600_000,
+    refresh: false,
+    sleep: async (ms) => {
+      clock.now += ms;
+      waits += 1;
+      if (waits === 1) fake2.results = saved;
+      if (waits === 2) fake2.results!["payload"].metrics.find((m: any) => m.metric_id === 1).inference.lanes_v1.chance_to_win = 0.99;
+    },
+  });
+  assert.deepEqual(
+    early.polls.map((p) => p.outcome),
+    ["no_results", "keep", "ship"],
+  );
+  assert.equal(early.stopped, "ship");
+
   // An experiment that is no longer running: stops at once, proposes nothing.
   fake2.experiment["status"] = "completed";
   const ended = await r2.watch(EXPERIMENT_ID, rule, { intervalMs: 360_000, maxMs: 3_600_000, refresh: false, sleep: async () => {} });
