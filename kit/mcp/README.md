@@ -21,13 +21,20 @@ person approves that exact proposal at a terminal (or with a GitHub comment). Th
 applies it and gets a receipt, and every step goes into a hash-chained audit log. See
 [Rolling out the winner](#rolling-out-the-winner-after-a-person-approves).
 
+Since 0.3.0 the same approval covers any flag change. `propose_flag_change` writes a proposal to
+turn a feature on or off in an environment, or to set its value or its variant weights, and
+`apply_flag_change` sends it only after a person approves that exact proposal with the same
+`forkbill-mcp approve <id>`. `watch_experiment` polls an experiment's results and writes the
+rollout proposal the first time the registered rule holds; it never applies. See
+[Changing a flag after a person approves](#changing-a-flag-after-a-person-approves).
+
 ## For judges (Track 02: AI agents and feature flags)
 
 | Criterion | Evidence |
 |---|---|
 | Flagsmith CLI, API or MCP server | The agent works through this MCP server only (stdio, any MCP client). Behind it the server calls Flagsmith's Admin API for experiments, results, the results refresh, End Experiment and feature states, over HTTP with an organisation key or through the Flagsmith CLI (`FORKBILL_ADMIN_VIA=cli`). It reads flags with Flagsmith's Node SDK: remote, local evaluation or an Edge Proxy for the routing tools, and three new identities after a rollout. [Example 10](https://github.com/Prashant-thakur77/fork-in-the-bill/tree/main/examples/10-approval-rollout) also uses the Flagsmith CLI to create and start the experiment and to check the flag from outside the server. |
-| Saves real time | In example 10's run that a person approved, the agent went from results to a proposal in 1.5 s and from the approval to a verified rollout in 1.6 s; the person's part was to read one proposal and type one word, which took them 4 min 32 s. By hand, experiment 1's step from the results being pulled to End Experiment took about 2.3 minutes of commands and lookups (the make step, reading the decision, looking up the variant's numeric id, the CLI call); through the server the machine's part is about 3 s, and what is left is the person reading ([the comparison](https://github.com/Prashant-thakur77/fork-in-the-bill/tree/main/examples/10-approval-rollout#time)). The study ended its own three experiments without this server: experiment 1 by hand (three or four commands, reading the decision and looking up the winning option's numeric id) and experiments 2 and 3 with `analysis/decide.py`, which applies the rule with no approval step. From the last task to End Experiment took about 10 minutes for experiment 1, 22 hours for experiment 2 and three and a half hours for experiment 3, most of it waiting for a person overnight. So this server's approval step has run in example 10's two recordings on simulated traffic (one where a person read the proposal at their own terminal and typed the word, one where the demo script typed it) and in the tests (the GitHub path against a stand-in `gh`). The server removes the commands and the checks, not the wait for a person; [example 10's Time section](https://github.com/Prashant-thakur77/fork-in-the-bill/tree/main/examples/10-approval-rollout#time) has the sources. |
-| A human approves changes | `apply_rollout` refuses until a person approves that exact proposal with `forkbill-mcp approve <id>` at a terminal. In [example 10's person run](https://github.com/Prashant-thakur77/fork-in-the-bill/tree/main/examples/10-approval-rollout/output-person) a person did exactly that at a terminal of their own, and the audit log names them. Since 0.2.1 the approver's name is not typed: it is read from the GitHub CLI's signed-in login, or else the OS account, and `FORKBILL_APPROVERS` limits who can approve. The approval is HMAC-signed, expires and is used up by one apply, and the command refuses a piped answer. A `/approve <id>` comment from an allowed GitHub login also counts. The [trust model](#what-the-approval-step-prevents-and-what-it-does-not) says what this stops and what it does not. |
+| Saves real time | In example 10's run that a person approved, the agent went from results to a proposal in 1.5 s and from the approval to a verified rollout in 1.6 s; the person's part was to read one proposal and type one word, which took them 4 min 32 s. By hand, experiment 1's step from the results being pulled to End Experiment took about 2.3 minutes of commands and lookups (the make step, reading the decision, looking up the variant's numeric id, the CLI call); through the server the machine's part is about 3 s, and what is left is the person reading ([the comparison](https://github.com/Prashant-thakur77/fork-in-the-bill/tree/main/examples/10-approval-rollout#time)). The study ended its own three experiments without this server: experiment 1 by hand (three or four commands, reading the decision and looking up the winning option's numeric id) and experiments 2 and 3 with `analysis/decide.py`, which applies the rule with no approval step. From the last task to End Experiment took about 10 minutes for experiment 1, 22 hours for experiment 2 and three and a half hours for experiment 3, most of it waiting for a person overnight. So this server's approval step has run in example 10's two recordings on simulated traffic (one where a person read the proposal at their own terminal and typed the word, one where the demo script typed it) and in the tests (the GitHub path against a stand-in `gh`). The server removes the commands and the checks, not the wait for a person; [example 10's Time section](https://github.com/Prashant-thakur77/fork-in-the-bill/tree/main/examples/10-approval-rollout#time) has the sources. Since 0.3.0 `watch_experiment` also takes over the checking back: it polls the results every 6 minutes by default (Flagsmith refreshes them at most once per 5) and has the rollout proposal waiting the first time the rule holds. |
+| A human approves changes | `apply_rollout` refuses until a person approves that exact proposal with `forkbill-mcp approve <id>` at a terminal. In [example 10's person run](https://github.com/Prashant-thakur77/fork-in-the-bill/tree/main/examples/10-approval-rollout/output-person) a person did exactly that at a terminal of their own, and the audit log names them. Since 0.2.1 the approver's name is not typed: it is read from the GitHub CLI's signed-in login, or else the OS account, and `FORKBILL_APPROVERS` limits who can approve. The approval is HMAC-signed, expires and is used up by one apply, and the command refuses a piped answer. A `/approve <id>` comment from an allowed GitHub login also counts. The [trust model](#what-the-approval-step-prevents-and-what-it-does-not) says what this stops and what it does not. Since 0.3.0 this covers any flag change, not only ending an experiment: `apply_flag_change` (on, off, a value or variant weights) refuses the same way, and an environment listed in `FORKBILL_PROTECTED_ENVIRONMENTS` also needs its name typed at approval. [Example 12](https://github.com/Prashant-thakur77/fork-in-the-bill/tree/main/examples/12-flag-change-approval) runs both on a clean runner on every change. |
 | Clear output | The proposal and the receipt are a few lines each: what changes, why (each of the rule's three conditions with its figure and its bar), what the flag serves afterwards, and the checks read back from Flagsmith. Real excerpts are [below](#rolling-out-the-winner-after-a-person-approves). |
 
 ## Run it
@@ -77,6 +84,9 @@ A boolean flag named `routing_kill` is the kill switch.
 | `evaluate_decision_rule` | Applies the registered rule and says ship or keep, with the reason per condition. | reads results |
 | `propose_rollout` | Writes a proposal with the exact End Experiment request and the approve command. | no write |
 | `apply_rollout` | Sends that request once a valid approval exists, reads it back, returns a receipt. | yes, after approval |
+| `watch_experiment` | Polls the results on an interval (default 6 min, up to a time limit) and writes the rollout proposal the first time the rule holds. Never applies. | reads (and refreshes) results |
+| `propose_flag_change` | Writes a proposal to turn a feature on or off, set its value or its variant weights: the state read now, the exact Admin API request, what is served afterwards. | reads |
+| `apply_flag_change` | Sends that request once a valid approval exists, reads the flag back, returns a receipt. | yes, after approval |
 
 ### get_routing_policy
 
@@ -260,6 +270,38 @@ state back, reads the flag for three new identities through the SDK when an envi
 configured, and returns a receipt with `checks` and `verified`. A refusal sends nothing and is
 logged with its reason.
 
+### Changing a flag after a person approves
+
+`propose_flag_change` (`feature`, and any of `enabled`, `value`, `weights`, plus an optional
+`reason`) reads the feature's environment-level state from Flagsmith and writes a proposal: the
+environment and whether it is protected, the state now, the state afterwards, the exact request
+(`PATCH .../environments/{environment}/featurestates/<id>/` with only the fields that change) and
+a short summary. `weights` maps variant keys to whole percentages, 0 to 100 and at most 100 in
+all. The id is `fc-` and 16 hex digits of the content's SHA-256. It refuses a feature the project
+does not have, a variant the flag does not have, weights on a flag with no variants, a change
+that changes nothing, and an environment on Flagsmith's feature versioning (v2), whose changes go
+through versions this server does not write. Nothing is sent. A flag change is approved at a terminal only; the GitHub comment path is for rollouts.
+
+`apply_flag_change` (`proposal_id`) checks the proposal against its hash and the audit log, that
+it was not applied before, that the log's chain verifies, that a valid approval exists, that the
+environment was not made protected after the proposal, and that the flag still reads what the
+proposal read: a flag someone else changed in between is refused, so an approval cannot
+overwrite a change the person never saw. Then it sends the request, reads the feature state back
+and, with an environment key configured, what three new identities get, and returns a receipt
+with `checks` and `verified`.
+
+`watch_experiment` (`experiment_id`, `rule_path`, `interval_seconds` default 360, `max_minutes`
+default 60, `refresh` default true) evaluates the registered rule on each poll. With `refresh` it
+refuses an interval under 300 s, because Flagsmith accepts one results refresh per 5 minutes. It
+stops the first time the rule says ship, and writes the rollout proposal (as `propose_rollout`
+does), when the experiment is no longer running, or at the time limit, and returns every poll
+it made: when, the results' time, the outcome and the conditions that failed. A poll before
+Flagsmith has any results counts as `no_results`. It never applies.
+
+[Example 12](https://github.com/Prashant-thakur77/fork-in-the-bill/tree/main/examples/12-flag-change-approval)
+watches a small simulated experiment until it proposes, then turns its kill switch on and off,
+each after a scripted terminal approval, against a self-hosted Flagsmith.
+
 ### Approving
 
 ```sh
@@ -277,7 +319,9 @@ recorded as `github:<login>` (from `gh api user`), or else the operating-system 
 as `os:<user>@<host>`; `--identity github` requires the first. When `FORKBILL_APPROVERS` lists
 GitHub logins, only those logins can approve at a terminal, as for comments. The server holds the same secret
 only to verify approvals; it never puts it in a result, a log line or an error. One approval
-is good for one apply.
+is good for one apply. The command takes either kind of proposal, `rp-` or `fc-`. For a flag
+change to an environment listed in `FORKBILL_PROTECTED_ENVIRONMENTS` it then also asks for the
+environment's name, and anything other than the exact name declines.
 
 Approval by GitHub comment is the other way in. Set `FORKBILL_GITHUB_REPO` (`owner/name`) and
 `FORKBILL_APPROVERS` (logins), and `propose_rollout` opens an issue holding the proposal with the
@@ -288,7 +332,7 @@ old, approves it. The server reads comments and never writes one.
 ### What the approval step prevents, and what it does not
 
 It prevents an agent that can only call this server's tools from changing the flag on its own.
-No tool sends End Experiment without an approval that verifies with a secret the agent never
+No tool sends End Experiment or a flag change without an approval that verifies with a secret the agent never
 sees. An approval is bound to one proposal's hash, expires, and is used up by one apply, so it
 cannot be replayed for a different request or a second time. The rule cannot be swapped once the
 experiment is running, and an edit to an earlier audit record stops every later apply.
@@ -304,6 +348,11 @@ is how example 10 types the person's answer. Other limits:
   a ticket) if that matters.
 - The Admin API key in the server's environment can do anything Flagsmith lets it do. An agent
   that can read it does not need this server at all.
+- A protected environment's typed name is a check that the person read which environment it is,
+  not a second factor: it is typed at the same terminal.
+- A flag change is refused if the flag changed after the proposal read it, but only for the
+  fields the proposal covers at the environment level; segment and identity overrides are not
+  compared.
 - A proposal is only as right as Flagsmith's answer. The raw answer is saved and hashed so that
   a person can check it. The approved request is sent as it was approved: if traffic continues
   after the proposal, the results can move, and the expiry bounds how far.
@@ -327,6 +376,7 @@ login cannot approve.
 | `FORKBILL_STATE_DIR` | Proposals, approvals, saved results and `audit.jsonl`. | `~/.forkbill` |
 | `FORKBILL_APPROVAL_SECRET` | The approval secret, 32 characters or more. `FORKBILL_APPROVAL_SECRET_FILE` reads it from a file instead. | none |
 | `FORKBILL_GITHUB_REPO`, `FORKBILL_APPROVERS` | Approval by issue comment: the repository, and the GitHub logins allowed to approve. Since 0.2.1, `FORKBILL_APPROVERS` also limits approvals at a terminal to those logins (read from the GitHub CLI). | off |
+| `FORKBILL_PROTECTED_ENVIRONMENTS` | Comma-separated environment names. Approving a flag change to one of them also needs its name typed. | none |
 | `FORKBILL_GITHUB_APPROVAL_MINUTES`, `FORKBILL_GH_BIN` | How long an approving comment counts, and the GitHub CLI. | 1440, `gh` |
 
 ```json
@@ -334,7 +384,7 @@ login cannot approve.
   "mcpServers": {
     "forkbill": {
       "command": "npx",
-      "args": ["-y", "forkbill-mcp@0.2.1"],
+      "args": ["-y", "forkbill-mcp@0.3.0"],
       "env": {
         "FLAGSMITH_SERVER_KEY": "<server-side key>",
         "FLAGSMITH_SDK_API_URL": "http://localhost:8000/api/v1/",

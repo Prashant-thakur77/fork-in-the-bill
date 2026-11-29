@@ -2,8 +2,8 @@
 
 A Claude Code plugin with two Flagsmith tools from this repository:
 
-- the MCP server [`forkbill-mcp`](../../kit/mcp/README.md) 0.2.1, started with
-  `npx -y forkbill-mcp@0.2.1` (Node 22 or later);
+- the MCP server [`forkbill-mcp`](../../kit/mcp/README.md) 0.3.0, started with
+  `npx -y forkbill-mcp@0.3.0` (Node 22 or later);
 - the Agent Skill [`flagsmith-preregistered-rollout`](../../skills/README.md), which needs the
   Flagsmith CLI v2, `jq` and a POSIX shell.
 
@@ -31,12 +31,12 @@ which it treats as not set. Export the ones you need before starting Claude Code
 | For | Variables |
 |---|---|
 | The routing tools | `FLAGSMITH_SERVER_KEY`; for self-hosted Flagsmith also `FLAGSMITH_SDK_API_URL` and `FLAGSMITH_EVENTS_API_URL`; optional `FLAGSMITH_EDGE_API_URL`, `FORKBILL_MODE`, `FORKBILL_FLAG`, `FORKBILL_KILL_FLAG`, `FORKBILL_PRICING_FILE`, `FORKBILL_REQUEST_TIMEOUT_SECONDS`, `FORKBILL_RETRIES`, `FORKBILL_LOG_LEVEL` |
-| The rollout tools | `FLAGSMITH_ENVIRONMENT`, `FLAGSMITH_ADMIN_API_URL`, `FLAGSMITH_ADMIN_API_KEY` (or `FORKBILL_ADMIN_VIA=cli` with `FLAGSMITH_BIN`), `FORKBILL_APPROVAL_SECRET_FILE` (or `FORKBILL_APPROVAL_SECRET`), optional `FORKBILL_STATE_DIR` |
+| The rollout tools | `FLAGSMITH_ENVIRONMENT`, `FLAGSMITH_ADMIN_API_URL`, `FLAGSMITH_ADMIN_API_KEY` (or `FORKBILL_ADMIN_VIA=cli` with `FLAGSMITH_BIN`), `FORKBILL_APPROVAL_SECRET_FILE` (or `FORKBILL_APPROVAL_SECRET`), optional `FORKBILL_STATE_DIR` and `FORKBILL_PROTECTED_ENVIRONMENTS` |
 | Approval by GitHub comment, and who may approve | `FORKBILL_GITHUB_REPO`, `FORKBILL_APPROVERS` (the GitHub logins allowed to approve, by comment or at a terminal), optional `FORKBILL_GITHUB_APPROVAL_MINUTES`, `FORKBILL_GH_BIN` |
 | Flagsmith's official MCP server (`flagsmith`) | none: it connects to `https://mcp.flagsmith.com` and signs in through `/mcp` the first time (OAuth). For self-hosted Flagsmith set `FLAGSMITH_MCP_URL` to your MCP server's URL. See [example 11](../../examples/11-flagsmith-mcp-and-forkbill/README.md) |
 
 What each one means is in [`kit/mcp/README.md`](../../kit/mcp/README.md#configuration). The
-person who approves a rollout runs `npx forkbill-mcp@0.2.1 approve <id>` at their own terminal
+person who approves a rollout or a flag change runs `npx forkbill-mcp@0.3.0 approve <id>` at their own terminal
 with the same `FORKBILL_STATE_DIR` and secret. The skill reads its Flagsmith login from
 `flagsmith login` or the CLI's own environment, not from the plugin.
 
