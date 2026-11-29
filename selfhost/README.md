@@ -146,7 +146,8 @@ Why, from the installed sources:
   `feature_state_value` and `reason` only: no `variant`, no `metadata`. The value served is the
   right variant's value, but the SDK cannot tell that the identity is in an experiment, so
   `get_experiment_flag` records no exposure and the kit, which only reports exposed tasks, sends no
-  task events. Use `edge` to serve flags, not to run an experiment.
+  task events. Use `edge` to serve flags, not to run an experiment. Reported as
+  [edge-proxy#207](https://github.com/Flagsmith/edge-proxy/issues/207).
 - **`edge-local` keeps the experiment working through the proxy.** The proxy also serves
   `GET /api/v1/environment-document` to a configured server-side key, so the SDK can poll the
   proxy instead of the core API and evaluate locally, with exposures recorded as in `local`.

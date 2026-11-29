@@ -52,7 +52,7 @@ modes serve the same policy to all 200 identities. `edge` is the odd one out in 
 
 (reflowed here; the file has one key per line). Edge Proxy 2.24.0 answers an identity request
 with the right value but no variant key and no experiment metadata, so a worker in `edge` mode
-runs the right policy and records no exposure. Use `edge-local` to run an experiment through a
+runs the right policy and records no exposure ([edge-proxy#207](https://github.com/Flagsmith/edge-proxy/issues/207)). Use `edge-local` to run an experiment through a
 proxy. [`selfhost/README.md`](../../selfhost/README.md) explains why from the proxy's source.
 
 ## What is simulated
