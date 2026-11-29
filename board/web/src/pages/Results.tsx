@@ -392,7 +392,7 @@ function Checks() {
             "The gap between Flagsmith's mean cost per arm and ours, computed from the run's own logs.",
           ],
           ["Arms recomputed offline", integ?.assignment ? `${integ.assignment.matched} of ${integ.assignment.checked}` : undefined, "Every recorded arm matches what Flagsmith's flag-engine gives from the saved environment."],
-          ["Flag config during the run", integ ? `${integ.env_snapshots} snapshots, ${integ.env_snapshot_distinct_hashes} distinct` : undefined, "One distinct hash means the flag and the split never changed."],
+          ["Flag config during the run", integ ? `${integ.env_snapshots} snapshots, ${integ.routing_config_distinct_hashes ?? integ.env_snapshot_distinct_hashes} distinct` : undefined, "One distinct hash of the routing flag, its split and its kill switch means the arms were never changed mid-run."],
           ["Merkle root", integ ? `${integ.merkle_root.slice(0, 12)}… over ${integ.task_done_records}` : undefined, "Covers every finished task. Change one record and it no longer matches."],
         ]}
       />

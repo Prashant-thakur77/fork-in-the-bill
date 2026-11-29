@@ -338,7 +338,7 @@ function Proof({ board }: { board: Board }) {
         <h2 id="proof-title">Proof the run was not edited</h2>
         <p>
           Every finished task is a record in a hash chain. The Merkle root below covers all of them. Flag config was
-          snapshotted through the run; one distinct hash means it never changed.
+          snapshotted through the run; one distinct routing hash means the flag and its split never changed.
         </p>
       </div>
       <div className="printer">
@@ -352,7 +352,8 @@ function Proof({ board }: { board: Board }) {
           {line("Merkle root", merkle, run ? "" : "…")}
           {line("Task records", run ? String(run.task_done_records) : board.mode === "replay" ? f["integrity.task_done_records"] : undefined)}
           {line("Config snapshots", run ? String(run.env_snapshots) : board.mode === "replay" ? f["integrity.env_snapshots"] : undefined)}
-          {line("Distinct config hashes", run ? String(run.env_snapshot_distinct_hashes) : board.mode === "replay" ? f["integrity.env_snapshot_distinct_hashes"] : undefined)}
+          {line("Distinct routing hashes", run?.routing_config_distinct_hashes !== undefined ? String(run.routing_config_distinct_hashes) : board.mode === "replay" ? f["integrity.routing_config_distinct_hashes"] ?? f["integrity.env_snapshot_distinct_hashes"] : undefined)}
+          {line("Distinct whole-document hashes", run ? String(run.env_snapshot_distinct_hashes) : board.mode === "replay" ? f["integrity.env_snapshot_distinct_hashes"] : undefined)}
           {line("Batch model spend", f[`spend.by_experiment.${exp}`] ?? (board.mode === "replay" ? f["spend.total_usd"] : undefined))}
           <div className="receipt-cut" aria-hidden="true" />
           <p className="receipt-foot">

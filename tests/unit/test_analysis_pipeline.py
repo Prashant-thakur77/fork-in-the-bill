@@ -333,3 +333,27 @@ def test_replication_pools_both_experiments_and_reports_each() -> None:
     assert set(out["experiments"]) == {"exp1", "exp3"}
     numbers["exp3"] = block("control")
     assert replication_block(one, three, numbers, "lanes_v1", m=0.2, seed=1)["replicated"] is False  # type: ignore[arg-type]
+
+
+def test_routing_digest_ignores_other_flags_and_sees_weights(tmp_path: Path) -> None:
+    from analysis.analyse import routing_config_digest
+
+    def doc(notice: str, weight: int) -> dict[str, Any]:
+        routing = {
+            "feature": {"name": "agent_routing"},
+            "feature_state_value": "{}",
+            "multivariate_feature_state_values": [{"percentage_allocation": weight}],
+        }
+        return {
+            "feature_states": [routing, {"feature": {"name": "site_notice"}, "feature_state_value": notice}],
+            "project": {"segments": [{"name": "experiment-1-rollout", "rules": [], "feature_states": [routing]}]},
+        }
+
+    paths = []
+    for i, (notice, weight) in enumerate([("a", 50), ("b", 50), ("a", 100)]):
+        p = tmp_path / f"{i}.json"
+        p.write_text(json.dumps(doc(notice, weight)))
+        paths.append(p)
+    a, b, c = (routing_config_digest(p) for p in paths)
+    assert a == b
+    assert a != c

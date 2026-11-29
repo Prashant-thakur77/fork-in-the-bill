@@ -29,6 +29,7 @@
   {"key": "integrity.task_done_records", "fmt": "int"},
   {"key": "integrity.env_snapshots", "fmt": "int"},
   {"key": "integrity.env_snapshot_distinct_hashes", "fmt": "int"},
+  {"key": "integrity.routing_config_distinct_hashes", "fmt": "int"},
   {"key": "spend.total_usd", "fmt": "usd2"},
   {"key": "exp2.arms.control.n_analysed", "fmt": "int"},
   {"key": "exp2.arms.control.solves", "fmt": "int"},

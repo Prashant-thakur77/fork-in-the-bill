@@ -799,6 +799,24 @@ def projection_block(exp: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+ROUTING_FEATURES = ("agent_routing", "routing_kill")
+
+
+def routing_config_digest(path: Path) -> str:
+    """Hash of what decides a task's arm in one environment snapshot: the environment values and weights of
+    the routing flag and its kill switch, and every segment override of them with that segment's rules.
+    Other flags (for example the site's notice text) can change without changing this digest."""
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    env = [fs for fs in doc.get("feature_states", []) if fs.get("feature", {}).get("name") in ROUTING_FEATURES]
+    segments = []
+    for seg in doc.get("project", {}).get("segments", []):
+        states = [fs for fs in seg.get("feature_states", []) if fs.get("feature", {}).get("name") in ROUTING_FEATURES]
+        if states:
+            segments.append({"name": seg.get("name"), "rules": seg.get("rules"), "feature_states": states})
+    blob = json.dumps({"environment": env, "segments": segments}, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(blob.encode()).hexdigest()
+
+
 def integrity_block(runs: Path, primary: str) -> dict[str, Any]:
     by_exp: dict[str, Any] = {}
     for run_dir in sorted(p for p in runs.iterdir() if p.is_dir()) if runs.exists() else []:
@@ -813,6 +831,7 @@ def integrity_block(runs: Path, primary: str) -> dict[str, Any]:
             "task_done_records": rep.task_done_records,
             "env_snapshots": len(snaps),
             "env_snapshot_distinct_hashes": len(digests),
+            "routing_config_distinct_hashes": len({routing_config_digest(p) for p in snaps}),
             "ledger_ok": rep.ok,
             "ledger_errors": rep.errors[:20],
             "assignment": assignment_check(run_dir) if (run_dir / "env").is_dir() else None,
@@ -824,6 +843,7 @@ def integrity_block(runs: Path, primary: str) -> dict[str, Any]:
         "task_done_records": main.get("task_done_records", 0),
         "env_snapshots": main.get("env_snapshots", 0),
         "env_snapshot_distinct_hashes": main.get("env_snapshot_distinct_hashes", 0),
+        "routing_config_distinct_hashes": main.get("routing_config_distinct_hashes", 0),
         "assignment": main.get("assignment"),
         "by_experiment": by_exp,
     }

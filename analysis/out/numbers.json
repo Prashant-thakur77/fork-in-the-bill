@@ -5399,7 +5399,7 @@
     ],
     "seed": 20260201
   },
-  "generated_at": "2026-11-29T04:45:24+00:00",
+  "generated_at": "2026-11-29T05:10:34+00:00",
   "integrity": {
     "assignment": {
       "checked": 146,
@@ -5426,6 +5426,7 @@
         "ledger_errors": [],
         "ledger_ok": true,
         "merkle_root": "419ee66a86d91ac7be9a0da783fc275715520bca10ba7f8cc4ce4518294cd4c0",
+        "routing_config_distinct_hashes": 0,
         "task_done_records": 2
       },
       "dryrun-lanes_v1": {
@@ -5435,6 +5436,7 @@
         "ledger_errors": [],
         "ledger_ok": true,
         "merkle_root": "ae6dacc9f753feea842cca11c2bdc8307cbdf93e44340f430e1c3cb8461de1f1",
+        "routing_config_distinct_hashes": 0,
         "task_done_records": 2
       },
       "dryrun-lanes_v2": {
@@ -5444,6 +5446,7 @@
         "ledger_errors": [],
         "ledger_ok": true,
         "merkle_root": "80aa2f740b3b878c945aa977c116b27c2e6f031e13ac91714544a28978d32464",
+        "routing_config_distinct_hashes": 0,
         "task_done_records": 3
       },
       "dryrun2-control": {
@@ -5453,6 +5456,7 @@
         "ledger_errors": [],
         "ledger_ok": true,
         "merkle_root": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "routing_config_distinct_hashes": 0,
         "task_done_records": 0
       },
       "dryrun3-control": {
@@ -5462,6 +5466,7 @@
         "ledger_errors": [],
         "ledger_ok": true,
         "merkle_root": "a1b4f1eb33f93c93cb32a5dc1262bb5224685d2ba0f1187aa13145a285f395f5",
+        "routing_config_distinct_hashes": 0,
         "task_done_records": 2
       },
       "dryrun3-lanes_v1": {
@@ -5471,6 +5476,7 @@
         "ledger_errors": [],
         "ledger_ok": true,
         "merkle_root": "1bc1f80e0f12245e9ae2cb32e4fb12f9d318110773944ea8e4598e18168c6903",
+        "routing_config_distinct_hashes": 0,
         "task_done_records": 2
       },
       "dryrun4-control": {
@@ -5480,6 +5486,7 @@
         "ledger_errors": [],
         "ledger_ok": true,
         "merkle_root": "a1a62e563c2772779390f309a490f1c39a52521a01a54266a1ff75f530b4122e",
+        "routing_config_distinct_hashes": 0,
         "task_done_records": 2
       },
       "dryrun4-lanes_v1": {
@@ -5489,6 +5496,7 @@
         "ledger_errors": [],
         "ledger_ok": true,
         "merkle_root": "93637f6bb12d71d72147810b1d6d4207f42b5e208e76431f8df93b4df447507c",
+        "routing_config_distinct_hashes": 0,
         "task_done_records": 2
       },
       "dryrun5-control": {
@@ -5498,6 +5506,7 @@
         "ledger_errors": [],
         "ledger_ok": true,
         "merkle_root": "12afb745347406b625b5e5203eb72eeafea04cae38f52841387a25d10bfb1c22",
+        "routing_config_distinct_hashes": 0,
         "task_done_records": 2
       },
       "dryrun5-lanes_v1": {
@@ -5507,6 +5516,7 @@
         "ledger_errors": [],
         "ledger_ok": true,
         "merkle_root": "f4d0114f0171993cf88305a1fb6102b41a8bc83394096e5d5d5b44e1cc3d5cde",
+        "routing_config_distinct_hashes": 0,
         "task_done_records": 2
       },
       "exp1": {
@@ -5532,6 +5542,7 @@
         "ledger_errors": [],
         "ledger_ok": true,
         "merkle_root": "7ed364648c7513ef22280eaed97a2ab77e92d91b8f88f5bbfab08d747a989929",
+        "routing_config_distinct_hashes": 1,
         "task_done_records": 146
       },
       "exp2": {
@@ -5557,6 +5568,7 @@
         "ledger_errors": [],
         "ledger_ok": true,
         "merkle_root": "e19a9b869684578faf95513be482239f076428b61471b49326839a749aeb6ffa",
+        "routing_config_distinct_hashes": 1,
         "task_done_records": 146
       },
       "exp3": {
@@ -5582,6 +5594,7 @@
         "ledger_errors": [],
         "ledger_ok": true,
         "merkle_root": "49efd3ee545e6941e7cce618a19ac6c40cf92d903f89c02285e9c01ece162a39",
+        "routing_config_distinct_hashes": 1,
         "task_done_records": 125
       },
       "pilot-control": {
@@ -5591,6 +5604,7 @@
         "ledger_errors": [],
         "ledger_ok": true,
         "merkle_root": "4ab5f6046ba764909dd55a5b50125f48267b2d430a57d606db31bdcdf95f7e3f",
+        "routing_config_distinct_hashes": 0,
         "task_done_records": 9
       },
       "pilot-lanes_v1": {
@@ -5600,6 +5614,7 @@
         "ledger_errors": [],
         "ledger_ok": true,
         "merkle_root": "d1f87905aa3ee71c3bd3b850223b252b7254bff41f0fe25766a43ad365f73639",
+        "routing_config_distinct_hashes": 0,
         "task_done_records": 10
       },
       "rollout": {
@@ -5623,6 +5638,7 @@
         "ledger_errors": [],
         "ledger_ok": true,
         "merkle_root": "735b016d232ffcd3fdd16158baccb7b8c2d764c599e60f69f6c15bcba2494384",
+        "routing_config_distinct_hashes": 1,
         "task_done_records": 13
       }
     },
@@ -5656,6 +5672,7 @@
         "verified": 13
       }
     },
+    "routing_config_distinct_hashes": 1,
     "task_done_records": 146
   },
   "pricing": {
@@ -5824,8 +5841,8 @@
       "output": 2297197
     },
     "transcripts": 434,
-    "unit_tests": 514,
-    "unit_tests_python": 272,
+    "unit_tests": 516,
+    "unit_tests_python": 274,
     "unit_tests_ts": 242
   },
   "skill": {
@@ -5837,7 +5854,7 @@
     "tokenizer": "cl100k_base",
     "whole_job": 4675
   },
-  "source_commit": "268fd7fd5ea0d836ff3635e9fb81306ed2ead61a",
+  "source_commit": "07c8b7dc9d7be1cee90c5c1a3715eef1160be89a",
   "spend": {
     "by_experiment": {
       "dryrun-control": 0.145731,

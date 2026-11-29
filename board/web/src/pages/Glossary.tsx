@@ -32,7 +32,7 @@ export const TERMS: { term: string; def: ReactNode; see?: [string, string] }[] =
   { term: "Pre-cutoff tier", def: "Tasks created before the models' training cutoff. Used for the pilot, the rollout batch, experiment 2 and the amendment, and reported separately." },
   { term: "Pre-registration", def: "The plan, hypothesis and decision rule, hashed and tagged in git before the first task of the main run.", see: ["/method#registration", "The registration"] },
   { term: "Rollout", def: "After the experiment ends, the winner's value becomes the flag's value and new tasks get it, on the same flag." },
-  { term: "Snapshot", def: "A saved copy of the environment document, taken through the run. One distinct hash across all of them means the flag never changed." },
+  { term: "Snapshot", def: "A saved copy of the environment document, taken through the run. One distinct hash of the routing flag across all of them means the flag and its split never changed; other flags, such as the site's notice, can change without touching it." },
   { term: "SRM", def: "Sample-ratio mismatch: when the arms' sizes differ more than a fair split would allow. A sign that assignment or counting broke." },
   { term: "Stratum", def: "The slice of the dataset the pools are drawn from: small fixes, in a fixed set of languages. Results apply to this slice." },
   { term: "SWE-bench-Live", def: "A public dataset of real GitHub issues with the fix and the tests that check it, refreshed with new issues over time." },

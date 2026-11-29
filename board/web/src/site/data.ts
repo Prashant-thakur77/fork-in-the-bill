@@ -205,6 +205,8 @@ export interface IntegrityRun {
   task_done_records: number;
   env_snapshots: number;
   env_snapshot_distinct_hashes: number;
+  /** Distinct hashes of the routing flag, its kill switch and their segment overrides only. */
+  routing_config_distinct_hashes?: number;
   assignment: { checked: number; matched: number; mismatched: number; ok: boolean; flag_engine_version: string; env_sha256: string } | null;
 }
 
