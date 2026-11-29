@@ -1,6 +1,6 @@
 # Script with timings
 
-Total 3:56.8. Two narrators: A tells the story, B gives the evidence. Times are where each line starts in the film.
+Total 3:58.9. Two narrators: A tells the story, B gives the evidence. Times are where each line starts in the film.
 
 | Time | Scene | Voice | Narration (as captioned) | Picture |
 |---|---|---|---|---|
@@ -39,29 +39,29 @@ Total 3:56.8. Two narrators: A tells the story, B gives the evidence. Times are 
 | 2:17.3 | exp2 | A | A follow-up, experiment two: let the small model draft the fix. | Real Flagsmith page of experiment 2 (Completed): chance to be best, the control arm rolled out; LED card of its figures; the decision record in the run's ledger |
 | 2:21.2 |  | A | Cheaper per task, but it fixed fewer bugs, so each fix cost more. |  |
 | 2:25.8 |  | A | The rule said keep the winner, and code applied it in Flagsmith. |  |
-| 2:29.6 | exp3 | A | And a replication, experiment three, on tasks nobody had touched. | Real Flagsmith page of experiment 3 (running); the registration's tag and hash in the terminal; the site's /live board. No figures: it has not ended |
-| 2:33.6 |  | A | Registered before it began, and running now. |  |
-| 2:37.3 | proof | B | All 146 lanes re-derived with Flagsmith's own engine. | Proof run, one real capture per line: verify_assignment; /verify in the browser; a planted edit failing; the transcripts; the grader's counts and the CI runs |
-| 2:41.2 |  | B | A hash-chained ledger and a Merkle root, checkable in your browser. |  |
-| 2:44.8 |  | B | Edit one record, and it fails. |  |
-| 2:47.3 |  | B | 309 transcripts and graded patches, published. |  |
-| 2:50.9 |  | B | 1,432,649 graded test results. CI green. |  |
-| 2:55.0 | research | B | Four more checks, in code: an always-valid test, a specification curve, a cost frontier, a Merkle proof for any task. | The real charts (always-valid test, specification curve, frontier) and the Merkle proof in the terminal |
-| 3:02.8 | track2 | B | Track two: an agent. | Track 02, recorded demo run read from examples/10-approval-rollout: the MCP tools, the proposal, the refused apply, the approval prompt, the applied rollout and its time |
-| 3:05.2 |  | B | Through its own MCP server, it reads Flagsmith's results, applies the written rule and proposes the rollout. |  |
-| 3:11.6 |  | B | Then it stops, until a person approves. |  |
-| 3:15.7 | track3 | A | Track three: open source. | Track 03, recorded run read from docs/self-hosted-starter: the quickstart log, the self-hosted dashboard, the sample app, the results page, the examples run against it |
-| 3:17.8 |  | A | One command puts self-hosted Flagsmith with Experimentation on your machine, with a sample app and a results dashboard. |  |
-| 3:24.3 |  | A | Plug in the kit, OpenFeature or the Edge Proxy. |  |
-| 3:28.5 | track4 | B | Track four: a skill. | Track 04, recorded demo run read from skills/flagsmith-preregistered-rollout: the skill and its steps, the token board, a dry-run plan, the production refusal |
-| 3:30.5 |  | B | One skill does the whole job through the Flagsmith CLI, in under five thousand tokens. |  |
-| 3:36.3 |  | B | Every production change waits for an approved plan and a typed name. |  |
-| 3:41.3 | run | A | Less than half the cost per bug fixed. | Closing run: cost LED, winner banner, rolled out, the three experiments, the four tracks, the flag row |
-| 3:44.3 |  | B | Assigned and judged by Flagsmith. |  |
-| 3:46.5 |  | A | Rolled out on the same flag. |  |
-| 3:48.5 |  | B | Three experiments, checked in public. |  |
-| 3:51.2 |  | A | Four tracks. |  |
-| 3:52.5 |  | B | One flag. |  |
-| 3:53.5 | close | | (no narration) | End sign with the repository and site addresses |
+| 2:29.6 | exp3 | A | And a replication, experiment three, on tasks nobody had touched. | Real Flagsmith page of experiment 3 (Completed): chance to be best; LED board of experiment 1 beside experiment 3 with the pooled row marked secondary; lanes_v1 rolled out to everyone |
+| 2:33.6 |  | A | The same rule, the same answer: each fix cost less than half, again. |  |
+| 2:39.1 | proof | B | All 146 lanes re-derived with Flagsmith's own engine. | Proof run, one real capture per line: verify_assignment; /verify in the browser; a planted edit failing; the transcripts; the grader's counts and the CI runs |
+| 2:42.9 |  | B | A hash-chained ledger and a Merkle root, checkable in your browser. |  |
+| 2:46.5 |  | B | Edit one record, and it fails. |  |
+| 2:49.0 |  | B | 434 transcripts and graded patches, published. |  |
+| 2:52.6 |  | B | 1,762,767 graded test results. CI green. |  |
+| 2:57.1 | research | B | Four more checks, in code: an always-valid test, a specification curve, a cost frontier, a Merkle proof for any task. | The real charts (always-valid test, specification curve, frontier) and the Merkle proof in the terminal |
+| 3:04.9 | track2 | B | Track two: an agent. | Track 02, recorded demo run read from examples/10-approval-rollout: the MCP tools, the proposal, the refused apply, the approval prompt, the applied rollout and its time |
+| 3:07.2 |  | B | Through its own MCP server, it reads Flagsmith's results, applies the written rule and proposes the rollout. |  |
+| 3:13.6 |  | B | Then it stops, until a person approves. |  |
+| 3:17.7 | track3 | A | Track three: open source. | Track 03, recorded run read from docs/self-hosted-starter: the quickstart log, the self-hosted dashboard, the sample app, the results page, the examples run against it |
+| 3:19.9 |  | A | One command puts self-hosted Flagsmith with Experimentation on your machine, with a sample app and a results dashboard. |  |
+| 3:26.4 |  | A | Plug in the kit, OpenFeature or the Edge Proxy. |  |
+| 3:30.5 | track4 | B | Track four: a skill. | Track 04, recorded demo run read from skills/flagsmith-preregistered-rollout: the skill and its steps, the token board, a dry-run plan, the production refusal |
+| 3:32.6 |  | B | One skill does the whole job through the Flagsmith CLI, in under five thousand tokens. |  |
+| 3:38.4 |  | B | Every production change waits for an approved plan and a typed name. |  |
+| 3:43.3 | run | A | Less than half the cost per bug fixed. | Closing run: cost LED, winner banner, rolled out, the three experiments, the four tracks, the flag row |
+| 3:46.4 |  | B | Assigned and judged by Flagsmith. |  |
+| 3:48.5 |  | A | Rolled out on the same flag. |  |
+| 3:50.5 |  | B | Replicated, and checked in public. |  |
+| 3:53.3 |  | A | Four tracks. |  |
+| 3:54.6 |  | B | One flag. |  |
+| 3:55.6 | close | | (no narration) | End sign with the repository and site addresses |
 
-Scene starts: story 0:00.0, turn 0:22.3, why 0:27.8, answer 0:34.3, money 0:41.5, title 0:49.8, better 0:51.8, map1 1:06.0, assign 1:11.3, map2 1:22.7, metrics 1:27.2, board 1:32.2, verdict 1:34.0, guard 1:49.8, ship 1:56.2, rollout 2:00.4, limits 2:08.2, exp2 2:17.0, exp3 2:29.2, proof 2:37.1, research 2:54.8, track2 3:02.5, track3 3:15.4, track4 3:28.2, run 3:41.0, close 3:53.5
+Scene starts: story 0:00.0, turn 0:22.3, why 0:27.8, answer 0:34.3, money 0:41.5, title 0:49.8, better 0:51.8, map1 1:06.0, assign 1:11.3, map2 1:22.7, metrics 1:27.2, board 1:32.2, verdict 1:34.0, guard 1:49.8, ship 1:56.2, rollout 2:00.4, limits 2:08.2, exp2 2:17.0, exp3 2:29.2, proof 2:38.8, research 2:56.8, track2 3:04.6, track3 3:17.4, track4 3:30.2, run 3:43.1, close 3:55.6

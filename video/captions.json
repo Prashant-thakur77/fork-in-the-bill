@@ -284,7 +284,7 @@
     "spend": {
       "key": "spend.total_usd",
       "fmt": "usd2",
-      "text": "$17.33"
+      "text": "$23.34"
     },
     "price_ratio": {
       "key": "pricing.frontier_to_small_ratio",
@@ -334,27 +334,27 @@
     "scale_tests_executed": {
       "key": "scale.tests_executed",
       "fmt": "int",
-      "text": "1,432,649"
+      "text": "1,762,767"
     },
     "scale_tasks_run": {
       "key": "scale.tasks_run",
       "fmt": "int",
-      "text": "343"
+      "text": "468"
     },
     "scale_model_calls": {
       "key": "scale.model_calls",
       "fmt": "int",
-      "text": "4,995"
+      "text": "6,344"
     },
     "scale_ledger_records": {
       "key": "scale.ledger_records",
       "fmt": "int",
-      "text": "943"
+      "text": "1,313"
     },
     "scale_transcripts": {
       "key": "scale.transcripts",
       "fmt": "int",
-      "text": "309"
+      "text": "434"
     },
     "scale_unit_tests": {
       "key": "scale.unit_tests",
@@ -374,7 +374,7 @@
     "scale_events_sent": {
       "key": "scale.events_sent",
       "fmt": "int",
-      "text": "1,062"
+      "text": "1,495"
     },
     "scale_repos": {
       "key": "scale.repos",
@@ -444,12 +444,12 @@
     "fr_arms": {
       "key": "frontier.n_arms",
       "fmt": "int",
-      "text": "7"
+      "text": "9"
     },
     "fr_on": {
       "key": "frontier.n_on_frontier",
       "fmt": "int",
-      "text": "4"
+      "text": "3"
     },
     "proof_verified": {
       "key": "integrity.proofs.exp1.verified",
@@ -570,6 +570,106 @@
       "key": "skill.steps",
       "fmt": "int",
       "text": "2,781"
+    },
+    "x3_n_control": {
+      "key": "exp3.arms.control.n_analysed",
+      "fmt": "int",
+      "text": "61"
+    },
+    "x3_n_v1": {
+      "key": "exp3.arms.lanes_v1.n_analysed",
+      "fmt": "int",
+      "text": "60"
+    },
+    "x3_cps_control": {
+      "key": "exp3.arms.control.cost_per_solve",
+      "fmt": "usd4",
+      "text": "$0.1253"
+    },
+    "x3_cps_v1": {
+      "key": "exp3.arms.lanes_v1.cost_per_solve",
+      "fmt": "usd4",
+      "text": "$0.0605"
+    },
+    "x3_cps_delta": {
+      "key": "exp3.delta.cost_per_solve_pct",
+      "fmt": "pct1",
+      "text": "−51.7%"
+    },
+    "x3_solve_control": {
+      "key": "exp3.arms.control.solve_rate",
+      "fmt": "prob1",
+      "text": "54.1%"
+    },
+    "x3_solve_v1": {
+      "key": "exp3.arms.lanes_v1.solve_rate",
+      "fmt": "prob1",
+      "text": "51.7%"
+    },
+    "x3_solve_delta": {
+      "key": "exp3.delta.solve_rate_pp",
+      "fmt": "pp1",
+      "text": "−2.4 pp"
+    },
+    "x3_p_within": {
+      "key": "exp3.delta.p_solve_drop_within_m",
+      "fmt": "prob1",
+      "text": "97.7%"
+    },
+    "x3_fs_chance": {
+      "key": "exp3.flagsmith.chance_to_beat_control_cost",
+      "fmt": "prob1",
+      "text": "100.0%"
+    },
+    "x3_fs_lift": {
+      "key": "exp3.flagsmith.lift_cost",
+      "fmt": "prob1",
+      "text": "−52.4%"
+    },
+    "x3_ship": {
+      "key": "exp3.decision.ship",
+      "fmt": "str",
+      "text": "lanes_v1"
+    },
+    "x3_rule1": {
+      "key": "exp3.decision.rule_met.flagsmith_95",
+      "fmt": "str",
+      "text": "True"
+    },
+    "x3_rule2": {
+      "key": "exp3.decision.rule_met.guardrail_90",
+      "fmt": "str",
+      "text": "True"
+    },
+    "x3_rule3": {
+      "key": "exp3.decision.rule_met.no_guardrail_loss",
+      "fmt": "str",
+      "text": "True"
+    },
+    "x3_srm_p": {
+      "key": "exp3.srm.p",
+      "fmt": "f3",
+      "text": "0.787"
+    },
+    "rp_n": {
+      "key": "replication.pooled.n",
+      "fmt": "int",
+      "text": "266"
+    },
+    "rp_cps_delta": {
+      "key": "replication.pooled.cost_per_solve_pct",
+      "fmt": "pct1",
+      "text": "−52.5%"
+    },
+    "rp_solve_delta": {
+      "key": "replication.pooled.solve_rate_pp",
+      "fmt": "pp1",
+      "text": "−3.2 pp"
+    },
+    "rp_replicated": {
+      "key": "replication.replicated",
+      "fmt": "str",
+      "text": "True"
     }
   }
 }
