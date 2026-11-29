@@ -230,3 +230,49 @@ resource "aws_instance" "validator" {
 
   tags = merge(local.tags, { Name = "${var.name}-validator" })
 }
+
+# Optional second runner, on demand, for a run that goes alongside the main one (experiment 5, amendment 1).
+resource "aws_instance" "runner2" {
+  count                       = var.second_runner ? 1 : 0
+  ami                         = data.aws_ami.ubuntu.id
+  instance_type               = var.second_runner_instance_type
+  subnet_id                   = sort(data.aws_subnets.default.ids)[0]
+  vpc_security_group_ids      = [aws_security_group.runner.id]
+  key_name                    = aws_key_pair.operator.key_name
+  associate_public_ip_address = true
+  user_data_replace_on_change = true
+
+  user_data = templatefile("${path.module}/cloud-init.yaml", {
+    repo_url       = var.repo_url
+    repo_ref       = var.repo_ref
+    uv_version     = var.uv_version
+    prepull_images = var.prepull_images
+  })
+
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+  }
+
+  dynamic "instance_market_options" {
+    for_each = var.second_runner_spot ? [1] : []
+    content {
+      market_type = "spot"
+      spot_options {
+        spot_instance_type             = "one-time"
+        instance_interruption_behavior = "terminate"
+      }
+    }
+  }
+
+  root_block_device {
+    volume_type           = "gp3"
+    volume_size           = 300
+    encrypted             = true
+    delete_on_termination = true
+    tags                  = merge(local.tags, { Name = "${var.name}-root-2" })
+  }
+
+  tags = merge(local.tags, { Name = "${var.name}-runner-2" })
+}

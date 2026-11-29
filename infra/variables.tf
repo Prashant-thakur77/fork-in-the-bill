@@ -127,3 +127,21 @@ variable "operator_extra_cidrs" {
     error_message = "Each entry must be a valid CIDR and must not be 0.0.0.0/0."
   }
 }
+
+variable "second_runner" {
+  description = "Create a second on-demand runner for a run alongside the main one."
+  type        = bool
+  default     = false
+}
+
+variable "second_runner_instance_type" {
+  description = "Instance type of the optional second runner."
+  type        = string
+  default     = "m7i.2xlarge"
+}
+
+variable "second_runner_spot" {
+  description = "Run the optional second runner as a one-time spot instance (separate vCPU quota)."
+  type        = bool
+  default     = false
+}

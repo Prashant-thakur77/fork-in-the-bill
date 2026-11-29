@@ -27,3 +27,8 @@ output "validator_ip" {
   description = "Public IPv4 address of the spot validator, if enabled."
   value       = try(aws_instance.validator[0].public_ip, "")
 }
+
+output "runner2_ip" {
+  description = "Public IP of the optional second runner, if created."
+  value       = try(aws_instance.runner2[0].public_ip, null)
+}
