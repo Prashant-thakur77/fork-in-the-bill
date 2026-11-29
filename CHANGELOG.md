@@ -7,6 +7,13 @@ Notable changes to this project, newest first. Versions are git tags. Result fig
 ### Added
 
 - `analysis/flag_latency.py`: times how long Flagsmith takes to give a task its arm (environment flags, one identity with traits through the SDK, local evaluation with the flag-engine) and checks that local and remote evaluation agree; `flagsmith_overhead` in `numbers.json` sets it against the committed tasks' duration and cost (D33).
+- `integrity.assignment_total` in `numbers.json`: the offline re-derivation summed over every committed run.
+- Market and platform sources in `docs/references.md` (section 11), each with the exact line used.
+
+### Changed
+
+- The README leads with the figures at a glance, why the question matters (with cited market and adoption figures), what makes the project different, and a criterion-by-criterion case for each of the four tracks. A new "Flagsmith at the core" table lists every Flagsmith feature used, where it is in the code and its evidence, and a diagram shows how Flagsmith connects to the rest of the stack.
+- The submission text opens with why it matters and leads each track with its strongest evidence.
 
 ## [1.0.0] - 2026-11-29
 

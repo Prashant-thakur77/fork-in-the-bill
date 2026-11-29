@@ -1,10 +1,28 @@
 # Fork in the Bill
 
-**Toggle Wars · entered in all four tracks** ([how each track's entry maps to its criteria](#entered-in-four-tracks)). At its core, one real A/B test run on Flagsmith Experimentation (Track 01): does handing a coding agent's grunt work to a small model cut the dollars spent per solved bug?
+[![routing (Flagsmith)](https://img.shields.io/endpoint?url=https%3A%2F%2Fforkbill.prashantthakur.dev%2Fbadge%2Frouting.json)](https://forkbill.prashantthakur.dev/live)
+[![ci](https://github.com/Prashant-thakur77/fork-in-the-bill/actions/workflows/ci.yml/badge.svg)](https://github.com/Prashant-thakur77/fork-in-the-bill/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/Prashant-thakur77/fork-in-the-bill.svg)](https://github.com/Prashant-thakur77/fork-in-the-bill/releases)
+[![licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/Prashant-thakur77/fork-in-the-bill)
+
+**A pre-registered A/B test of a coding agent's model routing, run on Flagsmith Experimentation, challenged and then repeated on new tasks.** Does handing the agent's grunt work to a small model cut the dollars spent per solved bug? Toggle Wars entry, entered in all four tracks ([the case for each](#entered-in-four-tracks)).
 
 **Result.** With the worker lane on Haiku (`lanes_v1`), the agent spent <!--n:exp1.arms.lanes_v1.cost_per_solve:usd4-->$0.0837<!--/n--> per solved task against <!--n:exp1.arms.control.cost_per_solve:usd4-->$0.1753<!--/n--> for all-Sonnet `control` (<!--n:exp1.delta.cost_per_solve_pct:pct1-->−52.2%<!--/n-->), on <!--n:exp1.arms.control.n_analysed:int-->76<!--/n--> control and <!--n:exp1.arms.lanes_v1.n_analysed:int-->69<!--/n--> lanes_v1 real SWE-bench-Live bug fixes. It solved <!--n:exp1.arms.lanes_v1.solve_rate:prob1-->40.6%<!--/n--> of its tasks against <!--n:exp1.arms.control.solve_rate:prob1-->44.7%<!--/n-->: a difference of <!--n:exp1.delta.solve_rate_pp:pp1-->−4.2 pp<!--/n--> with an interval from <!--n:exp1.delta.solve_rate_ci.0:pp1-->−19.8 pp<!--/n--> to <!--n:exp1.delta.solve_rate_ci.1:pp1-->+11.8 pp<!--/n-->, so a large drop is ruled out and a small one is not, and on post-cutoff tasks alone the solve-rate check did not clear its bar ([by tier](#by-tier-secondary-not-part-of-the-decision)). The rule registered before the run said ship <!--n:exp1.decision.ship:str-->lanes_v1<!--/n-->, and Flagsmith's End Experiment rolled it out on the same flag.
 
 **Replicated.** Experiment 3 asked the same question again, [registered](prereg/experiment-3.md) as a direct replication, on <!--n:exp3.arms.control.n_analysed:int-->61<!--/n--> control and <!--n:exp3.arms.lanes_v1.n_analysed:int-->60<!--/n--> lanes_v1 tasks no earlier run had touched. Cost per solved task went from <!--n:exp3.arms.control.cost_per_solve:usd4-->$0.1253<!--/n--> to <!--n:exp3.arms.lanes_v1.cost_per_solve:usd4-->$0.0605<!--/n--> (<!--n:exp3.delta.cost_per_solve_pct:pct1-->−51.7%<!--/n-->), the solve rate was <!--n:exp3.arms.lanes_v1.solve_rate:prob1-->51.7%<!--/n--> against <!--n:exp3.arms.control.solve_rate:prob1-->54.1%<!--/n--> (<!--n:exp3.delta.solve_rate_pp:pp1-->−2.4 pp<!--/n-->), Flagsmith's chance to beat control was <!--n:exp3.flagsmith.chance_to_beat_control_cost:prob1-->100.0%<!--/n-->, and the same rule shipped <!--n:exp3.decision.ship:str-->lanes_v1<!--/n--> again. [`analysis/decide.py`](analysis/decide.py) ended the Flagsmith experiment with that rollout, straight from the rule's output. Pooled across both experiments (secondary, as registered): <!--n:replication.pooled.n:int-->266<!--/n--> tasks, cost per solved task <!--n:replication.pooled.cost_per_solve_pct:pct1-->−52.5%<!--/n-->, solve rate <!--n:replication.pooled.solve_rate_pp:pp1-->−3.2 pp<!--/n-->.
+
+**At a glance**
+
+| The result | The work behind it | How you can check it |
+|---|---|---|
+| **<!--n:exp1.delta.cost_per_solve_pct:pct1-->−52.2%<!--/n-->** cost per solved bug in experiment 1 | **<!--n:scale.tasks_run:int-->468<!--/n-->** task records on real SWE-bench-Live bug fixes in **<!--n:scale.languages:int-->8<!--/n-->** languages | **<!--n:integrity.assignment_total.matched:int-->430<!--/n--> of <!--n:integrity.assignment_total.checked:int-->430<!--/n-->** recorded arms re-derived offline with Flagsmith's own engine |
+| **<!--n:exp3.delta.cost_per_solve_pct:pct1-->−51.7%<!--/n-->** in the registered replication on new tasks | **<!--n:scale.model_calls:int-->6,344<!--/n-->** model calls and **<!--n:scale.tokens:int-->43,084,065<!--/n-->** tokens, each priced | **<!--n:scale.ledger_records:int-->1,313<!--/n-->** hash-chained ledger records, a Merkle root per run |
+| **<!--n:replication.pooled.cost_per_solve_pct:pct1-->−52.5%<!--/n-->** pooled over **<!--n:replication.pooled.n:int-->266<!--/n-->** tasks (secondary) | **<!--n:scale.tests_executed:int-->1,762,767<!--/n-->** test results read by the grader | **<!--n:scale.env_snapshots:int-->122<!--/n-->** Flagsmith environment snapshots; the routing flag unchanged within every run |
+| **<!--n:exp1.flagsmith.chance_to_beat_control_cost:prob1-->100.0%<!--/n-->** and **<!--n:exp3.flagsmith.chance_to_beat_control_cost:prob1-->100.0%<!--/n-->**: Flagsmith's chance to beat control, experiments 1 and 3 | **<!--n:scale.events_sent:int-->1,495<!--/n-->** events sent to Flagsmith | **<!--n:scale.unit_tests:int-->518<!--/n-->** unit tests and a figure-consistency gate on every commit |
+| Three pre-registered experiments, three decisions applied in Flagsmith: <!--n:exp1.decision.ship:str-->lanes_v1<!--/n-->, <!--n:exp2.decision.ship:str-->control<!--/n-->, <!--n:exp3.decision.ship:str-->lanes_v1<!--/n--> | **<!--n:spend.total_usd:usd2-->$23.34<!--/n-->** total model spend | **<!--n:flagsmith_overhead.per_task.remote_share_of_median_task_pct:f3-->0.064<!--/n-->%** of a task's time spent reading its arm from Flagsmith |
+
+Every figure in this README is filled from [`numbers.json`](analysis/out/numbers.json) by `make analyse`, and CI fails if one goes stale.
 
 ![Experiment 1, its replication and the pooled estimate: cost per solved task down about half each time, solve-rate intervals clear of the margin](analysis/charts/replication.png)
 
@@ -28,51 +46,50 @@ uv run python -m analysis.check_consistency                                   # 
 
 [Paper (PDF)](docs/paper.pdf) · [slide deck (PDF)](docs/deck.pdf) · [live site and board](https://forkbill.prashantthakur.dev) · [full results](analysis/results.md) · [releases](https://github.com/Prashant-thakur77/fork-in-the-bill/releases) · [references](docs/references.md)
 
-[![routing (Flagsmith)](https://img.shields.io/endpoint?url=https%3A%2F%2Fforkbill.prashantthakur.dev%2Fbadge%2Frouting.json)](https://forkbill.prashantthakur.dev/live)
-[![ci](https://github.com/Prashant-thakur77/fork-in-the-bill/actions/workflows/ci.yml/badge.svg)](https://github.com/Prashant-thakur77/fork-in-the-bill/actions/workflows/ci.yml)
-[![release](https://img.shields.io/github/v/release/Prashant-thakur77/fork-in-the-bill.svg)](https://github.com/Prashant-thakur77/fork-in-the-bill/releases)
-[![licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/Prashant-thakur77/fork-in-the-bill)
+[Paper (PDF)](docs/paper.pdf) · [slide deck (PDF)](docs/deck.pdf) · [live site and board](https://forkbill.prashantthakur.dev) · [full results](analysis/results.md) · [releases](https://github.com/Prashant-thakur77/fork-in-the-bill/releases) · [references](docs/references.md)
 
 > Status: all three experiments are complete and decided. Experiment 1 shipped `lanes_v1` and rolled it out on the same flag; experiment 2, a follow-up on that flag, kept it (a negative result, reported in full below); experiment 3, a [registered](prereg/experiment-3.md) replication of experiment 1 on tasks no earlier run touched, shipped `lanes_v1` again, and the decision script rolled it out. The `lanes_v1` policy is now the flag's own value, which is what the routing badge reads.
 
-## What sets this apart
+## Why it matters
 
-- **The flag value is the whole agent policy.** `agent_routing` serves a JSON policy (a model per lane, caps, prompt role), so an experiment on model routing is a Flagsmith experiment, not a script with a flag check in it.
-- **The rule decides, and code applies it.** The decision rule was hashed and tagged before the first task, and for experiments 2 and 3 [`analysis/decide.py`](analysis/decide.py) read Flagsmith's verdict, checked the registration's hash and ended the Flagsmith experiment itself, writing the call into the run ledger.
-- **It replicated.** The same registered question, asked again on tasks no earlier run had touched, gave the same answer: about half the cost per solved bug, with the solve-rate check passed both times. The replication's tasks are all older than the models' training cutoff, so it does not settle the newest-task caveat ([limits](#limits)).
-- **Every assignment can be re-derived without trusting us.** Each arm is recomputed offline with Flagsmith's own engine from the saved environment document, in CI, for every committed run.
-- **Any single task can be proven in a browser.** A Merkle inclusion proof ties one task's record to the published root ([verify page](https://forkbill.prashantthakur.dev/verify#proof)).
-- **A loss is published like a win.** Experiment 2 lost under the same rule, and its tables, transcripts and ledger are in the repository next to experiment 1's.
-- **Champion and challenger on one flag, no deploy.** Experiment 1's winner was rolled out by End Experiment, ran a fresh batch, then defended its place in experiment 2, all on the same flag.
-- **Anyone can do the same to their agent.** `npm i forkbill`, `npx -y forkbill-mcp`, the Python kit, ten runnable examples, and a self-hosted Flagsmith path.
+- **Coding is where AI money goes.** Menlo Ventures puts coding at $34.0B of a $77.3B enterprise AI application market: "Coding ($34.0B) and chatbots ($25.0B) make up 76% of the $77.3B app market" ([2026: The State of Enterprise AI](https://menlovc.com/wp-content/uploads/2026/11/menlo_ventures_enterprise_ai_report-2026-110326.pdf), November 2026; annualized run rates; Menlo Ventures is an investor in Anthropic, whose models this study uses).
+- **Agents multiply the tokens.** "agents typically use about 4× more tokens than chat interactions" ([Anthropic Engineering](https://www.anthropic.com/engineering/multi-agent-research-system), June 2025).
+- **Almost every developer is in.** "84% of respondents are using or planning to use AI tools in their development process", and "51% of professional developers use AI tools daily" ([Stack Overflow Developer Survey 2025](https://survey.stackoverflow.co/2025/ai)).
+- **Routing is known to save money on benchmarks** ([FrugalGPT](https://arxiv.org/abs/2305.05176), [RouteLLM](https://arxiv.org/abs/2406.18665)). What a team cannot take from a paper is whether it holds for its own agent on its own work without losing fixes. That takes a controlled experiment, and a feature-flag platform is where a team already decides who gets which version.
+- **What this project measured.** On real bug fixes, the cost per solved bug fell by about half, twice, with the solve-rate guardrail passing both times. As arithmetic on the measured figures, a thousand solved bugs cost <!--n:projection.per_1000_solved.control:usd2-->$175.28<!--/n--> with the frontier model on every lane and <!--n:projection.per_1000_solved.lanes_v1:usd2-->$83.75<!--/n--> with the small worker ([projection](#by-the-numbers)). Flagsmith made each call in <!--n:flagsmith_overhead.per_task.remote_share_of_median_task_pct:f3-->0.064<!--/n-->% of a task's time ([measured](#what-flagsmith-costs-per-task-measured)).
+
+## What makes this different
+
+- **The flag's value is the whole agent policy.** `agent_routing` serves a JSON policy (a model per lane, caps, prompt role), so an experiment on model routing is a Flagsmith experiment, not a script with a flag check in it. Champion and challenger ran on the same flag, with no deploy between them.
+- **The rule decides, and code applies it in Flagsmith.** The hypothesis and decision rule were hashed and tagged before the first task, and [`analysis/decide.py`](analysis/decide.py) ended experiments 2 and 3 in Flagsmith straight from the rule's output, writing the call into the run's ledger.
+- **You can check it without trusting us.** Every recorded arm is re-derived offline with Flagsmith's own engine (<!--n:integrity.assignment_total.matched:int-->430<!--/n--> of <!--n:integrity.assignment_total.checked:int-->430<!--/n-->), the routing flag's configuration is hashed in every environment snapshot, and any single task can be proven against the published Merkle root [in a browser](https://forkbill.prashantthakur.dev/verify#proof).
+- **A loss and a replication are published like the win.** Experiment 2's challenger lost under the same rule and is reported in full; experiment 3 asked experiment 1's question again on tasks no run had touched and got the same answer. Its tasks are all older than the models' training cutoff, so the newest-task caveat stays open ([limits](#limits)).
+- **A person approves the rollout, and anyone can reuse it.** The project's MCP server proposes the exact End Experiment request and waits; a person approved one at their own terminal ([recording](examples/10-approval-rollout/output-person/approve-tty.typescript)). The same loop ships as `npm i forkbill`, `npx -y forkbill-mcp`, a Python kit, a self-hosted starter, a Flagsmith CLI skill and ten runnable examples.
 
 ## For judges
 
-Track 01 criteria first; the other three tracks follow in the last rows and in [Entered in four tracks](#entered-in-four-tracks).
+The project is entered in all four tracks; each track's case, criterion by criterion, is in [Entered in four tracks](#entered-in-four-tracks).
 
-| Looking for | Where to look |
+| Track or criterion | Start here |
 |---|---|
-| **Use of Flagsmith**: do the flags and the experiment do real work? | [How Flagsmith is used](#how-flagsmith-is-used); the exposure point in [`harness/policy.py`](harness/policy.py); the experiment body [`flagsmith/experiment-1.json`](flagsmith/experiment-1.json); dashboard screenshots in this README |
-| **Impact**: a real problem, and would a team use it? | [The problem](#the-problem); [use the kit on your own agent](#use-the-kit-on-your-own-agent) (`npm i forkbill`, `npx -y forkbill-mcp`, Python kit, self-hosted path); [ten examples with real output](#examples); [real task transcripts](examples/transcripts/README.md) |
-| **Creativity** | The routing policy as a flag value; cost per solved task as the readout; a [registration](#hypothesis-and-pre-registration) hashed before the run; [every assignment re-derived offline](#offline-assignment-re-derivation) with Flagsmith's own engine |
-| A clear hypothesis | [Hypothesis and pre-registration](#hypothesis-and-pre-registration), [`prereg/experiment-1.md`](prereg/experiment-1.md) |
-| Versions behind a flag | [`flagsmith/policies/control.json`](flagsmith/policies/control.json) and [`lanes_v1.json`](flagsmith/policies/lanes_v1.json), served by `agent_routing` |
-| A metric from real events | [Metrics and events](#metrics-and-events), [`harness/events.py`](harness/events.py) |
-| Results you can explain | [Results](#results), [the replication](#experiment-exp3-a-replication-of-exp1-on-unused-tasks), [power and what was chosen after seeing data](#power-and-what-was-chosen-after-seeing-data), [limits](#limits) |
-| One experiment done well | Experiment 1 is the entry. Experiment 2 is a follow-up on the same flag, and [experiment 3](#experiment-exp3-a-replication-of-exp1-on-unused-tasks) repeats experiment 1 on unused tasks and gets the same answer. The kit, the MCP server and the other Flagsmith features are listed under [beyond the experiment](#beyond-the-experiment) |
-| **Track 02**: CLI, API or MCP; saves real time; a human approves; clear output | [Track 02](#track-02-an-agent-that-proposes-the-winner-and-waits-for-a-person), [`kit/mcp/README.md`](kit/mcp/README.md) (its own "For judges" table), [example 10](examples/10-approval-rollout/README.md) |
-| **Track 03**: self-hosted Flagsmith; integrations; developer tools; easy to reuse | [Track 03](#track-03-a-one-command-experimentation-starter-for-self-hosted-flagsmith), [`docs/self-hosted-starter.md`](docs/self-hosted-starter.md) (its own "For judges" table) |
-| **Track 04**: completes the whole job; token efficiency; creative CLI use; production safety | [Track 04](#track-04-the-flagsmith-skill), [`skills/README.md`](skills/README.md) (its own "For judges" table) |
+| Track 01, Test Something Real | [Track 01](#track-01-one-experiment-done-well-then-repeated): one experiment, a hashed hypothesis, two versions behind one flag, metrics from real graded events, results with their caveat, then a challenger and a replication |
+| Track 02, AI Agents and Feature Flags | [Track 02](#track-02-an-agent-that-proposes-the-winner-and-waits-for-a-person): an MCP server that proposes the rollout and waits; a person approved one at their own terminal |
+| Track 03, Build on Open Source Flagsmith | [Track 03](#track-03-a-one-command-experimentation-starter-for-self-hosted-flagsmith): one command to self-hosted Flagsmith with Experimentation, a sample app, a pre-registered experiment and a results dashboard |
+| Track 04, Flagsmith Agent Skills | [Track 04](#track-04-the-flagsmith-skill): a CLI skill for the whole job, with its token count and production gates |
+| Use of Flagsmith | [Flagsmith at the core](#flagsmith-at-the-core): every Flagsmith feature used, where in the code, and the evidence |
+| Impact | [Why it matters](#why-it-matters), [use the kit on your own agent](#use-the-kit-on-your-own-agent), [real task transcripts](examples/transcripts/README.md) |
+| Creativity | [What makes this different](#what-makes-this-different) |
+| Demo video | Link added when uploaded |
 
 ## Contents
 
+- [Why it matters](#why-it-matters)
+- [What makes this different](#what-makes-this-different)
+- [For judges](#for-judges)
 - [The problem](#the-problem)
 - [Hypothesis and pre-registration](#hypothesis-and-pre-registration)
-- [What sets this apart](#what-sets-this-apart)
-- [For judges](#for-judges)
 - [Entered in four tracks](#entered-in-four-tracks)
-- [How Flagsmith is used](#how-flagsmith-is-used)
+- [How Flagsmith is used](#how-flagsmith-is-used): [at the core](#flagsmith-at-the-core), [with the rest of the stack](#how-flagsmith-combines-with-the-rest)
 - [What we found in Flagsmith along the way](#what-we-found-in-flagsmith-along-the-way)
 - [From the research to the code](#from-the-research-to-the-code)
 - [By the numbers](#by-the-numbers)
@@ -140,20 +157,48 @@ The amendment adds the next 80 pre-cutoff tasks (created 2026-03-01 to 2026-06-3
 
 ## Entered in four tracks
 
-This is one project, entered in all four Toggle Wars tracks. Experiment 1 and its follow-ups are the Track 01 entry; the other tracks build on the same flag, the same kit and the same evidence.
+This is one project, entered in all four Toggle Wars tracks. Experiment 1 and its follow-ups are the Track 01 entry; the other three tracks build on the same flag, the same kit and the same evidence. Each subsection takes the track's judging criteria in its own words.
 
-| Track | The entry | Start here |
+| Track | The entry | The case |
 |---|---|---|
-| 01 Test Something Real | Three pre-registered experiments on one flag: the main one (ship `lanes_v1`), a follow-up that lost, and a replication | [Results](#results) |
+| 01 Test Something Real | Three pre-registered experiments on one flag: the main one (ship `lanes_v1`), a challenger that lost, and a replication that agreed | [Track 01](#track-01-one-experiment-done-well-then-repeated) |
 | 02 AI Agents and Feature Flags | `forkbill-mcp` 0.2.0: an agent reads Flagsmith's results, applies the written rule, proposes the rollout and stops until a person approves | [Track 02](#track-02-an-agent-that-proposes-the-winner-and-waits-for-a-person) |
 | 03 Build on Open Source Flagsmith | One command brings up self-hosted Flagsmith with Experimentation, a sample app on a flag, a pre-registered experiment and a live results dashboard | [Track 03](#track-03-a-one-command-experimentation-starter-for-self-hosted-flagsmith) |
 | 04 Flagsmith Agent Skills | A Flagsmith CLI skill that takes an agent from a pre-registered experiment to the winner rolled out and the flag cleaned up, with its token count | [Track 04](#track-04-the-flagsmith-skill) |
 
+### Track 01: one experiment done well, then repeated
+
+Experiment 1 is the entry. Experiments 2 and 3 use the same flag, metrics and rule: one challenges the winner, the other asks the same question again on tasks no run had touched.
+
+| Criterion | What this entry does | Evidence | Figure |
+|---|---|---|---|
+| One experiment done well beats many features | One question (does a small worker model cut the cost per solved bug?), one flag, one registered rule, run to the end of its pool with no early stop | [Results](#results), [`prereg/experiment-1.md`](prereg/experiment-1.md) | <!--n:exp1.arms.control.n_analysed:int-->76<!--/n--> + <!--n:exp1.arms.lanes_v1.n_analysed:int-->69<!--/n--> tasks analysed |
+| A clear hypothesis to test | Hypothesis, metrics, margin and decision rule hashed and tagged before the first task, and copied word for word into the Flagsmith experiment | [Hypothesis and pre-registration](#hypothesis-and-pre-registration), [`prereg/HASHES.txt`](prereg/HASHES.txt) | sha256 <!--n:exp1.prereg.sha256:hash12-->44d715bd6bd7<!--/n--> |
+| Versions behind a flag | Two routing policies as the JSON values of `agent_routing`, differing in one field; Flagsmith's experiment picks each task's version | [Flags, variants and keys](#flags-variants-and-keys), [`harness/policy.py`](harness/policy.py) | sample-ratio p = <!--n:exp1.srm.p:f3-->0.561<!--/n--> |
+| A metric from real events | `task_cost` and `task_solved` sent to Flagsmith as events from real bug fixes, graded by each repository's own tests in a fresh container | [Metrics and events](#metrics-and-events), [`harness/events.py`](harness/events.py) | <!--n:scale.events_sent:int-->1,495<!--/n--> events across the study |
+| Results you can explain | Cost per solved task with intervals, the solve-rate guardrail and its caveat on the newest tasks, a challenger that lost, and a replication that agreed | [Results](#results), [Limits](#limits) | <!--n:exp1.delta.cost_per_solve_pct:pct1-->−52.2%<!--/n-->, then <!--n:exp3.delta.cost_per_solve_pct:pct1-->−51.7%<!--/n--> |
+| Use of Flagsmith (scorecard) | Flagsmith assigns, carries the treatment, records exposures, receives events, gives the verdict, rolls out the winner, and drives the site | [Flagsmith at the core](#flagsmith-at-the-core) | <!--n:integrity.assignment_total.checked:int-->430<!--/n--> identities assigned |
+| Impact (scorecard) | A measured answer to a cost question every agent team has, and a kit to ask it of their own agent | [Why it matters](#why-it-matters), [use the kit](#use-the-kit-on-your-own-agent) | <!--n:projection.per_1000_solved.saved:usd2-->$91.53<!--/n--> saved per thousand solved bugs (projection) |
+| Creativity (scorecard) | The agent's policy as a flag value, a registered rule applied by code, every arm re-derivable with Flagsmith's own engine | [What makes this different](#what-makes-this-different) | |
+| Demo video (scorecard) | Link added when uploaded | | |
+
+Why it is a strong Track 01 entry: one question answered three times on one flag (decided, challenged, repeated), with every arm, event and decision checkable from the repository.
+
 ### Track 02: an agent that proposes the winner and waits for a person
 
-`forkbill-mcp` 0.2.0 gives any MCP client five more tools, which end a Flagsmith experiment
-with a person in the middle. The agent does the reading and the arithmetic. A person makes the
-change.
+`forkbill-mcp` 0.2.0 ([npm](https://www.npmjs.com/package/forkbill-mcp)) gives any MCP client five tools that end a Flagsmith experiment with a person in the middle. The agent does the reading and the arithmetic. A person makes the change.
+
+| Criterion | What this entry does | Evidence |
+|---|---|---|
+| Flagsmith CLI, API or MCP server | An MCP server over Flagsmith's Admin API (experiments, results and their refresh, End Experiment, feature states) and the Node SDK; example 10 also uses the Flagsmith CLI to set up and to check the flag from outside the server | [`kit/mcp/README.md`](kit/mcp/README.md), [example 10](examples/10-approval-rollout/README.md) |
+| Saves real time | In the run a person approved, the agent went from Flagsmith's results to a proposal in 1.5 s and from the approval to a checked rollout in 1.6 s. The person's part was reading one proposal and typing one word | [example 10, time](examples/10-approval-rollout/README.md#time) |
+| A human approves changes | `apply_rollout` refuses until a person approves that exact proposal at a terminal: HMAC-signed, expiring, single use, piped answers refused. A person approved at their own terminal; the approval is signed `via: tty`, the audit log names them, and a second apply with the same approval was refused | [`approve-tty.typescript`](examples/10-approval-rollout/output-person/approve-tty.typescript), [`audit.jsonl`](examples/10-approval-rollout/output-person/audit.jsonl) |
+| Clear output | The proposal and the receipt say what changes, why (each of the rule's three conditions with its figure and its bar) and what Flagsmith serves afterwards, in a few lines | [the proposal](examples/10-approval-rollout/README.md#the-proposal) |
+
+Why it is a strong Track 02 entry: the agent does everything except the change, and the record shows who made it and when. On experiment 2's and experiment 3's real saved results, the same rule code returns the decisions the study applied ([`kit/ts/test/decision.test.ts`](kit/ts/test/decision.test.ts)).
+
+<details>
+<summary>The five tools, and where the approval step has run</summary>
 
 1. `register_decision_rule`, while the experiment is still `created`, records the SHA-256 of a
    JSON rule file: a chance-to-beat-control bar on the primary metric, a guardrail metric with a
@@ -170,45 +215,125 @@ change.
    login also counts. After approval the tool sends the request, reads the experiment and the
    flag back, and returns a receipt.
 
-Every step goes into a hash-chained audit log in this repository's ledger format, which
-`integrity/verify_ledger.py` verifies. [Example 10](examples/10-approval-rollout/README.md) runs
-the whole flow against a self-hosted Flagsmith with simulated traffic: the rule registered
-before the start, an edited copy of it refused, the apply refused before anyone approved, then a
-person reading the proposal at a terminal of their own and typing `approve` (recorded in
-[`output-person/`](examples/10-approval-rollout/output-person/approve-tty.typescript); the
-approval is signed `via: tty` and named in the audit log), the rollout applied and checked from
-outside the server, and a second apply with the same approval refused. On
-experiment 2's real saved results, the same rule code returns keep, with the cost bar and the
-guardrail both failing, and on experiment 3's it returns ship `lanes_v1` with all three conditions
-holding: in both cases the decision the study applied (`kit/ts/test/decision.test.ts`). The study's
-own three experiments were ended without this server, by hand for experiment 1 and by
-`analysis/decide.py` for experiments 2 and 3, so the approval step has run in example 10's two
-recordings (one approved by a person, one by the demo script) and in the tests. What the approval step does
-and does not prevent is written down in
-[kit/mcp/README.md](kit/mcp/README.md#what-the-approval-step-prevents-and-what-it-does-not).
+Every step goes into a hash-chained audit log in this repository's ledger format, which `integrity/verify_ledger.py` verifies. [Example 10](examples/10-approval-rollout/README.md) runs the whole flow against a self-hosted Flagsmith with simulated traffic: the rule registered before the start, an edited copy of it refused, the apply refused before anyone approved, a person reading the proposal at a terminal of their own and typing `approve`, the rollout applied and checked from outside the server, and a second apply with the same approval refused. The study's own three experiments were ended without this server, by hand for experiment 1 and by `analysis/decide.py` for experiments 2 and 3, so the approval step has run in example 10's two recordings (one approved by a person, one by the demo script) and in the tests. What the approval step does and does not prevent is written down in [kit/mcp/README.md](kit/mcp/README.md#what-the-approval-step-prevents-and-what-it-does-not).
+
+</details>
 
 ### Track 03: a one-command experimentation starter for self-hosted Flagsmith
 
-[`selfhost/quickstart.sh`](selfhost/quickstart.sh) turns a machine with Docker into a working experimentation setup on open-source Flagsmith 2.295.2: Flagsmith and Postgres with Experimentation on, a sample app whose sign-up button is a flag, a pre-registered A/B experiment on 4,000 simulated visitors, and a local results dashboard that reads Flagsmith's own results, applies the registered decision rule and shows flag changes as Flagsmith's webhook delivers them.
+[`selfhost/quickstart.sh`](selfhost/quickstart.sh) turns a machine with Docker into a working experimentation setup on open-source Flagsmith 2.295.2.
 
 ```sh
 git clone https://github.com/Prashant-thakur77/fork-in-the-bill.git && cd fork-in-the-bill
 selfhost/quickstart.sh        # then open http://localhost:8080/results
 ```
 
-From a fresh clone, with the Flagsmith and Postgres images already pulled, it was ready in 3 min 11 s and reached its decision in 5 min 12 s ([log](docs/self-hosted-starter/quickstart-cold.txt)); a first run also downloads those images. `--decide` ends the experiment with the rule's outcome, `--down` deletes everything, and `selfhost/starter/export.sh` copies the starter into a folder of its own to start a repository from. The Python kit, OpenFeature and the Edge Proxy were re-run against the starter's instance (examples 01, 05 and 09); the TypeScript kit and the MCP server (examples 02, 04 and 10) ran against the same self-hosted Flagsmith stack in their own recorded runs. Walkthrough, screenshots, how to swap in your own app, and troubleshooting, with a "For judges" table: [docs/self-hosted-starter.md](docs/self-hosted-starter.md).
+| Criterion | What this entry does | Evidence |
+|---|---|---|
+| Self-hosted Flagsmith | Open-source Flagsmith 2.295.2 and Postgres with Experimentation on, in Docker Compose, then a sample app whose sign-up button is a flag, a pre-registered A/B experiment on 4,000 simulated visitors and a results dashboard | [`selfhost/quickstart.sh`](selfhost/quickstart.sh), [`docs/self-hosted-starter.md`](docs/self-hosted-starter.md) |
+| Integrations and plugins | Flagsmith's webhook feeds the dashboard's flag-change view; the Python kit, the OpenFeature provider and the Edge Proxy re-ran against the starter's instance (examples 01, 05 and 09); the TypeScript kit and the MCP server ran against the same self-hosted stack (examples 02, 04 and 10) | [`docs/self-hosted-starter.md`](docs/self-hosted-starter.md), [Examples](#examples) |
+| Developer tools | `--decide` ends the experiment with the registered rule's outcome, `--down` removes everything, `selfhost/starter/export.sh` copies the starter into a folder of its own, and Make targets wrap each step | [`selfhost/starter/`](selfhost/starter/export.sh), [`Makefile`](Makefile) |
+| Easy for others to reuse | One command from a fresh clone: ready in 3 min 11 s and decided in 5 min 12 s with the Flagsmith and Postgres images already pulled (a first run also downloads them), with a walkthrough, screenshots, troubleshooting and how to swap in your own app | [log](docs/self-hosted-starter/quickstart-cold.txt), [`docs/self-hosted-starter.md`](docs/self-hosted-starter.md) |
+
+Why it is a strong Track 03 entry: it turns open-source Flagsmith into a running, decided A/B experiment on one machine, with the same rule, kit and checks the study used on Flagsmith Cloud.
 
 ![The starter's results dashboard: Flagsmith's results, the registered rule's outcome, the flag's split and the webhook feed](docs/self-hosted-starter/results-dashboard.png)
 
 ### Track 04: the Flagsmith skill
 
-[`skills/flagsmith-preregistered-rollout/`](skills/flagsmith-preregistered-rollout/) is an Agent Skill that takes a coding agent through a whole Flagsmith job with the Flagsmith CLI: test a change with a pre-registered A/B experiment, roll the winner out to everyone, and clean up. It sets up the multivariate flag, keyed variant and metrics, pre-registers the hypothesis and decision rule (SHA-256, git commit and tag, the hash in the experiment's hypothesis), creates and starts the experiment, reads results with `--jq`, applies the registered rule, ends the experiment with `rollout_decision=variant` once a person approves the exact plan, checks that a fresh identity gets the winner, writes a receipt with a cleanup plan found by `git grep`, and archives the flag once no code reads it. Every change is a dry run until it is approved by plan id, an environment that counts as production also needs its name typed, one that requires change request approvals is never changed directly, the flag's state is saved before each change, and `rollback.sh` reverts in one command. The gate is plan hashing plus instructions, not a lock: an agent with a shell could approve its own plan, so the skill's README recommends a credential that cannot write production.
+[`skills/flagsmith-preregistered-rollout/`](skills/flagsmith-preregistered-rollout/) is an Agent Skill that takes a coding agent through a whole Flagsmith job with the Flagsmith CLI: test a change with a pre-registered A/B experiment, roll the winner out to everyone, and clean up.
 
-The demo is a script, not an agent session: [`run-demo.sh`](skills/flagsmith-preregistered-rollout/demo/run-demo.sh) ran SKILL.md's commands in order against self-hosted Flagsmith with simulated traffic, and the operator answered each gate ([transcript](skills/flagsmith-preregistered-rollout/demo/transcript.md), [receipt](skills/flagsmith-preregistered-rollout/demo/receipt.md)). The whole job took <!--n:skill.whole_job:int-->4,675<!--/n--> tokens (tiktoken `cl100k_base`, including `SKILL.md`) against <!--n:skill.naive_whole_job:int-->8,178<!--/n--> for the same job with plain CLI calls and full JSON, a change of <!--n:skill.saving_pct:pct1-->−42.8%<!--/n-->. Install, the per-step token table and the evidence for each judging criterion: [`skills/README.md`](skills/README.md).
+| Criterion | What this entry does | Evidence |
+|---|---|---|
+| Completes the whole job | From an empty instance: inspect, flag with a keyed variant and metrics, pre-registration (SHA-256, git commit and tag), experiment created and started, results, the registered rule, End Experiment with the winner once a person approves the plan, a fresh identity checked, a receipt with a cleanup plan, and the flag archived after the code change | [demo transcript](skills/flagsmith-preregistered-rollout/demo/transcript.md), [receipt](skills/flagsmith-preregistered-rollout/demo/receipt.md) |
+| Token efficiency | The whole job took <!--n:skill.whole_job:int-->4,675<!--/n--> tokens (tiktoken `cl100k_base`, including `SKILL.md`) against <!--n:skill.naive_whole_job:int-->8,178<!--/n--> for the same job with plain CLI calls and full JSON, a change of <!--n:skill.saving_pct:pct1-->−42.8%<!--/n--> | [`skills/README.md`](skills/README.md) |
+| Creative use of the CLI | `--jq` on every call, `flagsmith api` for the Experimentation endpoints, typed `-F` fields to end with the winner, `flagsmith evaluate` on a fresh identity, and `git grep` and git tags for the registration and the cleanup | [CLI techniques](skills/README.md#cli-techniques) |
+| Safety around production changes | Every change is a dry-run plan approved by its id; a production environment also needs its name typed; one that requires change requests is never changed directly; the flag's state is saved before each change and `rollback.sh` reverts in one command; what the gate does not prevent is written down | [Safety](skills/README.md#safety) |
+
+Why it is a strong Track 04 entry: it covers the job from an empty instance to an archived flag, gates every write, and counts what it costs in tokens. The demo is a script, not an agent session: [`run-demo.sh`](skills/flagsmith-preregistered-rollout/demo/run-demo.sh) ran SKILL.md's commands in order against self-hosted Flagsmith with simulated traffic, and the operator answered each gate. The gate is plan hashing plus instructions, not a lock: an agent with a shell could approve its own plan, so the skill's README recommends a credential that cannot write production.
 
 ## How Flagsmith is used
 
 Flagsmith decides which arm every task runs, records the exposure, receives the outcome events and computes the verdict the decision rule reads. The runner never picks an arm.
+
+### Flagsmith at the core
+
+Every Flagsmith feature the project uses, what it does here, and where to see it.
+
+| Flagsmith feature | What it does in this project | Where | Evidence |
+|---|---|---|---|
+| Multivariate flag with a JSON value and keyed variants | `agent_routing` serves the whole routing policy; `lanes_v1` and `lanes_v2` are keyed variants | [`flagsmith/setup.sh`](flagsmith/setup.sh), [`flagsmith/policies/`](flagsmith/policies/control.json) | the arms differ in one field |
+| Identities and traits | One identity per task, with repository, language, creation month and gold-patch size as traits | [`runner/worker.py`](runner/worker.py) | <!--n:integrity.assignment_total.checked:int-->430<!--/n--> identities assigned by experiments |
+| Experimentation: exposures, metrics and the Bayesian verdict | `get_experiment_flag` records the exposure; four metrics; the chance to beat control is read by the registered rule | [`harness/policy.py`](harness/policy.py), [`harness/events.py`](harness/events.py), [`analysis/pull_results.py`](analysis/pull_results.py) | <!--n:scale.events_sent:int-->1,495<!--/n--> events; chance to beat control <!--n:exp1.flagsmith.chance_to_beat_control_cost:prob1-->100.0%<!--/n-->, <!--n:exp2.flagsmith.chance_to_beat_control_cost:prob1-->72.6%<!--/n-->, <!--n:exp3.flagsmith.chance_to_beat_control_cost:prob1-->100.0%<!--/n--> |
+| Experiment segment override | The 50/50 split runs as a system segment override on the flag, locked while the experiment runs | [`flagsmith/experiment-1.json`](flagsmith/experiment-1.json) | sample-ratio p = <!--n:exp1.srm.p:f3-->0.561<!--/n--> |
+| End Experiment with a rollout decision | The winner rolled out on the same flag with no deploy (experiments 1 and 3) or the flag kept (experiment 2), applied from the rule's output | [`analysis/decide.py`](analysis/decide.py) | <!--n:exp1.decision.ship:str-->lanes_v1<!--/n-->, <!--n:exp2.decision.ship:str-->control<!--/n-->, <!--n:exp3.decision.ship:str-->lanes_v1<!--/n--> |
+| Kill switch flag | `routing_kill` forces the control policy with no exposure, logged to the ledger | [`harness/policy.py`](harness/policy.py), [example 06](examples/06-kill-switch/README.md) | not needed in any run |
+| Local evaluation with Flagsmith's flag-engine | Every recorded arm re-derived offline from the saved environment document, in CI | [`integrity/verify_assignment.py`](integrity/verify_assignment.py) | <!--n:integrity.assignment_total.matched:int-->430<!--/n--> of <!--n:integrity.assignment_total.checked:int-->430<!--/n--> match |
+| Edge API | The flag reads each task makes, timed | [`analysis/flag_latency.py`](analysis/flag_latency.py) | <!--n:flagsmith_overhead.remote_identity_ms.p50:f3-->84.102<!--/n--> ms per identity read (p50) |
+| Environment document | Snapshotted at the start, every 15 minutes and at the end of each run, and hashed into the ledger | [`integrity/snapshot_env.py`](integrity/snapshot_env.py) | <!--n:scale.env_snapshots:int-->122<!--/n--> snapshots |
+| CLI v2 and the Admin API | Setup, experiment creation and start, results refresh, End Experiment, flag descriptions | [`flagsmith/`](flagsmith/setup.sh), [the commands](#exact-cli-v2-commands) | every experiment call scripted |
+| Flag descriptions | `agent_routing`'s description records each registration hash and decision, so the flag points back to this repository | [D31](DECISIONS.md#d31-experiment-3-decided-and-rolled-out-by-the-same-script-the-winner-made-the-flags-value-again) | three decisions recorded |
+| Environment webhooks | HMAC-signed flag changes into the site's Worker; `site_notice` and `agent_routing` drive the site live | [`board/worker/src/flags.ts`](board/worker/src/flags.ts) | [flag history](https://forkbill.prashantthakur.dev/flags/history) |
+| Python and Node SDKs, OpenFeature, Edge Proxy | The kit runs the same loop in remote, local, Edge Proxy and OpenFeature modes | [`kit/forkbill/`](kit/forkbill/__init__.py), [`kit/ts/`](kit/ts/README.md) | examples 01, 02, 05 and 09 |
+| Self-hosted Flagsmith with Experimentation | Flagsmith 2.295.2 in Docker Compose, the Track 03 starter | [`selfhost/`](selfhost/README.md) | cold start in [the log](docs/self-hosted-starter/quickstart-cold.txt) |
+| Terraform provider | Flags as code with a read-only drift check | [`infra/flagsmith/`](infra/flagsmith/README.md) | planned, never applied mid-run |
+| Feature health | A reporter for the infra-error rate and spend, built and tested, not connected during the runs | [`runner/health.py`](runner/health.py) | |
+| The Admin API from an agent | `forkbill-mcp`: results, the rule, a proposal and an approval-gated End Experiment | [`kit/mcp/`](kit/mcp/README.md) | a person-approved run |
+| The CLI from an agent | The Flagsmith skill, from setup to an archived flag | [`skills/`](skills/README.md) | <!--n:skill.whole_job:int-->4,675<!--/n--> tokens for the whole job |
+
+Why Flagsmith fits this job:
+
+- It is open source ([BSD-3-Clause](https://github.com/Flagsmith/flagsmith), 10,540 GitHub stars when checked on 29 November 2026) and runs as SaaS, private cloud or [self-hosted](https://flagsmith.com/on-premises-and-private-cloud-hosting), so the same experiment runs on Flagsmith Cloud and on the Track 03 starter.
+- Its [Edge API](https://docs.flagsmith.com/performance/edge-api) is "replicated across 8 AWS regions, with latency-based routing and global failover"; reading a task's arm took <!--n:flagsmith_overhead.per_task.remote_share_of_median_task_pct:f3-->0.064<!--/n-->% of the task's time.
+- Flagsmith is a governance board member of [OpenFeature](https://docs.flagsmith.com/integrating-with-flagsmith/openfeature), the CNCF standard the kit's adapter uses.
+- [Experimentation](https://docs.flagsmith.com/experimentation/) (beta) puts the split, the events and a [Bayesian results engine](https://docs.flagsmith.com/experimentation/statistics) with a chance to beat control on the flag the code already reads. That is what lets one flag carry the treatment, the decision and the rollout.
+
+### How Flagsmith combines with the rest
+
+```mermaid
+flowchart LR
+  FS{{Flagsmith<br/>agent_routing flag<br/>experiments and metrics}}
+  Q[Redis Streams queue<br/>leases and heartbeats] --> H[Agent harness<br/>planner and worker lanes]
+  H -- identity and traits --> FS
+  FS -- arm and policy JSON --> H
+  H -- model calls --> AN[Anthropic API<br/>Sonnet and Haiku]
+  H --> G[Docker graders<br/>AWS EC2 via Terraform]
+  G -- task_cost and task_solved events --> FS
+  H --> LG[Hash-chained ledger<br/>Merkle root per run]
+  FS -- environment snapshots --> LG
+  FS -- results API --> A[DuckDB and Parquet analysis]
+  LG --> A
+  A --> N[numbers.json<br/>render_docs and consistency gate]
+  A -- decide.py, End Experiment --> FS
+  N --> CI[GitHub Actions CI<br/>SLSA-attested releases]
+  FS -- signed webhooks and site flags --> W[Cloudflare Worker and D1<br/>live site and board]
+  M[MCP server, npm kits<br/>OpenFeature provider] -- Admin API and SDK --> FS
+  S[Self-hosted Flagsmith<br/>same APIs] -. same kit and rule .- M
+```
+
+<details>
+<summary>Every layer and the technology behind it</summary>
+
+| Layer | Technology | Where |
+|---|---|---|
+| Experiment control | Flagsmith Cloud, CLI v2, Admin API, Python SDK 6.7 | [`flagsmith/`](flagsmith/setup.sh), [`harness/policy.py`](harness/policy.py) |
+| Flags as code | Terraform Flagsmith provider, plan only | [`infra/flagsmith/`](infra/flagsmith/README.md) |
+| Portability | Self-hosted Flagsmith 2.295.2 with Experimentation, Edge Proxy 2.24.0 | [`selfhost/`](selfhost/README.md) |
+| Agent integration | MCP server on stdio (TypeScript, `@modelcontextprotocol/sdk`, zod) over the TypeScript kit | [`kit/mcp/`](kit/mcp/README.md) |
+| Tasks | SWE-bench-Live MultiLang at a pinned dataset revision | [`tasks/`](tasks/select_tasks.py), [`tasks/pools/manifest.json`](tasks/pools/manifest.json) |
+| Sandbox | Docker Engine and the Docker SDK for Python, CPU and memory limits | [`runner/containers.py`](runner/containers.py) |
+| Orchestration | Redis Streams consumer group with leases | [`runner/queue.py`](runner/queue.py) |
+| Agent | Own two-lane loop on the Anthropic Messages API | [`harness/agent.py`](harness/agent.py), [`harness/lanes.py`](harness/lanes.py) |
+| Cost and budget | Per-call pricing table, reserved-spend global cap | [`harness/cost.py`](harness/cost.py), [`harness/budget.py`](harness/budget.py) |
+| Telemetry | OpenTelemetry GenAI conventions, Collector, ClickHouse, Grafana | [`otel_setup/tracing.py`](otel_setup/tracing.py), [`otel/`](otel/docker-compose.yml) |
+| Analysis | Parquet, DuckDB, NumPy and SciPy | [`analysis/`](analysis/analyse.py) |
+| Integrity | Hash-chained ledger, Merkle root, env snapshots, flag-engine re-derivation | [`integrity/`](integrity/verify_ledger.py) |
+| Live board and site | Cloudflare Workers, D1, Server-Sent Events, React and Vite | [`board/`](board/worker/wrangler.toml) |
+| Infra | Terraform on AWS EC2 with a budget alarm, cloud-init | [`infra/`](infra/README.md) |
+| CI | GitHub Actions: ruff, pyright, pytest with recorded API replays, gitleaks, consistency gate, ledger and assignment checks, board and kit builds, kit and MCP server tests | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| Packaging | uv with a lockfile, Makefile, container images pinned by digest | [`pyproject.toml`](pyproject.toml), [`Makefile`](Makefile) |
+
+</details>
 
 ![The three flags in the Flagsmith dashboard: agent_routing, the smoke-test flag and the routing_kill switch](docs/img/flagsmith-flags.png)
 
@@ -734,24 +859,7 @@ gantt
 
 ### Technology map
 
-| Layer | Technology | Where |
-|---|---|---|
-| Experiment control | Flagsmith Cloud, CLI v2, Admin API, Python SDK 6.7 | [`flagsmith/`](flagsmith/setup.sh), [`harness/policy.py`](harness/policy.py) |
-| Flags as code | Terraform Flagsmith provider, plan only | [`infra/flagsmith/`](infra/flagsmith/README.md) |
-| Portability | Self-hosted Flagsmith 2.295.2 with Experimentation, Edge Proxy 2.24.0 | [`selfhost/`](selfhost/README.md) |
-| Agent integration | MCP server on stdio (TypeScript, `@modelcontextprotocol/sdk`, zod) over the TypeScript kit | [`kit/mcp/`](kit/mcp/README.md) |
-| Tasks | SWE-bench-Live MultiLang at a pinned dataset revision | [`tasks/`](tasks/select_tasks.py), [`tasks/pools/manifest.json`](tasks/pools/manifest.json) |
-| Sandbox | Docker Engine and the Docker SDK for Python, CPU and memory limits | [`runner/containers.py`](runner/containers.py) |
-| Orchestration | Redis Streams consumer group with leases | [`runner/queue.py`](runner/queue.py) |
-| Agent | Own two-lane loop on the Anthropic Messages API | [`harness/agent.py`](harness/agent.py), [`harness/lanes.py`](harness/lanes.py) |
-| Cost and budget | Per-call pricing table, reserved-spend global cap | [`harness/cost.py`](harness/cost.py), [`harness/budget.py`](harness/budget.py) |
-| Telemetry | OpenTelemetry GenAI conventions, Collector, ClickHouse, Grafana | [`otel_setup/tracing.py`](otel_setup/tracing.py), [`otel/`](otel/docker-compose.yml) |
-| Analysis | Parquet, DuckDB, NumPy and SciPy | [`analysis/`](analysis/analyse.py) |
-| Integrity | Hash-chained ledger, Merkle root, env snapshots, flag-engine re-derivation | [`integrity/`](integrity/verify_ledger.py) |
-| Live board and site | Cloudflare Workers, D1, Server-Sent Events, React and Vite | [`board/`](board/worker/wrangler.toml) |
-| Infra | Terraform on AWS EC2 with a budget alarm, cloud-init | [`infra/`](infra/README.md) |
-| CI | GitHub Actions: ruff, pyright, pytest with recorded API replays, gitleaks, consistency gate, ledger and assignment checks, board and kit builds, kit and MCP server tests | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
-| Packaging | uv with a lockfile, Makefile, container images pinned by digest | [`pyproject.toml`](pyproject.toml), [`Makefile`](Makefile) |
+Every layer and its technology is listed under [How Flagsmith combines with the rest](#how-flagsmith-combines-with-the-rest).
 
 ## Setup
 
@@ -980,7 +1088,7 @@ Tasks are drawn from [SWE-bench-Live](https://arxiv.org/abs/2505.23419), a bench
 The design follows the usual practice for online controlled experiments ([Kohavi, Tang and Xu, 2020](https://doi.org/10.1017/9781108653985)): a guardrail metric, a sample-ratio check ([Fabijan et al., 2019](https://doi.org/10.1145/3292500.3330722)), no stopping on a look at the data ([Johari et al., 2017](https://doi.org/10.1145/3097983.3097992)) and CUPED as a secondary analysis ([Deng et al., 2013](https://doi.org/10.1145/2433396.2433413)).
 The hypothesis, metrics and decision rule were registered before the first task ran ([Nosek et al., 2018](https://doi.org/10.1073/pnas.1708274114)).
 The run ledger's hash chain and Merkle root are the constructions used for tamper-evident logs ([Haber and Stornetta, 1991](https://doi.org/10.1007/BF00196791); [Crosby and Wallach, 2009](https://www.usenix.org/conference/usenixsecurity09/technical-sessions/presentation/efficient-data-structures-tamper-evident)).
-The full list of 28 sources, each checked against its own page and with a note on what it relates to, is in [docs/references.md](docs/references.md).
+The full list of 36 sources, including the market and platform figures used in [Why it matters](#why-it-matters), each checked against its own page and with a note on what it relates to, is in [docs/references.md](docs/references.md).
 
 ## Limits
 
