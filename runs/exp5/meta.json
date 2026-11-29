@@ -1,0 +1,14 @@
+{
+ "experiment": "exp5",
+ "pool_file": [
+  "tasks/pools/exp5.jsonl.gz"
+ ],
+ "pool_sha256": {
+  "tasks/pools/exp5.jsonl.gz": "139be88ab0b70e75830fbcfdb2912c50d96d90dbd747585f83c02a19ed92d60f"
+ },
+ "force_policy": null,
+ "started_at": "2026-11-29T14:00:50.433+00:00",
+ "flagsmith_experiment_id": "3025",
+ "identity_prefix": "exp5:",
+ "routing_flag": "agent_routing_exp5"
+}
