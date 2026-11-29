@@ -671,5 +671,28 @@
       "fmt": "str",
       "text": "True"
     }
+  },
+  "external": {
+    "note": "Fixed figures from outside the project, shown as plates with their source line. They are not in numbers.json and are never restated beyond the quote.",
+    "market_coding": {
+      "text": "$34.0B",
+      "label": "Coding: the biggest AI app category",
+      "unit": "enterprise spend",
+      "source": "Menlo Ventures, State of Enterprise AI, Nov 2026 (annualized run rate)",
+      "quote": "Coding ($34.0B) and chatbots ($25.0B) make up 76% of the $77.3B app market"
+    },
+    "agent_tokens": {
+      "text": "4×",
+      "label": "Agents use about 4× the tokens of chat",
+      "source": "Anthropic Engineering, Jun 2025",
+      "quote": "agents typically use about 4× more tokens than chat interactions"
+    },
+    "dev_ai_tools": {
+      "text": "84%",
+      "label": "84% of developers use or plan to use AI tools",
+      "source": "Stack Overflow Developer Survey 2025",
+      "quote": "84% of respondents are using or planning to use AI tools in their development process",
+      "used_in_film": false
+    }
   }
 }
