@@ -228,7 +228,7 @@ The live board showed running totals per arm once it went public, by which time 
 
 ![Always-valid p-values for mean cost and solve rate, in the order tasks finished.](../analysis/charts/exp1-always-valid.png)
 
-Following the case for reporting an agent's cost next to its accuracy <!--lit-->[9]<!--/lit-->, every arm the project ran is on one cost-accuracy plane: the pilot's two arms, both arms of <!--lit-->experiment 1<!--/lit--> and the rollout batch. <!--n:frontier.n_on_frontier:int-->5<!--/n--> of <!--n:frontier.n_arms:int-->11<!--/n--> arms are on the Pareto frontier (<!--n:frontier.on_frontier:str-->exp5 lanes_v3, exp3 lanes_v1, rollout lanes_v1, exp5 control (lanes_v1 policy), exp2 control (lanes_v1 policy)<!--/n-->). The batches used different task pools, so the plane describes them; only the two arms of <!--lit-->experiment 1<!--/lit--> are a controlled comparison.
+Following the case for reporting an agent's cost next to its accuracy <!--lit-->[9]<!--/lit-->, every arm the project ran is on one cost-accuracy plane: the pilot's two arms, both arms of <!--lit-->experiment 1<!--/lit--> and the rollout batch. <!--n:frontier.n_on_frontier:int-->5<!--/n--> of <!--n:frontier.n_arms:int-->13<!--/n--> arms are on the Pareto frontier (<!--n:frontier.on_frontier:str-->exp5 lanes_v3, exp3 lanes_v1, rollout lanes_v1, exp5 control (lanes_v1 policy), exp2 control (lanes_v1 policy)<!--/n-->). The batches used different task pools, so the plane describes them; only the two arms of <!--lit-->experiment 1<!--/lit--> are a controlled comparison.
 
 ![Mean cost per task against solve rate for every arm, with bootstrap intervals. Filled points are on the frontier.](../analysis/charts/frontier.png)
 
@@ -236,7 +236,7 @@ Last, the garden of forking paths <!--lit-->[17]<!--/lit-->: we recomputed the c
 
 ![Specification curve. Top: change in cost per solved task with bootstrap intervals, sorted. Middle: the guardrail posterior against its bar. Bottom: the choices behind each specification. The diamond is the registered analysis.](../analysis/charts/exp1-specification-curve.png)
 
-Total model spend across the study, including dry runs and the pilot, was <!--n:spend.total_usd:usd2-->$26.31<!--/n-->, of which `exp1` used <!--n:spend.by_experiment.exp1:usd2-->$8.52<!--/n-->.
+Total model spend across the study, including dry runs and the pilot, was <!--n:spend.total_usd:usd2-->$35.93<!--/n-->, of which `exp1` used <!--n:spend.by_experiment.exp1:usd2-->$8.52<!--/n-->.
 
 <!--results:end-->
 
@@ -272,7 +272,17 @@ Pooled across both experiments, a secondary reading the registration announced, 
 
 ![Experiment 1, experiment 3 and the pooled estimate on both registered metrics](../analysis/charts/replication.png)
 
-## 9 Experiment 5: is the frontier planner needed?
+## 9 Experiment 4: the question on bigger fixes
+
+Experiments 1 and 3 used a stratum of small fixes. Experiment 4 asks experiment 1's question with the same arms, metrics, margin and rule on 200 bigger fixes that stratum left out, a gold patch of 4 to 6 files or 61 to 250 changed lines, disjoint from every earlier pool (`prereg/experiment-4.md`, tag `prereg-exp4`). Its spot runner was reclaimed during the run; the run was resumed from a backup taken seven minutes earlier, the lost window's tasks were retried under the registration's infrastructure rule, and a snapshot taken on resuming shows the routing configuration unchanged (DECISIONS.md, D36).
+
+<!--results:start-->
+The run analysed <!--n:exp4.arms.control.n_analysed:int-->63<!--/n--> `control` and <!--n:exp4.arms.lanes_v1.n_analysed:int-->65<!--/n--> `lanes_v1` tasks. Mean cost per task changed by <!--n:exp4.delta.cost_mean_pct:pct1-->−41.6%<!--/n--> and cost per solved task by <!--n:exp4.delta.cost_per_solve_pct:pct1-->−42.4%<!--/n--> (from <!--n:exp4.arms.control.cost_per_solve:usd4-->$0.2667<!--/n--> to <!--n:exp4.arms.lanes_v1.cost_per_solve:usd4-->$0.1537<!--/n-->). The solve rate went from <!--n:exp4.arms.control.solve_rate:prob1-->34.9%<!--/n--> to <!--n:exp4.arms.lanes_v1.solve_rate:prob1-->35.4%<!--/n-->, a difference of <!--n:exp4.delta.solve_rate_pp:pp1-->+0.5 pp<!--/n--> with a posterior interval of <!--n:exp4.delta.solve_rate_ci.0:pp1-->−15.8 pp<!--/n--> to <!--n:exp4.delta.solve_rate_ci.1:pp1-->+16.7 pp<!--/n-->. Flagsmith put the chance that `lanes_v1` is cheaper per task at <!--n:exp4.flagsmith.chance_to_beat_control_cost:prob1-->100.0%<!--/n--> and did not report `task_solved` as losing. The rule shipped <!--n:exp4.decision.ship:str-->lanes_v1<!--/n-->, and `analysis/decide.py` ended the Flagsmith experiment with that rollout.
+<!--results:end-->
+
+Bigger fixes cost more and are solved less often in both arms, but the small worker's saving per solved bug held, at a smaller size than on small fixes. The interval on the solve rate is wide, so a small loss on bigger fixes is not ruled out.
+
+## 10 Experiment 5: is the frontier planner needed?
 
 With the worker lane on Haiku, the Sonnet planner carries most of the remaining bill. Experiment 5 asks whether Haiku can also plan: `lanes_v3` (Haiku on both lanes) against the rolled-out `lanes_v1`, which differ only in `main.model` (`prereg/experiment-5.md`, tag `prereg-exp5`; amendment 1 moved it to its own flag, `agent_routing_exp5`, so it could run alongside the bigger-fix experiment). No unused tasks were left in the registered stratum, so it reuses the tasks the replication ran, under fresh Flagsmith identities. The comparison inside the experiment is a fair randomised one, but the population is not a fresh sample, and the experiment is not pooled with the replication.
 
@@ -282,7 +292,7 @@ The run analysed <!--n:exp5.arms.control.n_analysed:int-->53<!--/n--> `control` 
 
 By the registered standard the frontier planner is not needed on these tasks, but the solve-rate condition passed narrowly and the point estimate is a drop of several points. A team that values a fix more than the saving per fix should register a tighter margin before acting on it.
 
-## 10 Threats to validity and limits
+## 11 Threats to validity and limits
 
 The margin was set after the pilot. m = 20 points was chosen with the pilot's numbers in view (section 3.7), before any experiment task ran. The guardrail rules out large losses only, and the point estimate leans toward a small loss.
 
@@ -296,7 +306,7 @@ Platform. Flagsmith's experimentation feature is in beta and its results respons
 
 Repeated attempt. One identity ran twice (section 4); the analysis keeps its last attempt. Both attempts were in the same arm and both failed, so the choice does not change any rate.
 
-## 11 Reproducibility
+## 12 Reproducibility
 
 The run logs (`runs/<exp>/*.jsonl`), ledgers, environment snapshots and raw Flagsmith results are committed. From a clean clone, after `uv sync`:
 
@@ -312,7 +322,7 @@ make docs                    # fill this paper and the deck from numbers.json, t
 
 No API key is needed for any of these. Running the experiment again needs Flagsmith, a model API key and Docker; the README lists the setup and every Flagsmith CLI call.
 
-## 12 Conclusion
+## 13 Conclusion
 
 With the planner fixed on Sonnet 5.5, moving the worker lane to Haiku 5.5 cut the cost per solved task from <!--n:exp1.arms.control.cost_per_solve:usd4-->$0.1753<!--/n--> to <!--n:exp1.arms.lanes_v1.cost_per_solve:usd4-->$0.0837<!--/n--> on real SWE-bench-Live tasks. The solve rate changed by <!--n:exp1.delta.solve_rate_pp:pp1-->−4.2 pp<!--/n--> at the point estimate, inside a margin that rules out large losses but not small ones. Flagsmith chose every arm, its verdict and our replication agree on cost to within a hundredth of a cent, and every assignment re-derives offline. The winner now runs as the flag's value. A fresh batch ran on it with no code change; a draft-review prompt for the worker (experiment 2) lost and was not shipped; and the same question asked again on unused tasks (experiment 3) gave the same answer, about half the cost per solved task with the solve-rate check passed.
 
