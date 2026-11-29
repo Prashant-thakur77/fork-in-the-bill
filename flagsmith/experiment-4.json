@@ -1,0 +1,38 @@
+{
+  "$comment": "Experiment 4 body (experiment 1 on bigger fixes). Same as experiment-1.json; created after the flag's environment value is set back to policies/control.json (prereg/experiment-4.md). lanes_v2 is added at 0% by create_experiment.sh.",
+  "feature": "@feature_id:agent_routing",
+  "name": "exp4: lanes_v1 vs control on bigger fixes (4-6 files or 61-250 lines)",
+  "hypothesis": "@hypothesis",
+  "metrics": [
+    {
+      "metric": "@metric_id:task_cost",
+      "expected_direction": "decrease"
+    },
+    {
+      "metric": "@metric_id:task_solved",
+      "expected_direction": "not_decrease"
+    },
+    {
+      "metric": "@metric_id:task_turns",
+      "expected_direction": "not_increase"
+    },
+    {
+      "metric": "@metric_id:task_seconds",
+      "expected_direction": "not_increase"
+    }
+  ],
+  "experiment_rollout": {
+    "enabled": true,
+    "rollout_percentage": 100,
+    "feature_state_value": {
+      "type": "string",
+      "value": "@policy:control"
+    },
+    "multivariate_feature_state_values": [
+      {
+        "multivariate_feature_option": "@variant_id:agent_routing:lanes_v1",
+        "percentage_allocation": 50
+      }
+    ]
+  }
+}

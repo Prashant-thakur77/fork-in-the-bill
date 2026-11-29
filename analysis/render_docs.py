@@ -584,7 +584,7 @@ def build_results_body(numbers: Any) -> str:
         ]
     if "spend" in numbers:
         lines += [f"Total model spend: {marker('spend.total_usd', 'usd2', numbers)}.", ""]
-    for name in ("exp1", "exp2", "exp3"):
+    for name in ("exp1", "exp2", "exp3", "exp4"):
         if isinstance(numbers.get(name), dict) and numbers[name].get("arms"):
             lines += _experiment_block(name, numbers)
             lines.append("")

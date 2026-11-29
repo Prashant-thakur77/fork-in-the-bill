@@ -186,6 +186,49 @@ def select_pools(
     )
 
 
+@dataclass(frozen=True)
+class LargeStratum:
+    """Experiment 4's population: the bigger fixes the base stratum leaves out (prereg/experiment-4.md)."""
+
+    base: Stratum
+    max_gold_files: int = 6
+    max_gold_lines: int = 250
+    max_problem_chars: int = 12_000
+
+    def accepts(self, inst: TaskInstance) -> bool:
+        if len(inst.problem_statement) > self.max_problem_chars:
+            return False
+        if not 1 <= inst.gold_files <= self.max_gold_files or inst.gold_lines > self.max_gold_lines:
+            return False
+        return self.base.reject_reason(inst) in ("stratum:gold_files", "stratum:gold_lines")
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "base": self.base.to_json(),
+            "max_gold_files": self.max_gold_files,
+            "max_gold_lines": self.max_gold_lines,
+            "max_problem_chars": self.max_problem_chars,
+        }
+
+
+def select_large(
+    instances: Sequence[TaskInstance],
+    *,
+    seed: int,
+    n: int,
+    large: LargeStratum,
+    used: set[str],
+    languages: frozenset[str] | None = None,
+) -> list[TaskInstance]:
+    """The first ``n`` larger-fix tasks in a seeded order, disjoint from every earlier pool."""
+    cand = [
+        i
+        for i in instances
+        if i.instance_id not in used and (languages is None or i.language in languages) and large.accepts(i)
+    ]
+    return _seeded_order(cand, seed, "exp4")[:n]
+
+
 def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -227,6 +270,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--exp2b", type=int, default=0, help="exp2 extension: pre-cutoff rest, then older")
     p.add_argument("--exp3", type=int, default=0, help="exp1 replication: the tasks after exp2b")
     p.add_argument("--exp1", type=int, default=PoolSizes.exp1, help="exp1 cap (0: no cap)")
+    p.add_argument(
+        "--exp4-large", type=int, default=0, help="write only the exp4 pool of larger fixes and amend the manifest"
+    )
     p.add_argument("--min-gold-files", type=int, default=Stratum.min_gold_files)
     p.add_argument("--max-gold-files", type=int, default=Stratum.max_gold_files)
     p.add_argument("--max-gold-lines", type=int, default=Stratum.max_gold_lines)
@@ -275,6 +321,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         pf = fetch_parquet(REBENCH, REBENCH_SPLIT, args.cache_dir, refresh=args.refresh)
         files.append(pf)
         reserve, reserve_skipped = load_rebench(pf.path, REBENCH_SPLIT)
+
+    if args.exp4_large:
+        return write_exp4(args, instances, frozenset(langs))
 
     exp1_cap = args.exp1 if args.exp1 else None
     sizes = PoolSizes(
@@ -351,6 +400,41 @@ def main(argv: Sequence[str] | None = None) -> int:
     path = args.out_dir / "manifest.json"
     path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {len(pools)} pools and {path}")
+    return 0
+
+
+def write_exp4(args: argparse.Namespace, instances: Sequence[TaskInstance], langs: frozenset[str]) -> int:
+    """Experiment 4's pool only; every existing pool file stays byte for byte as it is."""
+    out = args.out_dir
+    manifest_path = out / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    used = {
+        line.strip()
+        for f in sorted(out.glob("*.txt"))
+        if f.stem != "exp4"
+        for line in f.read_text().splitlines()
+        if line.strip()
+    }
+    base = Stratum(**{k: v for k, v in manifest["params"]["stratum"].items()})
+    large = LargeStratum(base=base)
+    pool = select_large(instances, seed=args.seed, n=args.exp4_large, large=large, used=used, languages=langs)
+    print(f"exp4: {len(pool)} of {args.exp4_large} requested, {pool_summary(pool)['by_language']}")
+    if args.dry_run:
+        return 0
+    summary = write_pools(Selection(pools={"exp4": pool}, tiers={}), out)
+    manifest["pools"]["exp4"] = summary["exp4"]
+    manifest["params"]["sizes"]["exp4"] = args.exp4_large
+    manifest["params"]["stratum_exp4"] = large.to_json()
+    manifest.setdefault("amendments", []).append(
+        {
+            "pool": "exp4",
+            "generated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "note": "experiment 4 (larger fixes): tasks the base stratum excluded for size, disjoint from every "
+            "earlier pool, in a seeded order salted 'exp4'; existing pools unchanged",
+        }
+    )
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    print(f"wrote exp4 ({len(pool)}) and amended {manifest_path}")
     return 0
 
 

@@ -303,3 +303,23 @@ def test_pool_lengths_read_gzip_and_lists(tmp_path: Path) -> None:
     assert load_pool_lengths(run, tmp_path) == {"x1": 3, "x2": 6}
     (run / "meta.json").write_text(json.dumps({"pool_file": str(tmp_path / "a.jsonl.gz")}))
     assert load_pool_lengths(run, tmp_path) == {"x1": 3}
+
+
+def test_exp4_takes_only_the_larger_fixes_the_base_stratum_left_out() -> None:
+    from tasks.select_tasks import LargeStratum, select_large
+
+    base = Stratum(min_gold_files=1, max_gold_files=3, max_gold_lines=60)
+    insts = [
+        make("small", files=2, lines=20),
+        make("four-files", files=4, lines=30),
+        make("many-lines", files=2, lines=120),
+        make("too-big", files=9, lines=30),
+        make("huge", files=3, lines=400),
+        make("used", files=5, lines=50),
+    ]
+    large = LargeStratum(base=base)
+    got = select_large(insts, seed=1, n=10, large=large, used={"used"})
+    assert sorted(i.instance_id for i in got) == ["four-files", "many-lines"]
+    again = select_large(list(reversed(insts)), seed=1, n=10, large=large, used={"used"})
+    assert [i.instance_id for i in got] == [i.instance_id for i in again]
+    assert len(select_large(insts, seed=1, n=1, large=large, used=set())) == 1

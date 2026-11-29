@@ -21,13 +21,25 @@
       "exp1": null,
       "exp1b": 80,
       "exp2b": 110,
-      "exp3": 183
+      "exp3": 183,
+      "exp4": 200
     },
     "reserve": true,
     "stratum": {
       "min_gold_files": 1,
       "max_gold_files": 3,
       "max_gold_lines": 60,
+      "max_problem_chars": 12000
+    },
+    "stratum_exp4": {
+      "base": {
+        "min_gold_files": 1,
+        "max_gold_files": 3,
+        "max_gold_lines": 60,
+        "max_problem_chars": 12000
+      },
+      "max_gold_files": 6,
+      "max_gold_lines": 250,
       "max_problem_chars": 12000
     }
   },
@@ -329,6 +341,38 @@
       "jsonl_sha256": "7ebb3c167e0198d2a082951652304c833a383682a2655474c22a52e9d42fffa0",
       "txt": "work/pools3/exp3.txt",
       "txt_sha256": "90014216435c4d8efcfbea62933992e63192781abf5d87659967c5cc99a7048a"
+    },
+    "exp4": {
+      "count": 200,
+      "by_language": {
+        "c": 32,
+        "cpp": 24,
+        "cs": 30,
+        "go": 25,
+        "java": 31,
+        "js": 15,
+        "rust": 32,
+        "ts": 11
+      },
+      "by_month": {
+        "2025-03": 1,
+        "2025-04": 1,
+        "2025-05": 1,
+        "2025-06": 12,
+        "2025-07": 40,
+        "2025-08": 21,
+        "2025-10": 1,
+        "2026-02": 1,
+        "2026-03": 24,
+        "2026-04": 22,
+        "2026-05": 5,
+        "2026-06": 20,
+        "2026-07": 51
+      },
+      "jsonl": "tasks/pools/exp4.jsonl.gz",
+      "jsonl_sha256": "1bc8393a4a2ab693b92720c93392d8593222558be086c65a7d402f827c037157",
+      "txt": "tasks/pools/exp4.txt",
+      "txt_sha256": "71056dba4285b2be7ea243dcd3e09e824ba233fa7b159f5fa7e4b04251422725"
     }
   },
   "validation_applied_at": "2026-11-26T21:37:29Z",
@@ -348,6 +392,11 @@
       "pool": "exp3",
       "generated_at": "2026-11-28T19:24:36Z",
       "note": "experiment 3 (replication of experiment 1): the 183 tasks after exp2b in the same seeded order, all created before 2026-03-01; existing pools unchanged"
+    },
+    {
+      "pool": "exp4",
+      "generated_at": "2026-11-29T10:44:16Z",
+      "note": "experiment 4 (larger fixes): tasks the base stratum excluded for size, disjoint from every earlier pool, in a seeded order salted 'exp4'; existing pools unchanged"
     }
   ]
 }

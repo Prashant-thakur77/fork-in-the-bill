@@ -20,7 +20,7 @@ from typing import Any
 
 from analysis.render_docs import MISSING, MissingKeyError, fmt_value, load_numbers, lookup
 
-EXPERIMENTS = ("exp1", "exp2", "exp3")
+EXPERIMENTS = ("exp1", "exp2", "exp3", "exp4")
 ARM_ROWS = (
     ("Tasks analysed", "n_analysed", "int"),
     ("Solves", "solves", "int"),
