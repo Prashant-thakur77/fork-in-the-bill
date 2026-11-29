@@ -27,7 +27,7 @@ export {
   type Proposal,
   type StoredProposal,
 } from "./rollout.js";
-export { runApprove, type ApproveIo } from "./approve.js";
+export { resolveApprover, runApprove, type ApproveIo, type IdentitySource } from "./approve.js";
 export { findApproval, GitHub, GitHubError, type IssueComment } from "./github.js";
 export type { ApprovalInfo } from "./rollout.js";
 export { loadPricingTable, parsePricingTable, PricingError, type PricingTable } from "./pricing.js";

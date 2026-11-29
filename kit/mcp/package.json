@@ -1,6 +1,6 @@
 {
   "name": "forkbill-mcp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "MCP server that puts an agent's model routing behind a Flagsmith experiment, then proposes the winner's rollout under a pre-registered rule and applies it only after a person approves",
   "license": "MIT",
   "type": "module",

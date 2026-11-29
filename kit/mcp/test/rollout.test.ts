@@ -372,24 +372,62 @@ test("forkbill-mcp approve refuses when stdin is not a terminal, before reading 
 });
 
 /** runApprove with a stand-in terminal: a stream that says it is a TTY and types `answer`. */
-async function approveAt(h: Harness, id: string, answer: string, env: Record<string, string> = {}): Promise<{ code: number; out: string }> {
+async function approveAt(
+  h: Harness,
+  id: string,
+  answer: string,
+  env: Record<string, string> = {},
+  opts: { args?: string[]; login?: string | null } = {},
+): Promise<{ code: number; out: string }> {
   const input = new PassThrough() as PassThrough & { isTTY?: boolean };
   input.isTTY = true;
   const output = new PassThrough();
   let out = "";
   output.on("data", (c: Buffer) => (out += c.toString("utf8")));
-  const pending = runApprove([id, "--as", "tester", "--valid-minutes", "15"], {
+  const login = opts.login === undefined ? "tester" : opts.login;
+  const pending = runApprove([id, "--valid-minutes", "15", ...(opts.args ?? [])], {
     stdin: input,
     stdout: output,
     stderr: output,
     env: { FORKBILL_STATE_DIR: join(h.dir, "state"), FORKBILL_APPROVAL_SECRET: SECRET, ...env },
     home: h.dir,
     now: () => new Date(h.clock.now),
+    // A stand-in for `gh api user --jq .login`: the GitHub CLI signed in as `login`, or not signed in.
+    run: async (cmd, args) => {
+      assert.deepEqual([cmd, ...args], ["gh", "api", "user", "--jq", ".login"]);
+      if (login === null) throw new Error("gh: not logged in");
+      return `${login}\n`;
+    },
   });
   setTimeout(() => input.write(`${answer}\r`), 20);
   const code = await pending;
   return { code, out };
 }
+
+test("approve reads the approver from the machine: GitHub login, else the OS account, never a typed name", async () => {
+  const h = await start();
+  const id = await proposed(h);
+
+  const typed = await approveAt(h, id, "approve", {}, { args: ["--as", "someone"] });
+  assert.equal(typed.code, 2);
+  assert.match(typed.out, /--as was removed in 0\.2\.1/);
+
+  const notListed = await approveAt(h, id, "approve", { FORKBILL_APPROVERS: "alice,bob" });
+  assert.equal(notListed.code, 2);
+  assert.match(notListed.out, /refused: github:tester is not one of FORKBILL_APPROVERS \(alice, bob\)/);
+
+  const ghRequired = await approveAt(h, id, "approve", {}, { args: ["--identity", "github"], login: null });
+  assert.equal(ghRequired.code, 2);
+  assert.match(ghRequired.out, /sign in with `gh auth login`/);
+
+  const fromOs = await approveAt(h, id, "approve", {}, { login: null });
+  assert.equal(fromOs.code, 0, fromOs.out);
+  assert.match(fromOs.out, /You are approving as os:[^ ]+@[^ ]+ \(this machine's operating-system account\)/);
+  const approval = JSON.parse(readFileSync(join(h.dir, "state", "approvals", `${id}.json`), "utf8"));
+  assert.match(approval.approver, /^os:.+@.+$/);
+  assert.equal(approvalProblem(h.proposal(id), approval, SECRET, new Date(h.clock.now)), null);
+  await h.stop();
+});
 
 test("forkbill-mcp approve at a terminal: shows the proposal, signs on 'approve' only, and apply accepts it", async () => {
   const h = await start();
@@ -411,7 +449,8 @@ test("forkbill-mcp approve at a terminal: shows the proposal, signs on 'approve'
   assert.match(approved.out, /\[pass\] guardrail: /);
   assert.match(approved.out, /request +POST .*\/experiments\/7\/complete\//);
   assert.match(approved.out, /\{"rollout_decision":"variant","rollout_variant":11\}/);
-  assert.match(approved.out, /Approved by tester until 2026-11-28T20:16:00\.000Z/);
+  assert.match(approved.out, /You are approving as github:tester \(the GitHub CLI's signed-in account/);
+  assert.match(approved.out, /Approved by github:tester until 2026-11-28T20:16:00\.000Z/);
   assert.ok(!approved.out.includes(SECRET));
   const approval = JSON.parse(readFileSync(join(h.dir, "state", "approvals", `${id}.json`), "utf8"));
   assert.equal(approvalProblem(h.proposal(id), approval, SECRET, new Date(h.clock.now)), null);
