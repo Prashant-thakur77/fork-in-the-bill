@@ -2,11 +2,16 @@
 
 Notable changes to this project, newest first. Versions are git tags. Result figures are deliberately left out of this file: they live in `analysis/out/numbers.json` and the documents filled from it.
 
-## [1.1.0] - 2026-11-30
+## [Unreleased]
 
 ### Added
 
 - Experiment 4: experiment 1's question on 200 bigger fixes (4 to 6 files, or 61 to 250 changed lines). The registered rule shipped `lanes_v1` again; applied in Flagsmith by `analysis/decide.py`, and the `lanes_v1` policy restored as the flag's own value. The run survived a spot termination and was resumed from a backup (D36); the worker now skips tasks already finished in a run. Run data, transcripts, analysis, README and paper sections.
+
+## [1.1.0] - 2026-11-30
+
+### Added
+
 - Experiment 5: is the frontier planner needed? `lanes_v3` (Haiku on both lanes) against the rolled-out `lanes_v1`, on experiment 3's tasks reused under the identity prefix `exp5:`, on its own flag `agent_routing_exp5` beside experiment 4 (amendment 1). The registered rule shipped `lanes_v3`, its solve-rate condition cleared narrowly; applied in Flagsmith by `analysis/decide.py`. Run data, transcripts, analysis, README and paper sections.
 - Per-run `--routing-flag` and `--identity-prefix` worker settings, recorded in `meta.json` and read by the assignment check, the routing digest and `decide.py`; an optional second runner in Terraform.
 - Site experiment 1: a live A/B test on the site's real visitors. The home page's main button is the flag `site_home_cta` (`control` "Open the board", `use_it` "Use it on your agent"); the Worker assigns each browser an anonymous identity, serves the prerendered page for its arm and sends the exposure and the first click (`site_hero_click`) to Flagsmith experiment 3094. Registered before it started (`prereg/experiment-site-1.md`, tag `prereg-site1`), decided by `flagsmith/site_decide.sh` (D38).
@@ -152,6 +157,7 @@ Notable changes to this project, newest first. Versions are git tags. Result fig
 - The graded patch includes files the agent creates and is measured from the container's starting state.
 - Flagsmith results are parsed in the shape the API returns.
 
+[Unreleased]: https://github.com/Prashant-thakur77/fork-in-the-bill/compare/v1.1.0...HEAD
 [1.1.0]: https://github.com/Prashant-thakur77/fork-in-the-bill/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Prashant-thakur77/fork-in-the-bill/compare/v0.4.0...v1.0.0
 [0.4.0]: https://github.com/Prashant-thakur77/fork-in-the-bill/compare/v0.3.0...v0.4.0
