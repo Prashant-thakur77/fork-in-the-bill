@@ -87,7 +87,7 @@ export default function FlagsmithUses() {
         <RepoCode s={S.verifyUsage!} lang="sh" />
       </Section>
 
-      <Section id="terraform" title="Flags as Terraform, with zero drift" kicker="Described as code, planned against the live project, never applied.">
+      <Section id="terraform" title="Flags as Terraform, with zero drift" kicker="Described as code, checked with terraform plan against the live project, never applied.">
         <p className="prose">
           An apply mid-run would publish new feature-state versions on the flag the experiment is splitting, so the CLI scripts stay the only writers.{" "}
           <code>make flags-drift</code> runs a read-only plan that must report no change.

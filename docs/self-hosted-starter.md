@@ -306,14 +306,6 @@ Each of these came up while building the starter.
 `selfhost/quickstart.sh --down` removes the containers, both volumes and `selfhost/.state/`, and
 keeps `selfhost/.env` (ports and secrets) and `selfhost/.tools/` (the CLI).
 
-## Codespaces and devcontainers
-
-[`.devcontainer/starter/devcontainer.json`](../.devcontainer/starter/devcontainer.json) gives a
-container with Docker inside it (docker-in-docker), `jq`, and ports 8000 and 8080 forwarded. In a
-Codespace pick that configuration, then run `selfhost/quickstart.sh`; it points the results
-page's links at the Codespace's forwarded Flagsmith URL. It asks for 4 GB of memory. This
-configuration has not been run in GitHub Codespaces yet.
-
 ## Tests
 
 - Unit tests (in CI): [`tests/unit/test_starter.py`](../tests/unit/test_starter.py) covers the
@@ -355,17 +347,15 @@ so they show the final code. That is why the webhook list on the results page al
 `smoke_check`, the signed test delivery the smoke test sends. Every run ended with
 `selfhost/quickstart.sh --down`.
 
-## Known limits
+## Scope
 
-- The traffic is simulated, and labelled so everywhere; the numbers say nothing about real
-  button copy.
-- Experimentation runs on the "Flagsmith database" warehouse (Postgres), which Flagsmith calls
-  evaluation only. A production self-hosted setup would add the ingestion server and a
-  warehouse; see [`selfhost/README.md`](../selfhost/README.md#which-warehouse-and-why).
-- The sample app's server is Python's standard library server, fine for a demo, not for
-  production traffic.
-- The app holds a Master API key so the dashboard can read results; keep port 8080 on
-  127.0.0.1.
-- Flagsmith refreshes results at most once every 5 minutes per experiment, so the page's
-  Flagsmith numbers lag the live counts by up to that.
-- The Codespaces configuration has not been run in Codespaces.
+- The traffic is simulated, and labelled so everywhere: the starter shows the whole experiment
+  loop working, not which button copy wins.
+- Experimentation runs on the "Flagsmith database" warehouse (Postgres), so the whole setup fits
+  on one machine. For production traffic, add the ingestion server and a warehouse; see
+  [`selfhost/README.md`](../selfhost/README.md#which-warehouse-and-why). For a cluster, the same
+  experiment runs on Flagsmith's official Helm chart ([Kubernetes](#kubernetes-helm)).
+- The sample app uses Python's standard library server, so it has no dependencies to install.
+- The dashboard reads results with a Master API key, so port 8080 is bound to 127.0.0.1 only.
+- Flagsmith refreshes results at most once every 5 minutes per experiment; the page shows live
+  counts straight away and Flagsmith's numbers on the next refresh.
