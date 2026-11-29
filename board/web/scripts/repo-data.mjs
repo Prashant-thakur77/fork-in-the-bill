@@ -76,11 +76,11 @@ export function figuresFrom(numbers, keys) {
 export function decisionsFrom(numbers) {
   const d = {};
   if (!numbers) return d;
-  for (const k of ["exp1.decision.ship", "exp2.decision.ship", "exp3.decision.ship"]) {
+  for (const k of ["exp1.decision.ship", "exp2.decision.ship", "exp3.decision.ship", "exp4.decision.ship", "exp5.decision.ship"]) {
     const v = getPath(numbers, k);
     if (typeof v === "string" && /^[a-z0-9_]+$/.test(v)) d[k] = v;
   }
-  for (const exp of ["exp1", "exp2", "exp3"]) {
+  for (const exp of ["exp1", "exp2", "exp3", "exp4", "exp5"]) {
     const met = getPath(numbers, `${exp}.decision.rule_met`) ?? {};
     for (const [k, v] of Object.entries(met)) if (typeof v === "boolean") d[`${exp}.decision.rule_met.${k}`] = String(v);
   }
@@ -367,6 +367,33 @@ export function batchesFrom(root, numbers, hashes) {
   const k1 = runMarks(root, "exp1");
   const kr = runMarks(root, "rollout");
   const k2 = runMarks(root, "exp2");
+  // Experiments 4 and 5 ran side by side after the replication, each registered before its first task.
+  const later = [
+    { id: "exp4", label: "Experiment 4", arms: ["control", "lanes_v1"] },
+    { id: "exp5", label: "Experiment 5", arms: ["control", "lanes_v3"] },
+  ].map(({ id, label, arms }) => {
+    const n = id.slice(3);
+    const ship = getPath(numbers, `${id}.decision.ship`) ?? null;
+    const registered = !!sha(`prereg/experiment-${n}.md`);
+    const m = meta(id);
+    const k = runMarks(root, id);
+    return {
+      id,
+      label,
+      arms,
+      state: ship ? "final" : registered ? "open" : "planned",
+      ship,
+      preregFile: `prereg/experiment-${n}.md`,
+      preregTag: `prereg-${id}`,
+      preregSha: sha(`prereg/experiment-${n}.md`),
+      registeredAt: registered ? tagTime(root, `prereg-${id}`) : null,
+      startedAt: isoSecond(m?.started_at),
+      finishedAt: k?.finishedAt ?? null,
+      applied: k?.applied ?? null,
+      flagsmithId: m?.flagsmith_experiment_id ?? null,
+      routingFlag: m?.routing_flag ?? "agent_routing",
+    };
+  });
   const batches = [
     {
       id: "exp1",
@@ -428,11 +455,16 @@ export function batchesFrom(root, numbers, hashes) {
       applied: k3?.applied ?? null,
       flagsmithId: m3?.flagsmith_experiment_id ?? null,
     },
+    ...later,
   ];
-  // The batch the site reads live: the newest one that is registered and not finished.
+  // The batch the site reads live: the newest one that is registered and not finished; when
+  // none is open, the decided experiment whose run ended last (experiments 4 and 5 overlapped).
   const newest = [...batches].reverse();
   const open = newest.find((b) => b.state === "open");
-  return { batches, current: (open ?? newest.find((b) => b.state === "final" && b.id !== "rollout") ?? batches[0]).id };
+  const ended = batches
+    .filter((b) => b.state === "final" && b.id !== "rollout")
+    .reduce((last, b) => (!last || (b.finishedAt ?? "") >= (last.finishedAt ?? "") ? b : last), null);
+  return { batches, current: (open ?? ended ?? batches[0]).id };
 }
 
 /** The first line of a file that may be very large (a run ledger), without reading the rest. */
@@ -645,7 +677,7 @@ export function loadRepoData(root = REPO_ROOT) {
   const hypothesis2 = (/<!-- hypothesis:start -->\s*([\s\S]*?)\s*<!-- hypothesis:end -->/.exec(prereg2Text ?? "") ?? [])[1] ?? "";
 
   const policies = {};
-  for (const name of ["control", "lanes_v1", "lanes_v2"]) {
+  for (const name of ["control", "lanes_v1", "lanes_v2", "lanes_v3"]) {
     const p = readJson(root, `flagsmith/policies/${name}.json`);
     if (p) policies[name] = { ...p, mainShort: modelShort(p.main.model), delegateShort: modelShort(p.delegate.model) };
   }
@@ -705,6 +737,8 @@ export function loadRepoData(root = REPO_ROOT) {
           pricing: numbers.pricing ?? null,
           exp2: numbers.exp2 ?? null,
           exp3: numbers.exp3 ?? null,
+          exp4: numbers.exp4 ?? null,
+          exp5: numbers.exp5 ?? null,
           replication: numbers.replication ?? null,
           scale: numbers.scale ?? null,
           skill: numbers.skill ?? null,
@@ -721,6 +755,19 @@ export function loadRepoData(root = REPO_ROOT) {
       replication: blocks(prereg3["What counts as a replication"]),
       power: blocks(prereg3["Power"]),
     },
+    prereg4: (() => {
+      const sec = sections(read(root, "prereg/experiment-4.md"));
+      return { why: blocks(sec["Why a fourth experiment"]), meaning: blocks(sec["What the result means"]) };
+    })(),
+    prereg5: (() => {
+      const sec = sections(read(root, "prereg/experiment-5.md"));
+      return {
+        why: blocks(sec["Why a fifth experiment"]),
+        units: blocks(sec["Units and pool: reused tasks, not a fresh sample"]),
+        decisionRule: blocks(sec["Metrics, decision rule, exclusions and stopping"]),
+        limits: blocks(sec["Limits stated in advance"]),
+      };
+    })(),
     prereg2: {
       start: blocks(prereg2["Where this starts"]),
       question: blocks(prereg2["Question"]),
@@ -746,7 +793,7 @@ export function loadRepoData(root = REPO_ROOT) {
     scale: withNumbersScale(scaleFrom(root), numbers?.scale),
     references: referencesFrom(read(root, "docs/references.md")),
     // runs whose Merkle root is published and whose ledger is committed: one task can be proved under each
-    proofRuns: ["exp1", "rollout", "exp2", "exp3"].filter((r) => numbers?.integrity?.by_experiment?.[r]?.merkle_root && existsSync(join(root, `runs/${r}/ledger.jsonl`))),
+    proofRuns: ["exp1", "rollout", "exp2", "exp3", "exp4", "exp5"].filter((r) => numbers?.integrity?.by_experiment?.[r]?.merkle_root && existsSync(join(root, `runs/${r}/ledger.jsonl`))),
     charts: existsSync(join(root, "analysis/charts")) ? readdirSync(join(root, "analysis/charts")).filter((f) => f.endsWith(".png")).sort() : [],
     shots: shotsFrom(root),
     transcripts: transcriptsFrom(root),

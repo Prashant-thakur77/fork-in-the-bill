@@ -133,7 +133,7 @@ function ReplayBar({ c }: { c: ReplayControls }) {
   );
 }
 
-/* ---------- which run: three plates on one rail, each with its state ---------- */
+/* ---------- which run: one plate per batch on one rail, each with its state ---------- */
 
 function BatchTab({ batch, active, onPick }: { batch: Batch; active: boolean; onPick(id: string, e: MouseEvent): void }) {
   const live = useLiveState(batch.id);
@@ -141,13 +141,9 @@ function BatchTab({ batch, active, onPick }: { batch: Batch; active: boolean; on
   const st = batchStatus(batch, snap);
   const done = snap ? Object.values(snap.arms).reduce((a, x) => a + x.done, 0) : null;
   const sub =
-    batch.id === "exp1"
-      ? "control vs lanes_v1"
-      : batch.id === "rollout"
-        ? `${batch.arms[0] ?? "the winner"} for every task`
-        : batch.id === "exp3"
-          ? "experiment 1, run again"
-          : "the winner vs lanes_v2";
+    batch.id === "rollout"
+      ? `${batch.arms[0] ?? "the winner"} for every task`
+      : ({ exp1: "control vs lanes_v1", exp2: "the winner vs lanes_v2", exp3: "experiment 1, run again", exp4: "experiment 1, bigger fixes", exp5: "lanes_v1 vs lanes_v3" } as Record<string, string>)[batch.id] ?? batch.arms.join(" vs ");
   return (
     <a
       className={`bs-tab is-${st.key}${active ? " is-active" : ""}`}
@@ -203,6 +199,20 @@ const COPY: Record<string, { title: [string, string]; lead: string; leadOpen?: s
     leadOpen:
       "Experiment 3, running now: a replication of experiment 1 with the same arms, metrics, margin and rule, on tasks no earlier run has touched. Each lane's sign shows what that arm has spent so far.",
     question: "Does the result of experiment 1 hold on a second, unused set of tasks?",
+  },
+  exp4: {
+    title: ["Same lanes.", "Bigger fixes."],
+    lead: "Experiment 4, finished: experiment 1's question with the same arms, metrics, margin and rule, on the bigger fixes its stratum left out. Each lane's sign shows that arm's final cost per solved task.",
+    leadOpen:
+      "Experiment 4, running now: experiment 1's question with the same arms, metrics, margin and rule, on the bigger fixes its stratum left out. Each lane's sign shows what that arm has spent so far.",
+    question: "Does a small worker still pay when the fix is bigger?",
+  },
+  exp5: {
+    title: ["Small planner.", "Own flag."],
+    lead: "Experiment 5, finished, on its own flag: the rolled-out lanes_v1 against lanes_v3, which puts the small model on the planner lane too, on tasks reused from experiment 3. Each lane's sign shows that arm's final cost per solved task.",
+    leadOpen:
+      "Experiment 5, running now on its own flag: the rolled-out lanes_v1 against lanes_v3, which puts the small model on the planner lane too, on tasks reused from experiment 3. Each lane's sign shows what that arm has spent so far.",
+    question: "Is the frontier planner needed at all?",
   },
 };
 

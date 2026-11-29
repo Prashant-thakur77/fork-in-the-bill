@@ -1,7 +1,7 @@
 import { repo, type Batch, type BatchId } from "./data";
 import type { Snapshot, Status } from "../data/types";
 
-// The three batches the board API serves by name. Whether one is finished is decided at build
+// The batches the board API serves by name. Whether one is finished is decided at build
 // time from the repository (numbers.json holds its result), never from the API's status field:
 // nothing posts a final status when a run stops, so a finished batch would read "running" forever.
 

@@ -30,6 +30,8 @@ const RAW: Record<string, unknown> = repo.numbers
       exp1: repo.numbers.exp1,
       exp2: repo.numbers.exp2,
       exp3: repo.numbers.exp3,
+      exp4: repo.numbers.exp4,
+      exp5: repo.numbers.exp5,
       rollout: repo.numbers.rollout,
       spend: repo.numbers.spend,
       integrity: repo.numbers.integrity,

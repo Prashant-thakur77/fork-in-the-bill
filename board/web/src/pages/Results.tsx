@@ -4,11 +4,12 @@ import { fig, figv } from "../site/sources";
 import { Link } from "../site/router";
 import { Blocks, Code, Md, Section } from "../site/ui";
 import { LivePanel } from "../site/LivePanel";
-import { repo, ghFile, type ExperimentNumbers, type TierNumbers } from "../site/data";
+import { repo, ghFile, ghAtTag, type Batch, type ExperimentNumbers, type TierNumbers } from "../site/data";
 import { batchOf, gapBetween, utcStamp } from "../site/batches";
 import { format } from "../data/format";
 import { ResultPair } from "../site/ResultPair";
 import { Shot } from "../site/Shot";
+import { Caveats } from "../site/Caveats";
 
 // Every figure here is read from analysis/out/numbers.json at build time. Nothing is typed in.
 // Until the file holds a decision, the page shows its empty state. Experiment 2 shows running
@@ -549,10 +550,207 @@ function Exp3() {
   );
 }
 
+/** The README section that reports an experiment, at the commit this site was built from. */
+const README_SECTION: Record<string, string> = {
+  exp4: "experiment-exp4-the-first-question-on-bigger-fixes",
+  exp5: "experiment-exp5-is-the-frontier-planner-needed",
+};
+
+function RegPlate({ b, amendTag, amendFile }: { b: Batch; amendTag?: string; amendFile?: string }) {
+  return (
+    <div className="regs" data-reveal="hang">
+      <p className="regs-k">Registered</p>
+      <p className="regs-v">
+        <code className="hash-full">{b.preregSha}</code>
+      </p>
+      <p className="regs-meta">
+        sha256 of <a href={ghAtTag(b.preregTag!, b.preregFile!)}>{b.preregFile}</a>, tagged <code>{b.preregTag}</code>
+        {b.registeredAt && <> at {utcStamp(b.registeredAt, true, true)}</>}
+        {b.startedAt && (
+          <>
+            . First worker started at {utcStamp(b.startedAt, true, true)}, {gapBetween(b.registeredAt, b.startedAt)} later
+          </>
+        )}
+        .
+        {amendTag && amendFile && (
+          <>
+            {" "}
+            Amended before its first task in <a href={ghAtTag(amendTag, amendFile)}>{amendFile}</a>, tagged <code>{amendTag}</code>.
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
+
+/** Flagsmith's own reading of the experiment, then what analysis/decide.py did with the rule's answer. */
+function FlagsmithVerdict({ exp, treatment, b }: { exp: string; treatment: string; b: Batch }) {
+  const fs = N?.[exp as "exp4" | "exp5"]?.flagsmith;
+  if (!fs) return null;
+  const flag = b.routingFlag ?? "agent_routing";
+  return (
+    <div className="prose">
+      <h3 className="rs-sub">Flagsmith's verdict</h3>
+      <p>
+        Flagsmith experiment {b.flagsmithId} on <code>{flag}</code> gives {treatment} a {fig(`${exp}.flagsmith.chance_to_beat_control_cost`)} chance of a lower
+        mean cost per task, and {fs.guardrail_loss ? "reports" : "does not report"} the <code>task_solved</code> guardrail as losing (its status:{" "}
+        {fs.solve_rate_status ?? "none"}). Sample-ratio check p = {fig(`${exp}.srm.p`)}.
+      </p>
+      {b.applied && (
+        <p>
+          Applied in Flagsmith by <a href={ghFile("analysis/decide.py")}>analysis/decide.py</a>
+          {b.applied.at && (
+            <>
+              {" "}
+              at <time dateTime={b.applied.at}>{utcStamp(b.applied.at, true, true)}</time>
+            </>
+          )}
+          : the experiment ended with {b.applied.ship ?? b.ship} as the rollout decision on <code>{flag}</code>, and the call went into the run's ledger. No one
+          picked the result by hand.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Chart({ exp, alt }: { exp: string; alt: string }) {
+  const file = `${exp}-cost-per-solve.png`;
+  if (!repo.charts.includes(file)) return null;
+  return (
+    <figure className="rs-chart" data-reveal="hang">
+      <img src={`/figures/${file}`} alt={alt} loading="lazy" decoding="async" />
+      <figcaption>
+        <a href={ghFile(`analysis/charts/${file}`)}>analysis/charts/{file}</a>, drawn by the analysis from numbers.json.
+      </figcaption>
+    </figure>
+  );
+}
+
+function ExpLinks({ exp, b }: { exp: string; b: Batch }) {
+  return (
+    <p className="prose small">
+      <a href={ghAtTag(b.preregTag!, b.preregFile!)}>The registration at its tag</a>
+      {" · "}
+      <a href={`${ghFile("README.md")}#${README_SECTION[exp]}`}>The README section</a>
+      {" · "}
+      <a href={ghFile("analysis/results.md")}>The full tables</a>
+      {" · "}
+      <a href={`/live?experiment=${exp}`}>The board</a>
+    </p>
+  );
+}
+
+/** Experiment 4: experiment 1's question, asked on the bigger fixes its stratum left out. */
+function Exp4() {
+  const b = batchOf("exp4");
+  if (!b || b.state === "planned") return null;
+  const ship = d["exp4.decision.ship"];
+  const n = N?.exp4;
+  if (!ship || !n) {
+    return (
+      <Section id="exp4" title="Experiment 4: bigger fixes, running" kicker="Experiment 1's question on bigger fixes. No verdict until every task is done.">
+        <RegPlate b={b} />
+        <div className="prose">
+          <Blocks blocks={repo.prereg4.why} base="prereg/" />
+        </div>
+      </Section>
+    );
+  }
+  return (
+    <Section
+      id="exp4"
+      title={ship === "control" ? "Experiment 4: on bigger fixes, control stays" : `Experiment 4: on bigger fixes, ${ship} ships too`}
+      kicker="Experiment 1's question, with the same arms, metrics, margin and rule, on the bigger fixes its stratum left out."
+    >
+      <RuleList exp="exp4" items={listOf(repo.prereg.decisionRule)} />
+      <ResultPair exp="exp4" treatment="lanes_v1" n={n} />
+      <Caveats exp="exp4" />
+      <Table
+        caption="Experiment 4 beside experiment 1, lanes_v1 against control"
+        cols={["experiment 1", "experiment 4"]}
+        rows={[
+          ["Mean cost per task, change", fig("exp1.delta.cost_mean_pct"), fig("exp4.delta.cost_mean_pct")],
+          ["Cost per solved task, change", fig("exp1.delta.cost_per_solve_pct"), fig("exp4.delta.cost_per_solve_pct")],
+          ["Solve rate, control", fig("exp1.arms.control.solve_rate"), fig("exp4.arms.control.solve_rate")],
+          ["Solve rate, change", fig("exp1.delta.solve_rate_pp"), fig("exp4.delta.solve_rate_pp")],
+          ["Chance lanes_v1 is cheaper (Flagsmith)", fig("exp1.flagsmith.chance_to_beat_control_cost"), fig("exp4.flagsmith.chance_to_beat_control_cost")],
+          ["P(solve drop within m)", fig("exp1.delta.p_solve_drop_within_m"), fig("exp4.delta.p_solve_drop_within_m")],
+          ["Tasks analysed, control", fig("exp1.arms.control.n_analysed"), fig("exp4.arms.control.n_analysed")],
+          ["Tasks analysed, lanes_v1", fig("exp1.arms.lanes_v1.n_analysed"), fig("exp4.arms.lanes_v1.n_analysed")],
+        ]}
+      />
+      <FlagsmithVerdict exp="exp4" treatment="lanes_v1" b={b} />
+      <Chart exp="exp4" alt="Experiment 4: cost per solved task for control and lanes_v1 on bigger fixes, with bootstrap intervals" />
+      <RegPlate b={b} />
+      <div className="prose">
+        <Blocks blocks={repo.prereg4.meaning} base="prereg/" />
+      </div>
+      <ExpLinks exp="exp4" b={b} />
+    </Section>
+  );
+}
+
+/** Experiment 5: the small model on the planner lane too, against the rolled-out lanes_v1, on its own flag. */
+function Exp5() {
+  const b = batchOf("exp5");
+  if (!b || b.state === "planned") return null;
+  const ship = d["exp5.decision.ship"];
+  const n = N?.exp5;
+  const amend = { amendTag: "prereg-exp5-amend1", amendFile: "prereg/experiment-5-amendment-1.md" };
+  if (!ship || !n) {
+    return (
+      <Section id="exp5" title="Experiment 5: lanes_v3, running" kicker="Is the frontier planner needed? No verdict until every task is done.">
+        <RegPlate b={b} {...amend} />
+        <div className="prose">
+          <Blocks blocks={repo.prereg5.why} base="prereg/" />
+        </div>
+      </Section>
+    );
+  }
+  return (
+    <Section
+      id="exp5"
+      title={ship === "control" ? "Experiment 5: the frontier planner stays" : `Experiment 5: ${ship} ships, narrowly`}
+      kicker="The small model on the planner lane too, against the rolled-out lanes_v1, on its own flag."
+    >
+      <RuleList exp="exp5" items={listOf(repo.prereg5.decisionRule)} />
+      <ResultPair exp="exp5" treatment="lanes_v3" n={n} />
+      <Caveats exp="exp5" />
+      <Table
+        caption="Experiment 5 results by arm"
+        cols={["control (lanes_v1)", "lanes_v3", "change"]}
+        rows={
+          [
+            ["Cost per solved task", fig("exp5.arms.control.cost_per_solve"), fig("exp5.arms.lanes_v3.cost_per_solve"), fig("exp5.delta.cost_per_solve_pct")],
+            ["Mean cost per task", fig("exp5.arms.control.cost_mean"), fig("exp5.arms.lanes_v3.cost_mean"), fig("exp5.delta.cost_mean_pct")],
+            ["Solve rate", fig("exp5.arms.control.solve_rate"), fig("exp5.arms.lanes_v3.solve_rate"), fig("exp5.delta.solve_rate_pp")],
+            ["Tasks analysed", fig("exp5.arms.control.n_analysed"), fig("exp5.arms.lanes_v3.n_analysed"), undefined],
+            ["Chance lanes_v3 is cheaper (Flagsmith)", undefined, fig("exp5.flagsmith.chance_to_beat_control_cost"), undefined],
+            ["P(solve drop within m)", undefined, fig("exp5.delta.p_solve_drop_within_m"), undefined],
+          ] as Row[]
+        }
+      />
+      <FlagsmithVerdict exp="exp5" treatment="lanes_v3" b={b} />
+      <p className="prose">
+        The decision changes <code>{b.routingFlag ?? "agent_routing_exp5"}</code> only. The study's own flag, <code>agent_routing</code>, kept the lanes_v1 policy
+        as its value.
+      </p>
+      <Chart exp="exp5" alt="Experiment 5: cost per solved task for lanes_v1 and lanes_v3, with bootstrap intervals" />
+      <RegPlate b={b} {...amend} />
+      <div className="prose">
+        <Blocks blocks={repo.prereg5.limits} base="prereg/" />
+      </div>
+      <ExpLinks exp="exp5" b={b} />
+    </Section>
+  );
+}
+
 export default function Results() {
   const ready = resultsReady(f, d);
   const exp2 = batchOf("exp2");
   const exp3 = batchOf("exp3");
+  const exp4 = batchOf("exp4");
+  const exp5 = batchOf("exp5");
   const toc = ready
     ? [
         { id: "exp1", label: "Experiment 1" },
@@ -561,6 +759,8 @@ export default function Results() {
         { id: "rollout", label: "Rollout" },
         { id: "exp2", label: d["exp2.decision.ship"] ? "Experiment 2" : "Experiment 2, running" },
         ...(exp3 && exp3.state !== "planned" ? [{ id: "exp3", label: exp3.state === "open" ? "Experiment 3, running" : "Experiment 3" }] : []),
+        ...(exp4 && exp4.state !== "planned" ? [{ id: "exp4", label: exp4.state === "open" ? "Experiment 4, running" : "Experiment 4" }] : []),
+        ...(exp5 && exp5.state !== "planned" ? [{ id: "exp5", label: exp5.state === "open" ? "Experiment 5, running" : "Experiment 5" }] : []),
         { id: "checks", label: "Checks" },
       ]
     : undefined;
@@ -584,6 +784,20 @@ export default function Results() {
                   ? "Experiment 3, the replication of experiment 1, did not replicate it. "
                   : `Experiment 3 asked experiment 1's question again on new tasks and got the same answer: ${d["exp3.decision.ship"]} ships again. `
                 : ""}
+            {d["exp4.decision.ship"]
+              ? d["exp4.decision.ship"] === "control"
+                ? "On bigger fixes, experiment 4 kept control. "
+                : `Experiment 4 asked it on bigger fixes, and ${d["exp4.decision.ship"]} shipped there too. `
+              : exp4?.state === "open"
+                ? "Experiment 4, the same question on bigger fixes, is running. "
+                : ""}
+            {d["exp5.decision.ship"]
+              ? d["exp5.decision.ship"] === "control"
+                ? "Experiment 5 kept the frontier planner. "
+                : `Experiment 5 put the small model on the planner lane too, and ${d["exp5.decision.ship"]} shipped on its own flag, by a narrow margin on reused tasks. `
+              : exp5?.state === "open"
+                ? "Experiment 5, the small model as planner, is running. "
+                : ""}
             Every figure is read from the analysis output.
           </>
         ) : (
@@ -598,6 +812,8 @@ export default function Results() {
             <Rollout />
             <Exp2 />
             <Exp3 />
+            <Exp4 />
+            <Exp5 />
             <Checks />
           </>
         ) : (

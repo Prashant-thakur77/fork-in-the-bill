@@ -64,7 +64,7 @@ export interface Replication {
   };
 }
 
-export type BatchId = "exp1" | "rollout" | "exp2" | "exp3";
+export type BatchId = "exp1" | "rollout" | "exp2" | "exp3" | "exp4" | "exp5";
 
 /** One batch the board API serves by name, with what the repo says about it at build time. */
 export interface Batch {
@@ -86,6 +86,8 @@ export interface Batch {
   /** The record analysis/decide.py appended when it applied the registered rule in Flagsmith. */
   applied: { at: string | null; ship: string | null; statusBefore: string | null; statusAfter: string | null; rollout: string | null; flagsmithId: string | null } | null;
   flagsmithId: string | null;
+  /** The flag the run read its policy from, from runs/<id>/meta.json (experiments 4 and 5). */
+  routingFlag?: string;
 }
 
 /** One dated milestone read from a file or a tag in the repository. */
@@ -216,6 +218,10 @@ export interface Numbers {
   exp2: ExperimentNumbers | null;
   /** The replication of experiment 1; null until its analysis has run. */
   exp3: ExperimentNumbers | null;
+  /** Experiment 1's question on bigger fixes; null until its analysis has run. */
+  exp4: ExperimentNumbers | null;
+  /** lanes_v3 (the small model on both lanes) against the rolled-out lanes_v1, on its own flag; null until analysed. */
+  exp5: ExperimentNumbers | null;
   /** Experiment 3 beside experiment 1, and both pooled (secondary); null until both are analysed. */
   replication: Replication | null;
   /** Counts over every run, as the analysis wrote them (docs/interfaces.md). */
@@ -348,6 +354,9 @@ export interface RepoData {
   hypothesis3: string;
   /** prereg/experiment-3.md, the sections the site quotes. */
   prereg3: Record<"why" | "units" | "replication" | "power", Block[]>;
+  /** prereg/experiment-4.md and prereg/experiment-5.md, the sections the site quotes. */
+  prereg4: Record<"why" | "meaning", Block[]>;
+  prereg5: Record<"why" | "units" | "decisionRule" | "limits", Block[]>;
   prereg2: Record<"start" | "question" | "arms" | "units" | "decisionRule" | "power" | "exclusions" | "stopping" | "before", Block[]>;
   flagStates: { before: FlagState | null; after: FlagState | null };
   paper: PaperData | null;
@@ -408,6 +417,11 @@ export const repo = raw as RepoData;
 export function ghFile(path: string, line?: number): string {
   const ref = repo.site.commit || "main";
   return `${repo.site.repo}/blob/${ref}/${path}${line ? `#L${line}` : ""}`;
+}
+
+/** A link to a file in the public repo as it was at a tag (a registration, before its run). */
+export function ghAtTag(tag: string, path: string): string {
+  return `${repo.site.repo}/blob/${tag}/${path}`;
 }
 
 export const pct = (x: number, places = 0) => `${(x * 100).toFixed(places)}%`;

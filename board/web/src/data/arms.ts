@@ -8,6 +8,7 @@ const ARMS: Record<string, ArmInfo> = {
   control: { tab: "control", legend: "Frontier everywhere", sub: "Every call goes to the frontier model." },
   lanes_v1: { tab: "lanes_v1", legend: "Small delegate", sub: "Frontier plans and patches. A small model does the grunt work." },
   lanes_v2: { tab: "lanes_v2", legend: "Small model drafts", sub: "The small model writes a first patch. The frontier model reviews and corrects it." },
+  lanes_v3: { tab: "lanes_v3", legend: "Small model plans", sub: "The small model on both lanes: it plans, patches and does the grunt work." },
 };
 
 // What an arm means depends on the batch: after experiment 1 the winner became the flag's own
@@ -19,6 +20,14 @@ const BY_BATCH: Record<string, Record<string, ArmInfo>> = {
   exp3: {
     control: { tab: "control", legend: "Frontier everywhere", sub: "The flag's value, set back to the all-frontier policy for the replication." },
     lanes_v1: { tab: "lanes_v1", legend: "Small delegate", sub: "The same variant as experiment 1: a small model does the grunt work." },
+  },
+  exp4: {
+    control: { tab: "control", legend: "Frontier everywhere", sub: "The all-frontier policy, on bigger fixes than experiment 1 used." },
+    lanes_v1: { tab: "lanes_v1", legend: "Small delegate", sub: "The same variant as experiment 1, on fixes of 4 to 6 files or 61 to 250 changed lines." },
+  },
+  exp5: {
+    control: { tab: "control", legend: "Frontier plans", sub: "The rolled-out lanes_v1 policy: the frontier model plans and edits, the small model does the grunt work." },
+    lanes_v3: { tab: "lanes_v3", legend: "Small model plans", sub: "The small model on both lanes: it plans and edits as well as doing the grunt work." },
   },
   rollout: {
     lanes_v1: { tab: "lanes_v1", legend: "The winner, rolled out", sub: "Every task gets the lanes_v1 policy as the flag's own value. No comparison arm." },

@@ -128,3 +128,25 @@
   border-radius: var(--r-sign);
   box-shadow: inset 0 0 0 2px var(--text);
 }
+
+/* results and board: the caveats of experiments 4 and 5, beside their figures */
+.exp-caveats {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0;
+  padding: 0;
+  list-style: none;
+}
+.exp-caveats > li {
+  line-height: 1.45;
+}
+/* on the board's verdict sign the plates keep the page's text colour */
+.verdict-caveats > li {
+  color: var(--text);
+  text-align: left;
+  font-size: var(--t-small);
+}
+.verdict-caveats {
+  max-width: 78ch;
+  margin-bottom: 0;
+}

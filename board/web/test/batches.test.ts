@@ -32,7 +32,7 @@ const text = (path: string) =>
 describe("batches from the repository", () => {
   it("calls a batch finished only when numbers.json holds its result", () => {
     const none = batchesFrom(REPO, null, HASHES);
-    expect(none.batches.map((b: Batch) => b.state)).toEqual(["open", "open", "open", "planned"]);
+    expect(none.batches.map((b: Batch) => b.state)).toEqual(["open", "open", "open", "planned", "planned", "planned"]);
     const decided = batchesFrom(REPO, { exp1: { decision: { ship: "lanes_v1" } }, rollout: { n: 13 } }, HASHES);
     expect(state(decided.batches, "exp1").state).toBe("final");
     expect(state(decided.batches, "rollout").state).toBe("final");

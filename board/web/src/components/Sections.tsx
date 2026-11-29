@@ -6,6 +6,7 @@ import type { Phase } from "./Junction";
 import { repo } from "../site/data";
 import { batchOf, utcStamp } from "../site/batches";
 import { Link } from "../site/router";
+import { Caveats } from "../site/Caveats";
 
 // Each section reads the batch the board is showing. Registration hashes are known from the repo
 // at build time; the run's own figures come from analysis/out/numbers.json once it holds them.
@@ -19,9 +20,10 @@ function triOf(v: string | undefined): Tri {
   return v === "true" ? "met" : v === "false" ? "not met" : "pending";
 }
 
-const TREATMENT: Record<string, string> = { exp1: "lanes_v1", exp2: "lanes_v2", exp3: "lanes_v1" };
-const KEEP: Record<string, string> = { exp1: "control", exp2: "lanes_v1", exp3: "control" };
-const numbersOf = (exp: string) => (exp === "exp3" ? repo.numbers?.exp3 : exp === "exp2" ? repo.numbers?.exp2 : repo.numbers?.exp1) ?? null;
+const TREATMENT: Record<string, string> = { exp1: "lanes_v1", exp2: "lanes_v2", exp3: "lanes_v1", exp4: "lanes_v1", exp5: "lanes_v3" };
+const KEEP: Record<string, string> = { exp1: "control", exp2: "lanes_v1", exp3: "control", exp4: "control", exp5: "lanes_v1" };
+const EXPS = ["exp1", "exp2", "exp3", "exp4", "exp5"] as const;
+const numbersOf = (exp: string) => repo.numbers?.[(EXPS as readonly string[]).includes(exp) ? (exp as (typeof EXPS)[number]) : "exp1"] ?? null;
 
 function Rule({ board }: { board: Board }) {
   const exp = board.experiment;
@@ -187,6 +189,7 @@ function Verdict({ board, phase }: { board: Board; phase: Phase }) {
             Sample-ratio check p = {sourced(board, `${exp}.srm.p`)}. Cost per solved task = mean cost ÷ solve rate.
           </p>
         )}
+        {ready && board.mode !== "replay" && <Caveats exp={exp} className="verdict-caveats" />}
       </div>
     </section>
   );
