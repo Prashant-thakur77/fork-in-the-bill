@@ -4,18 +4,22 @@ An agent that ends a Flagsmith experiment the way the study's rule says to, but 
 person approves. The agent here is [`client.mjs`](client.mjs), a scripted MCP client with no
 dependencies. It drives `forkbill-mcp` 0.2.0 over stdio and does everything up to the change
 itself: it reads the results, applies the registered rule and writes the proposal. Its first
-attempt to apply is refused. The approval is then given at a terminal (in this recorded run the
-demo script types the word into a pseudo-terminal with `script(1)`, standing in for the person;
-see [who typed it](#time)), and the second attempt goes through and is checked from outside the
-server.
+attempt to apply is refused. The approval is then given at a terminal, and the second attempt
+goes through and is checked from outside the server.
+
+There are two recorded runs. In [`output-person/`](output-person/run.txt) (2026-11-29) a person
+approved: the run stopped at the approval step, and the team's own GitHub login,
+`Prashant-thakur77`, read the proposal at a terminal of their own over SSH and typed `approve`
+4 minutes 32 seconds after it was written. In [`output/`](output/run.txt) (2026-11-28) the demo
+script typed the word, standing in for a person ([who typed it](#who-typed-approve)).
 
 ## For judges
 
 | Criterion | Evidence in this example |
 |---|---|
 | Flagsmith CLI, API or MCP server | The agent's only interface is the MCP server (stdio, any MCP client). Behind it the server calls Flagsmith's Admin API for the experiment, its results, the results refresh, End Experiment and the feature state, and Flagsmith's Node SDK for the flag that three new identities get afterwards. The Flagsmith CLI creates and starts the experiment (steps 1 and 3) and checks the flag from outside the server (step 9). |
-| Saves real time | [Time](#time): in the recorded run the agent went from results to a proposal in 2.2 s, and from approval to a verified rollout in 1.4 s. The approver's part is to read one proposal and type one word (in this recording the demo script typed it). When the study did the same step without the server, a person ran three or four commands, read the decision and, for experiment 1, looked up the winning option's id. |
-| A human approves changes | `apply_rollout` refused before the approval ([`run.txt`](output/run.txt) step 5). A piped "approve" was refused (step 6). The approval prompt is in [`approve-tty.typescript`](output/approve-tty.typescript). Who typed into it is explained [below](#who-typed-approve), and the trust model is in [the server's README](../../kit/mcp/README.md#what-the-approval-step-prevents-and-what-it-does-not). |
+| Saves real time | [Time](#time): in the person's run the agent went from results to a proposal in 1.5 s, and from the approval to a verified rollout in 1.6 s. The approver's part is to read one proposal and type one word; the person took 4 min 32 s, all of it reading. When the study did the same step without the server, a person ran three or four commands, read the decision and, for experiment 1, looked up the winning option's id. |
+| A human approves changes | A person approved at their own terminal: the session is [`output-person/approve-tty.typescript`](output-person/approve-tty.typescript), the signed approval says `"via": "tty"` and names them ([`approval.json`](output-person/approval.json)), and the audit log records it at seq 5. `apply_rollout` was refused before the approval ([`run.txt`](output-person/run.txt) step 5), a piped "approve" was refused (step 6), and a second apply with the same approval was refused (audit seq 7). Who typed in each run is [below](#who-typed-approve), and the trust model is in [the server's README](../../kit/mcp/README.md#what-the-approval-step-prevents-and-what-it-does-not). |
 | Clear output | The proposal and the receipt below are copied from the run. Each says what changes, why (each of the rule's three conditions with its figure and bar) and what Flagsmith serves afterwards. |
 
 ## Run it
@@ -25,6 +29,12 @@ selfhost/bootstrap.sh                          # once, see ../README.md
 (cd kit && npm ci && npm run build)            # the server this example runs
 examples/10-approval-rollout/run.sh            # about 36 seconds
 ```
+
+With `APPROVER=<name>`, `run.sh` stops at step 7 and waits (up to an hour, `APPROVAL_WAIT_SECONDS`)
+for that person to run `examples/10-approval-rollout/approve.sh` at a terminal of their own, for
+example `ssh -t <host> <repo>/examples/10-approval-rollout/approve.sh`. That script shows the
+proposal, asks for the word and records the session with `script(1)`; it refuses to run without a
+terminal.
 
 It creates its own flag (`ex10_routing`), kill switch (`ex10_kill`) and experiment, so the
 experiment the other examples share keeps running. For a second run on the same instance, use
@@ -108,17 +118,16 @@ identity gets `lanes_v1`.
 
 ## Time
 
-The agent path, measured in this run (step 11 of `run.txt`, from the script's clock and the
-audit log's timestamps):
+Measured in both runs (step 11 of each `run.txt`, from the script's clock and the audit log's
+timestamps):
 
-| Step | Time |
-|---|---|
-| Agent: start the server, results, rule, proposal, refused apply | 2.2 s |
-| Proposal written to approval signed | 3.5 s, of which the script waits 3 s before typing |
-| Agent: start the server, apply, read the experiment, the flag and three identities back | 1.4 s |
+| Step | [Person's run](output-person/run.txt) | [Scripted run](output/run.txt) |
+|---|---|---|
+| Agent: start the server, results, rule, proposal, refused apply | 1.5 s | 2.2 s |
+| Proposal written to approval signed | 272.1 s: a person reading the proposal and typing `approve` | 3.5 s, of which the script waits 3 s before typing |
+| Agent: start the server, apply, read the experiment, the flag and three identities back | 1.6 s | 1.4 s |
 
-The person's part is to read one proposal and type `approve`. This run cannot measure how long
-the reading takes, because no person was reading.
+The person's part is to read one proposal and type `approve`.
 
 The study did this step without the server, twice. What the repository records:
 
@@ -137,8 +146,15 @@ can approve from wherever they are, without a shell on the machine.
 
 ## Who typed "approve"
 
-No person. `script(1)` gives the `approve` command a pseudo-terminal, and `run.sh` types
-`approve` into it 3 seconds after starting it, standing in for the person. The prompt, the
+In [`output-person/`](output-person/run.txt), a person: the team's GitHub login
+`Prashant-thakur77`, at a terminal on their own laptop, connected to the machine running the
+example with `ssh -t` and running `approve.sh`. The proposal they read and the word they typed are
+in [`output-person/approve-tty.typescript`](output-person/approve-tty.typescript), recorded on
+the server side by `script(1)`.
+
+In [`output/`](output/run.txt), no person. `script(1)` gives the `approve` command a
+pseudo-terminal, and `run.sh` types `approve` into it 3 seconds after starting it, standing in for
+the person. The prompt, the
 proposal shown and the answer are recorded as they appeared, in
 [`output/approve-tty.typescript`](output/approve-tty.typescript) (raw, with carriage returns) and
 step 7 of `run.txt` (cleaned).
@@ -153,7 +169,7 @@ how to keep that from happening.
 
 ## What is simulated
 
-The traffic and the approver. The 200 identities are `forkbill demo`'s deterministic fake agent
+The traffic, and in the scripted run the approver. The 200 identities are `forkbill demo`'s deterministic fake agent
 loop (no model calls, illustrative prices), and the experiment is named "simulated traffic, not
 study data". `lanes_v1` wins because the fake loop is written that way, so the numbers say
 nothing about real routing. "demo approver" is the name `run.sh` passes with `--as`.
@@ -174,10 +190,13 @@ Flagsmith computed, the End Experiment call and the flag read back afterwards.
 | [`output/proposal.json`](output/proposal.json), [`output/approval.json`](output/approval.json) | The proposal and the signed approval |
 | [`output/audit.jsonl`](output/audit.jsonl) | The audit log: eight hash-chained records |
 | [`output/flagsmith-results.json`](output/flagsmith-results.json) | Flagsmith's raw results answer the proposal was computed from |
+| [`approve.sh`](approve.sh) | The person's side of `APPROVER=<name> run.sh` |
+| [`output-person/`](output-person/run.txt) | The same files from the run a person approved (2026-11-29); `run.txt` was saved with `tee` and checked with gitleaks (no secrets) |
 
 Check the audit log yourself:
 
 ```sh
-node kit/mcp/dist/src/cli.js verify-log examples/10-approval-rollout/output/audit.jsonl
+node kit/mcp/dist/src/cli.js verify-log examples/10-approval-rollout/output-person/audit.jsonl
+uv run python -m integrity.verify_ledger examples/10-approval-rollout/output-person/audit.jsonl
 uv run python -m integrity.verify_ledger examples/10-approval-rollout/output/audit.jsonl
 ```

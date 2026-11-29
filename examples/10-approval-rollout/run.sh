@@ -8,6 +8,8 @@
 #
 #   examples/10-approval-rollout/run.sh
 #   FLAG=ex10_routing_b KILL_FLAG=ex10_kill_b examples/10-approval-rollout/run.sh   # a second run
+#   APPROVER=<name> examples/10-approval-rollout/run.sh   # waits at step 7 for that person to run
+#                                                          # approve.sh at a terminal of their own
 #
 # The server is the one built from kit/mcp (`cd kit && npm ci && npm run build`); set
 # FORKBILL_MCP_COMMAND="npx -y forkbill-mcp@0.2.0" to use the published package instead.
@@ -93,10 +95,27 @@ echo "exit $rc"
 [ "$rc" -eq 2 ] || die "approve from a pipe should exit 2"
 
 echo "== 7. the person approves at a terminal (recorded with script(1); see README for who typed)"
-# script(1) gives the command a pseudo-terminal. The answer is typed into it by this script
-# after the prompt has had time to appear, standing in for the person at the keyboard.
-{ sleep 3; printf 'approve\r'; sleep 1; } \
-  | script -q -e -c "$FORKBILL_MCP_COMMAND approve $PROPOSAL --as 'demo approver'" "$SAVE/approve-tty.typescript" >/dev/null
+if [ -n "${APPROVER:-}" ]; then
+  # A person approves from a terminal of their own with approve.sh, which reads what it needs from
+  # these two files. This script only waits for the approval the server writes.
+  {
+    printf 'export FORKBILL_STATE_DIR=%q FORKBILL_APPROVAL_SECRET_FILE=%q FORKBILL_LOG_LEVEL=error\n' \
+      "$FORKBILL_STATE_DIR" "$FORKBILL_APPROVAL_SECRET_FILE"
+    printf 'FORKBILL_MCP_COMMAND=%q SAVE=%q APPROVER=%q\n' "$FORKBILL_MCP_COMMAND" "$SAVE" "$APPROVER"
+  } >"$WORK/approver.env"
+  printf '%s\n' "$PROPOSAL" >"$WORK/pending-proposal.txt"
+  echo "waiting for $APPROVER to run examples/10-approval-rollout/approve.sh at a terminal (proposal $PROPOSAL)"
+  deadline=$(($(date +%s) + ${APPROVAL_WAIT_SECONDS:-3600}))
+  until [ -f "$FORKBILL_STATE_DIR/approvals/$PROPOSAL.json" ]; do
+    [ "$(date +%s)" -lt "$deadline" ] || die "no approval within ${APPROVAL_WAIT_SECONDS:-3600} s"
+    sleep 2
+  done
+else
+  # script(1) gives the command a pseudo-terminal. The answer is typed into it by this script
+  # after the prompt has had time to appear, standing in for the person at the keyboard.
+  { sleep 3; printf 'approve\r'; sleep 1; } \
+    | script -q -e -c "$FORKBILL_MCP_COMMAND approve $PROPOSAL --as 'demo approver'" "$SAVE/approve-tty.typescript" >/dev/null
+fi
 sed -e 's/\x1b\[[0-9;?]*[A-Za-z]//g' -e 's/\r//g' -e '/^Script \(started\|done\)/d' "$SAVE/approve-tty.typescript"
 
 echo "== 8. the agent applies the approved proposal"
@@ -124,7 +143,7 @@ jq -rs '
   def at(e): (map(select(.payload.event == e)) | first | .ts);
   def ms(t): (t | sub("\\.(?<f>[0-9]+)\\+00:00$"; "Z") | fromdateiso8601) * 1000 + (t | capture("\\.(?<f>[0-9]{3})") | .f | tonumber);
   "audit log: proposed \(at("rollout_proposed")), approved \(at("rollout_approved")), applied \(at("rollout_applied"))",
-  "proposal to approval: \(((ms(at("rollout_approved")) - ms(at("rollout_proposed"))) / 1000)) s (the scripted keystroke waits 3 s; a person takes as long as reading takes)",
+  "proposal to approval: \(((ms(at("rollout_approved")) - ms(at("rollout_proposed"))) / 1000)) s (a scripted keystroke waits 3 s; a person takes as long as reading takes)",
   "approval to applied:  \(((ms(at("rollout_applied")) - ms(at("rollout_approved"))) / 1000)) s (this script then starts the agent'"'"'s next session)"' "$FORKBILL_STATE_DIR/audit.jsonl"
 
 if [ "$SAVE" != "$WORK" ]; then
