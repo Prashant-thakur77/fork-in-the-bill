@@ -34,5 +34,5 @@ if [ "${1:-}" != "--create" ]; then
   exit 0
 fi
 CREATED=$(fs_api POST "api/v1/environments/$ENV/experiments/" "$BODY")
-jq '{id, name, status, feature: .feature.id}' <<<"$CREATED"
+jq '{id, name, status, feature}' <<<"$CREATED"
 echo "start it with: flagsmith/start_experiment.sh $(jq -r .id <<<"$CREATED")"

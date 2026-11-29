@@ -76,7 +76,10 @@ function HeroSign({ lane }: { lane: HeroLane }) {
     const id = window.setInterval(() => setPhase((p) => (p === "word" ? "spend" : "word")), 4200);
     return () => window.clearInterval(id);
   }, [hasFig]);
-  const showFig = hasFig && (phase === "spend" || (typeof window !== "undefined" && prefersReducedMotion()));
+  // Read after hydration, so the first client render matches the prerendered page.
+  const [still, setStill] = useState(false);
+  useEffect(() => setStill(prefersReducedMotion()), []);
+  const showFig = hasFig && (phase === "spend" || still);
   const closed = !!fin && !!HERO_BATCH.ship && lane.key !== HERO_BATCH.ship;
   const figText = fin ? format(fin.cost_per_solve, "usd4") : money(spent);
   const figCaption = fin ? "Per solved task, final" : "Spent, live";

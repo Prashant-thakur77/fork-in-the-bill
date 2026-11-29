@@ -104,8 +104,10 @@ for (const [arm, want] of Object.entries(ARMS)) {
 }
 
 {
-  const { context, page } = await open("/", { arm: "use_it", reducedMotion: "reduce" });
+  const { context, page, errors } = await open("/", { arm: "use_it", reducedMotion: "reduce" });
+  await page.waitForTimeout(1200);
   const b = button(page);
+  check(hydrationErrors(errors) <= baseline, `reduced motion: hydrates with no mismatch beyond the plain page's (${hydrationErrors(errors)} vs ${baseline})`);
   const opacity = await b.evaluate((el) => getComputedStyle(el.closest(".cta-row")).opacity);
   check((await b.isVisible()) && opacity === "1", "reduced motion: the button is visible at once");
   await context.close();
