@@ -1,0 +1,14 @@
+{
+  "name": "flagsmith-experiments",
+  "displayName": "Flagsmith experiments",
+  "version": "0.1.0",
+  "description": "Run a pre-registered Flagsmith A/B experiment and roll the winner out after a person approves: the forkbill-mcp server (routing behind an experiment, results, the registered rule, an approved End Experiment) and the flagsmith-preregistered-rollout Agent Skill for the Flagsmith CLI.",
+  "author": {
+    "name": "Prashant-thakur77",
+    "url": "https://github.com/Prashant-thakur77"
+  },
+  "homepage": "https://forkbill.prashantthakur.dev",
+  "repository": "https://github.com/Prashant-thakur77/fork-in-the-bill",
+  "license": "MIT",
+  "keywords": ["flagsmith", "feature-flags", "experiments", "a-b-testing", "mcp", "agent-skills"]
+}

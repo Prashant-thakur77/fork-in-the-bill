@@ -1,0 +1,17 @@
+{
+  "name": "fork-in-the-bill",
+  "owner": {
+    "name": "Prashant-thakur77",
+    "url": "https://github.com/Prashant-thakur77"
+  },
+  "description": "Flagsmith experiment tools from the Fork in the Bill study: an MCP server and an Agent Skill.",
+  "plugins": [
+    {
+      "name": "flagsmith-experiments",
+      "source": "./plugins/flagsmith-experiments",
+      "description": "The forkbill-mcp server and the flagsmith-preregistered-rollout skill: run a pre-registered Flagsmith experiment and roll the winner out after a person approves.",
+      "category": "feature-flags",
+      "tags": ["flagsmith", "experiments", "mcp", "skills"]
+    }
+  ]
+}

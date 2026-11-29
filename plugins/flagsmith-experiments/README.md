@@ -1,0 +1,44 @@
+# flagsmith-experiments
+
+A Claude Code plugin with two Flagsmith tools from this repository:
+
+- the MCP server [`forkbill-mcp`](../../kit/mcp/README.md) 0.2.1, started with
+  `npx -y forkbill-mcp@0.2.1` (Node 22 or later);
+- the Agent Skill [`flagsmith-preregistered-rollout`](../../skills/README.md), which needs the
+  Flagsmith CLI v2, `jq` and a POSIX shell.
+
+## Install
+
+```text
+/plugin marketplace add Prashant-thakur77/fork-in-the-bill
+/plugin install flagsmith-experiments@fork-in-the-bill
+```
+
+From a shell: `claude plugin marketplace add Prashant-thakur77/fork-in-the-bill`, then
+`claude plugin install flagsmith-experiments@fork-in-the-bill`.
+
+The skill runs as `/flagsmith-experiments:flagsmith-preregistered-rollout`, or on its own when you
+ask Claude to A/B test a flag or ship an experiment's winner. The server shows in `/mcp` as
+`plugin:flagsmith-experiments:forkbill`.
+
+## Configuration
+
+The plugin holds no keys. `.mcp.json` passes each variable the server reads through from the
+environment Claude Code starts in, as `${NAME:-}`; an unset variable reaches the server empty,
+which it treats as not set. Export the ones you need before starting Claude Code:
+
+| For | Variables |
+|---|---|
+| The routing tools | `FLAGSMITH_SERVER_KEY`; for self-hosted Flagsmith also `FLAGSMITH_SDK_API_URL` and `FLAGSMITH_EVENTS_API_URL`; optional `FLAGSMITH_EDGE_API_URL`, `FORKBILL_MODE`, `FORKBILL_FLAG`, `FORKBILL_KILL_FLAG`, `FORKBILL_PRICING_FILE`, `FORKBILL_REQUEST_TIMEOUT_SECONDS`, `FORKBILL_RETRIES`, `FORKBILL_LOG_LEVEL` |
+| The rollout tools | `FLAGSMITH_ENVIRONMENT`, `FLAGSMITH_ADMIN_API_URL`, `FLAGSMITH_ADMIN_API_KEY` (or `FORKBILL_ADMIN_VIA=cli` with `FLAGSMITH_BIN`), `FORKBILL_APPROVAL_SECRET_FILE` (or `FORKBILL_APPROVAL_SECRET`), optional `FORKBILL_STATE_DIR` |
+| Approval by GitHub comment | `FORKBILL_GITHUB_REPO`, `FORKBILL_APPROVERS`, optional `FORKBILL_GITHUB_APPROVAL_MINUTES`, `FORKBILL_GH_BIN` |
+
+What each one means is in [`kit/mcp/README.md`](../../kit/mcp/README.md#configuration). The
+person who approves a rollout runs `npx forkbill-mcp@0.2.1 approve <id>` at their own terminal
+with the same `FORKBILL_STATE_DIR` and secret. The skill reads its Flagsmith login from
+`flagsmith login` or the CLI's own environment, not from the plugin.
+
+`skills/flagsmith-preregistered-rollout/` here is a copy of the skill's `SKILL.md`, `scripts/` and
+`references/`, because a plugin cannot load files outside its own folder;
+`tests/unit/test_claude_plugin.py` fails if the copy differs from
+[`skills/flagsmith-preregistered-rollout/`](../../skills/flagsmith-preregistered-rollout/).
