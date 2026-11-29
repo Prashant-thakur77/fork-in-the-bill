@@ -126,6 +126,7 @@ The runner reads the flags twice per task (the kill switch, then the experiment 
 | Feature health reporter (beyond the experiment) | [`runner/health.py`](../runner/health.py) |
 | Remote, local, Edge Proxy and OpenFeature clients | [`kit/forkbill/`](../kit/forkbill/__init__.py), [`kit/ts/`](../kit/ts/README.md) |
 | The same loop as MCP tools for any agent | [`kit/mcp/`](../kit/mcp/README.md) |
+| Flagsmith's official MCP server next to ours (read the project, flags, variants, experiments and results) | [`examples/11-flagsmith-mcp-and-forkbill/`](../examples/11-flagsmith-mcp-and-forkbill/README.md) |
 | Self-hosted Flagsmith with Experimentation | [`selfhost/`](../selfhost/README.md) |
 | Smoke test of the whole path | [`flagsmith/smoke_test.sh`](../flagsmith/smoke_test.sh) |
 
