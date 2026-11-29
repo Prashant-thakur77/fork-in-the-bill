@@ -21,6 +21,9 @@ import tiktoken
 HERE = Path(__file__).resolve().parent
 SKILL = HERE.parent / "SKILL.md"
 ENCODINGS = ("cl100k_base", "o200k_base")
+# The same count for the demo before it had the pull request path (commit 58e662e: archive and
+# receipt only, the code change for new_pricing left to a person). Kept to compare, not recomputed.
+PREVIOUS = {"skill": 2822, "skill_md": 1545, "naive": 3444, "saving_pct": 18.1}
 
 
 def main() -> None:
@@ -77,6 +80,7 @@ def main() -> None:
         },
         "naive": {"commands": total("naive", "command"), "outputs": total("naive", "output"), "total": naive_all},
         "saving_pct": round((1 - skill_all[c] / naive_all[c]) * 100, 1),
+        "previous_cl100k_base": PREVIOUS,
         "rows": rows,
     }
     (HERE / "tokens.json").write_text(json.dumps(summary, indent=2) + "\n")
@@ -86,7 +90,10 @@ def main() -> None:
         "",
         f"Counted with tiktoken `{c}` (and `o200k_base` in brackets) by `count_tokens.py`, from",
         "`steps.jsonl`: every command `run-demo.sh` ran (what an agent following SKILL.md would write) and",
-        "everything it printed (what that agent would read), exactly as in the transcripts. Eight flags.",
+        "everything it printed (what that agent would read), exactly as in the transcripts. Eight flags;",
+        "the job now includes removing `new_pricing`'s dead branch, its pull request (to a local bare",
+        "remote through `gh-stub.sh`, not GitHub) and archiving it after the merge. The naive run does the",
+        "same with plain commands and writes the PR body by hand.",
         "",
         "| | skill | naive (plain CLI, full JSON) |",
         "|---|---:|---:|",
@@ -97,6 +104,10 @@ def main() -> None:
         "",
         f"Saving: {summary['saving_pct']}% with `{c}`. Always in context (name + description): "
         f"{fixed['metadata (name + description)'][c]} tokens.",
+        "",
+        f"Before the pull request path (commit 58e662e, `{c}`): skill {PREVIOUS['skill']:,} (SKILL.md "
+        f"{PREVIOUS['skill_md']:,}), naive {PREVIOUS['naive']:,}, saving {PREVIOUS['saving_pct']}%. That job "
+        "stopped at the archive; the code change for `new_pricing` was left to a person.",
         "",
         "## Every step of the skill run",
         "",
@@ -111,7 +122,7 @@ def main() -> None:
         if r["run"] == "naive":
             lines.append(f"| {r['title']} | {r['exit']} | {r['command'][c]:,} | {r['output'][c]:,} |")  # type: ignore[index]
     (HERE / "tokens.md").write_text("\n".join(lines) + "\n")
-    print("\n".join(lines[:14]))
+    print("\n".join(lines[:20]))
 
 
 if __name__ == "__main__":

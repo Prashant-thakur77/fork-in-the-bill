@@ -3,9 +3,11 @@ name: e2e-skill-hygiene
 # Track 04 end to end on a clean runner: self-hosted Flagsmith, then the flagsmith-flag-hygiene
 # skill's demo (run-demo.sh seeds eight flags and runs SKILL.md's commands in order, the operator
 # answering each gate). Every step must exit as in the recorded demo
-# (skills/flagsmith-flag-hygiene/demo/steps.jsonl), the same four flags must be archived and the
-# four kept, and verify must pass. Self-hosted only: keys come from selfhost/bootstrap.sh inside
-# the job; no secret, no Flagsmith Cloud.
+# (skills/flagsmith-flag-hygiene/demo/steps.jsonl); the same four flags must be archived first;
+# new_pricing's dead code must go out as a pull request holding only its code-site file (a local
+# bare remote and demo/gh-stub.sh as `gh`: nothing reaches GitHub); new_pricing must be archived
+# only after the merge; three flags must stay listed, and verify must pass. Self-hosted only: keys
+# come from selfhost/bootstrap.sh inside the job; no secret, no Flagsmith Cloud.
 
 on:
   push:
@@ -77,17 +79,37 @@ jobs:
           diff "$WORK/expected.tsv" "$WORK/actual.tsv"
           step() { jq -r --arg t "$1" 'select(.kind == "transcript" and (.title | startswith($t))) | .stdout' "$got"; }
           step "1b." | jq -e '.to_archive == ["checkout_v2","legacy_export","old_banner","promo_2025"]
-            and (.keep | length) == 4' >/dev/null || { echo "FAIL 1b: wrong classification"; exit 1; }
-          echo "ok     1b: four flags to archive, four kept (in code x2, permanent x2)"
+            and (.keep | length) == 4
+            and (.keep | map(select(test("sites.sh"))) | length) == 1
+            and (.keep | map(select(startswith("new_pricing:") and test("sites.sh"))) | length) == 1' >/dev/null \
+            || { echo "FAIL 1b: wrong classification"; exit 1; }
+          echo "ok     1b: four flags to archive; new_pricing (in code, at 100%) sent to sites.sh; dark_mode (override) and two permanent kept"
           step "2e." | jq -e '.archived == ["checkout_v2","legacy_export","old_banner","promo_2025"] and .verify.ok == true' >/dev/null \
             || { echo "FAIL 2e: archive or verify"; exit 1; }
           echo "ok     2e: archived exactly the four, verify passed"
+          step "3a." | jq -e '[.remove[].flag] == ["new_pricing"] and .remove[0].serves == {enabled: true, value: "new"}
+            and (.remove[0].sites | map(split(":")[0:2] | join(":"))) == ["src/pricing.py:2","src/pricing.py:8"]' >/dev/null \
+            || { echo "FAIL 3a: code sites or served value"; exit 1; }
+          echo "ok     3a: new_pricing's two code sites listed, serving value new"
+          step "3d." | jq -e '.pr == "https://git.example/demo/app/pull/1"' >/dev/null || { echo "FAIL 3d: no PR"; exit 1; }
+          files=$(git -C "$WORK/remote.git" diff --name-only remove-flags/new_pricing~1 remove-flags/new_pricing)
+          [ "$files" = "src/pricing.py" ] || { echo "FAIL 3d: the merged PR changed: $files"; exit 1; }
+          git -C "$WORK/app" grep -q -w new_pricing -- src && { echo "FAIL: src still reads new_pricing"; exit 1; }
+          echo "ok     3d: the PR changed only src/pricing.py, and src no longer reads new_pricing after the merge"
+          jq -r 'select(.kind == "transcript" and (.title | startswith("3e."))) | .stderr' "$got" | grep -q "not merged" || { echo "FAIL 3e: archive before the merge was not refused"; exit 1; }
+          echo "ok     3e: archive refused while the PR was open"
+          step "4c." | jq -e '.archived[-1] == "new_pricing" and (.archived | length) == 5 and .verify.ok == true' >/dev/null \
+            || { echo "FAIL 4c: new_pricing archive or verify"; exit 1; }
+          grep -q "Dead code removed in https://git.example/demo/app/pull/1 (merged " "$WORK/out/receipt.md" \
+            || { echo "FAIL: the receipt has no PR link"; exit 1; }
+          echo "ok     4c: new_pricing archived after the merge, verify passed, receipt links the PR"
           names=$(flagsmith feature list --jq '[.[].name] | sort | join(",")' 2>/dev/null || true)
           echo "flags still listed: $names"
-          for f in dark_mode kill_payments maintenance_mode new_pricing; do
+          for f in dark_mode kill_payments maintenance_mode; do
             echo "$names" | tr ',' '\n' | grep -qx "$f" || { echo "FAIL: $f should still be listed"; exit 1; }
           done
-          echo "ok     the four kept flags are still listed"
+          echo "$names" | tr ',' '\n' | grep -qx new_pricing && { echo "FAIL: new_pricing should be archived"; exit 1; }
+          echo "ok     the three kept flags are still listed, new_pricing is not"
       - name: Upload the run
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

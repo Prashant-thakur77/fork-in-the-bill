@@ -1,8 +1,10 @@
 # The same job without the skill: plain CLI calls, full JSON
 
 Run by the same script (`run-demo.sh`), not an agent: list every flag, read each one's state,
-look for each in the code, check tags, archive the unused ones and check the list. Writing the
-receipt by hand is counted from the skill's own receipt.
+look for each in the code, check tags, remove the dead branch of the fully rolled-out flag and
+open its pull request (the same edit, and the same evidence written into the body by hand), check
+the merge, archive the unused ones and check the list. Same local remote and `gh` stand-in as
+the skill run. Writing the receipt by hand is counted from the skill's own receipt.
 
 ### 1. List flags
 
@@ -10,7 +12,7 @@ receipt by hand is counted from the skill's own receipt.
 $ flagsmith feature list --json
 [
   {
-    "id": 15,
+    "id": 33,
     "name": "dark_mode",
     "description": "Dark theme",
     "type": "standard",
@@ -18,23 +20,7 @@ $ flagsmith feature list --json
     "enabled": true
   },
   {
-    "id": 16,
-    "name": "new_pricing",
-    "description": "New pricing table",
-    "type": "multivariate",
-    "default_value": "old",
-    "enabled": true,
-    "variants": [
-      {
-        "id": 5,
-        "value": "new",
-        "weight": 100,
-        "key": "new"
-      }
-    ]
-  },
-  {
-    "id": 17,
+    "id": 35,
     "name": "kill_payments",
     "description": "Permanent kill switch for payments",
     "type": "standard",
@@ -42,7 +28,7 @@ $ flagsmith feature list --json
     "enabled": true
   },
   {
-    "id": 18,
+    "id": 36,
     "name": "maintenance_mode",
     "description": "Maintenance page",
     "type": "standard",
@@ -50,7 +36,7 @@ $ flagsmith feature list --json
     "enabled": false
   },
   {
-    "id": 19,
+    "id": 37,
     "name": "naive_banner",
     "description": "unused",
     "type": "standard",
@@ -58,7 +44,7 @@ $ flagsmith feature list --json
     "enabled": true
   },
   {
-    "id": 20,
+    "id": 38,
     "name": "naive_export",
     "description": "unused",
     "type": "standard",
@@ -66,7 +52,7 @@ $ flagsmith feature list --json
     "enabled": true
   },
   {
-    "id": 21,
+    "id": 39,
     "name": "naive_promo",
     "description": "unused",
     "type": "standard",
@@ -74,12 +60,28 @@ $ flagsmith feature list --json
     "enabled": true
   },
   {
-    "id": 22,
+    "id": 40,
     "name": "naive_checkout",
     "description": "unused",
     "type": "standard",
     "default_value": null,
     "enabled": true
+  },
+  {
+    "id": 41,
+    "name": "naive_pricing",
+    "description": "New pricing table",
+    "type": "multivariate",
+    "default_value": "old",
+    "enabled": true,
+    "variants": [
+      {
+        "id": 10,
+        "value": "new",
+        "weight": 100,
+        "key": "new"
+      }
+    ]
   }
 ]
 ```
@@ -90,7 +92,7 @@ exit 0
 
 ```console
 $ flagsmith api api/v1/projects/1/tags/
-{"count":1,"next":null,"previous":null,"results":[{"id":3,"label":"permanent","color":"#3d4db6","description":null,"project":1,"uuid":"f4c437bb-bcf7-4709-9923-2bb6a75633d4","is_permanent":false,"is_system_tag":false,"type":"NONE"}]}
+{"count":1,"next":null,"previous":null,"results":[{"id":3,"label":"permanent","color":"#3d4db6","description":null,"project":1,"uuid":"246f3140-d716-4f3f-9cb1-a6ec95e2f062","is_permanent":false,"is_system_tag":false,"type":"NONE"}]}
 ```
 
 exit 0
@@ -192,7 +194,7 @@ $ flagsmith flag get checkout_v2 --json
   "lifecycle_stage": "new",
   "variants": [
     {
-      "id": 4,
+      "id": 8,
       "value": "v2",
       "weight": 100,
       "key": "v2"
@@ -221,7 +223,7 @@ $ flagsmith flag get dark_mode --json
   "description": "Dark theme",
   "enabled": true,
   "value": null,
-  "segment_overrides": 0,
+  "segment_overrides": 1,
   "identity_overrides": 0,
   "code_references": 0,
   "lifecycle_stage": "new"
@@ -255,7 +257,7 @@ $ flagsmith flag get new_pricing --json
   "lifecycle_stage": "new",
   "variants": [
     {
-      "id": 5,
+      "id": 9,
       "value": "new",
       "weight": 100,
       "key": "new"
@@ -270,7 +272,6 @@ exit 0
 
 ```console
 $ git grep -n -w -F -e new_pricing -- . ':(exclude).agents' ':(exclude)flag-hygiene' || true
-src/pricing.py:2:    return flags.get_feature_value("new_pricing")
 ```
 
 exit 0
@@ -437,81 +438,199 @@ $ git grep -n -w -F -e naive_checkout -- . ':(exclude).agents' ':(exclude)flag-h
 
 exit 0
 
-### 2. Archive naive_banner
+### 1. Read flag naive_pricing
+
+```console
+$ flagsmith flag get naive_pricing --json
+{
+  "feature": "naive_pricing",
+  "type": "multivariate",
+  "description": "New pricing table",
+  "enabled": true,
+  "value": "old",
+  "segment_overrides": 0,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new",
+  "variants": [
+    {
+      "id": 10,
+      "value": "new",
+      "weight": 100,
+      "key": "new"
+    }
+  ]
+}
+```
+
+exit 0
+
+### 1. Search the code for naive_pricing
+
+```console
+$ git grep -n -w -F -e naive_pricing -- . ':(exclude).agents' ':(exclude)flag-hygiene' || true
+src/naive_pricing.py:2:    if flags.get_feature_value("naive_pricing") == "new":
+src/naive_pricing.py:8:    return "New pricing" if flags.get_feature_value("naive_pricing") == "new" else "Pricing"
+```
+
+exit 0
+
+### 2. Remove the dead branch
+
+```console
+$ cat > src/naive_pricing.py <<'PY'
+def table(flags):
+    return ["Starter 9", "Team 29", "Scale 99"]
+
+
+def heading(flags):
+    return "New pricing"
+PY
+```
+
+exit 0
+
+### 2. Branch, commit, push, open the pull request
+
+```console
+$ git switch -q -c remove-naive-pricing && git commit -q -m 'Remove the naive_pricing flag from code' -- src/naive_pricing.py && git push -q -u origin remove-naive-pricing && gh pr create --base main --head remove-naive-pricing --title 'Remove the naive_pricing flag from code' --body 'Removes the code that reads `naive_pricing`. Flagsmith serves it one way to everyone, so only the
+served branch is kept and the branch that can no longer run is deleted.
+
+| Flag | In Demo (project 1, http://localhost:8000) | Kept in code | Code sites before this change |
+|---|---|---|---|
+| `naive_pricing` | variant new at 100%, no segment or identity override | enabled: true, value: `new` | `src/naive_pricing.py:2`, `src/naive_pricing.py:8` |
+
+Inventory: 2026-11-29T18:24:27Z; each flag unchanged for at least 0 day(s). Flagsmith was read again just
+before this pull request was opened.
+
+After this merges, the flags are archived with `archive.sh flag-hygiene/demo` (approval gated). It checks that
+this pull request is merged and that no tracked file mentions them. Archived flags keep being
+served as now, and `rollback.sh flag-hygiene/demo` puts them back in the flag list.' && git switch -q main
+https://git.example/demo/app/pull/2
+```
+
+exit 0
+
+### 3. Check the pull request is merged
+
+```console
+$ gh pr view 2 --json state,mergedAt
+{
+  "state": "MERGED",
+  "mergedAt": "2026-11-29T18:24:48Z"
+}
+```
+
+exit 0
+
+### 3. Pull and check the code no longer reads it
+
+```console
+$ git pull -q && git grep -n -w -F -e naive_pricing -- . ':(exclude).agents' ':(exclude)flag-hygiene' || true
+```
+
+exit 0
+
+### 4. Archive naive_banner
 
 ```console
 $ flagsmith feature update naive_banner --archive --json
 {
-  "id": 19,
+  "id": 37,
   "name": "naive_banner",
   "description": "unused",
   "type": "standard",
   "default_value": null,
   "enabled": true
 }
-✓ Updated feature naive_banner (19)
+✓ Updated feature naive_banner (37)
 ```
 
 exit 0
 
-### 2. Archive naive_export
+### 4. Archive naive_export
 
 ```console
 $ flagsmith feature update naive_export --archive --json
 {
-  "id": 20,
+  "id": 38,
   "name": "naive_export",
   "description": "unused",
   "type": "standard",
   "default_value": null,
   "enabled": true
 }
-✓ Updated feature naive_export (20)
+✓ Updated feature naive_export (38)
 ```
 
 exit 0
 
-### 2. Archive naive_promo
+### 4. Archive naive_promo
 
 ```console
 $ flagsmith feature update naive_promo --archive --json
 {
-  "id": 21,
+  "id": 39,
   "name": "naive_promo",
   "description": "unused",
   "type": "standard",
   "default_value": null,
   "enabled": true
 }
-✓ Updated feature naive_promo (21)
+✓ Updated feature naive_promo (39)
 ```
 
 exit 0
 
-### 2. Archive naive_checkout
+### 4. Archive naive_checkout
 
 ```console
 $ flagsmith feature update naive_checkout --archive --json
 {
-  "id": 22,
+  "id": 40,
   "name": "naive_checkout",
   "description": "unused",
   "type": "standard",
   "default_value": null,
   "enabled": true
 }
-✓ Updated feature naive_checkout (22)
+✓ Updated feature naive_checkout (40)
 ```
 
 exit 0
 
-### 3. Check the list
+### 4. Archive naive_pricing
+
+```console
+$ flagsmith feature update naive_pricing --archive --json
+{
+  "id": 41,
+  "name": "naive_pricing",
+  "description": "New pricing table",
+  "type": "multivariate",
+  "default_value": "old",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 10,
+      "value": "new",
+      "weight": 100,
+      "key": "new"
+    }
+  ]
+}
+✓ Updated feature naive_pricing (41)
+```
+
+exit 0
+
+### 5. Check the list
 
 ```console
 $ flagsmith feature list --include-archived --json
 [
   {
-    "id": 11,
+    "id": 29,
     "name": "old_banner",
     "description": "Homepage banner for the spring sale",
     "type": "standard",
@@ -519,7 +638,7 @@ $ flagsmith feature list --include-archived --json
     "enabled": true
   },
   {
-    "id": 12,
+    "id": 30,
     "name": "legacy_export",
     "description": "CSV export, old code path",
     "type": "standard",
@@ -527,7 +646,7 @@ $ flagsmith feature list --include-archived --json
     "enabled": false
   },
   {
-    "id": 13,
+    "id": 31,
     "name": "promo_2025",
     "description": "2025 promo code field",
     "type": "standard",
@@ -535,7 +654,7 @@ $ flagsmith feature list --include-archived --json
     "enabled": true
   },
   {
-    "id": 14,
+    "id": 32,
     "name": "checkout_v2",
     "description": "New checkout flow",
     "type": "multivariate",
@@ -543,7 +662,7 @@ $ flagsmith feature list --include-archived --json
     "enabled": true,
     "variants": [
       {
-        "id": 4,
+        "id": 8,
         "value": "v2",
         "weight": 100,
         "key": "v2"
@@ -551,7 +670,7 @@ $ flagsmith feature list --include-archived --json
     ]
   },
   {
-    "id": 15,
+    "id": 33,
     "name": "dark_mode",
     "description": "Dark theme",
     "type": "standard",
@@ -559,7 +678,7 @@ $ flagsmith feature list --include-archived --json
     "enabled": true
   },
   {
-    "id": 16,
+    "id": 34,
     "name": "new_pricing",
     "description": "New pricing table",
     "type": "multivariate",
@@ -567,7 +686,7 @@ $ flagsmith feature list --include-archived --json
     "enabled": true,
     "variants": [
       {
-        "id": 5,
+        "id": 9,
         "value": "new",
         "weight": 100,
         "key": "new"
@@ -575,7 +694,7 @@ $ flagsmith feature list --include-archived --json
     ]
   },
   {
-    "id": 17,
+    "id": 35,
     "name": "kill_payments",
     "description": "Permanent kill switch for payments",
     "type": "standard",
@@ -583,7 +702,7 @@ $ flagsmith feature list --include-archived --json
     "enabled": true
   },
   {
-    "id": 18,
+    "id": 36,
     "name": "maintenance_mode",
     "description": "Maintenance page",
     "type": "standard",
@@ -591,7 +710,7 @@ $ flagsmith feature list --include-archived --json
     "enabled": false
   },
   {
-    "id": 19,
+    "id": 37,
     "name": "naive_banner",
     "description": "unused",
     "type": "standard",
@@ -599,7 +718,7 @@ $ flagsmith feature list --include-archived --json
     "enabled": true
   },
   {
-    "id": 20,
+    "id": 38,
     "name": "naive_export",
     "description": "unused",
     "type": "standard",
@@ -607,7 +726,7 @@ $ flagsmith feature list --include-archived --json
     "enabled": true
   },
   {
-    "id": 21,
+    "id": 39,
     "name": "naive_promo",
     "description": "unused",
     "type": "standard",
@@ -615,12 +734,28 @@ $ flagsmith feature list --include-archived --json
     "enabled": true
   },
   {
-    "id": 22,
+    "id": 40,
     "name": "naive_checkout",
     "description": "unused",
     "type": "standard",
     "default_value": null,
     "enabled": true
+  },
+  {
+    "id": 41,
+    "name": "naive_pricing",
+    "description": "New pricing table",
+    "type": "multivariate",
+    "default_value": "old",
+    "enabled": true,
+    "variants": [
+      {
+        "id": 10,
+        "value": "new",
+        "weight": 100,
+        "key": "new"
+      }
+    ]
   }
 ]
 ```
