@@ -2,13 +2,12 @@
 
 Notable changes to this project, newest first. Versions are git tags. Result figures are deliberately left out of this file: they live in `analysis/out/numbers.json` and the documents filled from it.
 
-## [Unreleased]
+## [1.1.0] - 2026-11-30
 
 ### Added
 
 - Experiment 5: is the frontier planner needed? `lanes_v3` (Haiku on both lanes) against the rolled-out `lanes_v1`, on experiment 3's tasks reused under the identity prefix `exp5:`, on its own flag `agent_routing_exp5` beside experiment 4 (amendment 1). The registered rule shipped `lanes_v3`, its solve-rate condition cleared narrowly; applied in Flagsmith by `analysis/decide.py`. Run data, transcripts, analysis, README and paper sections.
 - Per-run `--routing-flag` and `--identity-prefix` worker settings, recorded in `meta.json` and read by the assignment check, the routing digest and `decide.py`; an optional second runner in Terraform.
-
 - Site experiment 1: a live A/B test on the site's real visitors. The home page's main button is the flag `site_home_cta` (`control` "Open the board", `use_it` "Use it on your agent"); the Worker assigns each browser an anonymous identity, serves the prerendered page for its arm and sends the exposure and the first click (`site_hero_click`) to Flagsmith experiment 3094. Registered before it started (`prereg/experiment-site-1.md`, tag `prereg-site1`), decided by `flagsmith/site_decide.sh` (D38).
 - The flag hygiene skill's pull request path: `sites.sh` lists the code sites of a fully rolled-out flag, the agent removes the dead branch, `pr.sh` opens the pull request with `gh` behind the same approval gate, and the flag is archived once the pull request is merged. Demo, e2e workflow and a real agent run re-recorded.
 - Experiments 4 (bigger fixes) and 5 (Haiku on both lanes, `lanes_v3`) registered before their first task (tags `prereg-exp4`, `prereg-exp5`).
@@ -152,7 +151,8 @@ Notable changes to this project, newest first. Versions are git tags. Result fig
 - The graded patch includes files the agent creates and is measured from the container's starting state.
 - Flagsmith results are parsed in the shape the API returns.
 
-[Unreleased]: https://github.com/Prashant-thakur77/fork-in-the-bill/compare/v0.4.0...HEAD
+[1.1.0]: https://github.com/Prashant-thakur77/fork-in-the-bill/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/Prashant-thakur77/fork-in-the-bill/compare/v0.4.0...v1.0.0
 [0.4.0]: https://github.com/Prashant-thakur77/fork-in-the-bill/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/Prashant-thakur77/fork-in-the-bill/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Prashant-thakur77/fork-in-the-bill/compare/v0.1.0...v0.2.0
