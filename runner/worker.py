@@ -356,7 +356,8 @@ def done_instance_ids(run_dir: Path) -> set[str]:
     path = run_dir / "ledger.jsonl"
     done: set[str] = set()
     if path.exists():
-        for line in path.read_text(encoding="utf-8").splitlines():
+        # Split on newlines only: a payload can hold U+2028 and the like, which splitlines() would also split on.
+        for line in path.read_text(encoding="utf-8").split("\n"):
             if not line.strip():
                 continue
             rec = json.loads(line)
