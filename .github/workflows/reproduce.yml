@@ -16,6 +16,12 @@ on:
       - "tasks/**"
       - "prereg/**"
       - "tools/**"
+      # The scale counts (examples, tests, workflows, registrations) are re-derived too.
+      - "examples/**"
+      - "tests/**"
+      - "kit/**"
+      - "skills/**"
+      - ".github/**"
       - ".github/workflows/reproduce.yml"
   workflow_dispatch:
   schedule:
