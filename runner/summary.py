@@ -21,7 +21,7 @@ def summarize(run_dir: Path) -> str:
             if not line.strip():
                 continue
             r = json.loads(line)
-            a = agg[(r["task_identity"].removeprefix("swelive:"), r["lane"])]
+            a = agg[(r["task_identity"].split(":", 1)[-1], r["lane"])]
             a[0] += 1
             a[1] += r["usd"]
             a[2] += r["cache_read_tokens"]

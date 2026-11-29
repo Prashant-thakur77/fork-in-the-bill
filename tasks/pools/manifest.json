@@ -373,6 +373,14 @@
       "jsonl_sha256": "1bc8393a4a2ab693b92720c93392d8593222558be086c65a7d402f827c037157",
       "txt": "tasks/pools/exp4.txt",
       "txt_sha256": "71056dba4285b2be7ea243dcd3e09e824ba233fa7b159f5fa7e4b04251422725"
+    },
+    "exp5": {
+      "count": 123,
+      "reuses": "exp3",
+      "jsonl": "tasks/pools/exp5.jsonl.gz",
+      "jsonl_sha256": "139be88ab0b70e75830fbcfdb2912c50d96d90dbd747585f83c02a19ed92d60f",
+      "txt": "tasks/pools/exp5.txt",
+      "txt_sha256": "891a9b0d49945ca35a996f877888eb586ef806b4de979e613557ea76a13db100"
     }
   },
   "validation_applied_at": "2026-11-26T21:37:29Z",
@@ -397,6 +405,11 @@
       "pool": "exp4",
       "generated_at": "2026-11-29T10:44:16Z",
       "note": "experiment 4 (larger fixes): tasks the base stratum excluded for size, disjoint from every earlier pool, in a seeded order salted 'exp4'; existing pools unchanged"
+    },
+    {
+      "pool": "exp5",
+      "generated_at": "2026-11-29T13:48:04Z",
+      "note": "experiment 5 (is the frontier planner needed?): reuses every task experiment 3 ran, in instance-id order, under the identity prefix exp5: so Flagsmith assigns them afresh; not a fresh sample (prereg/experiment-5.md)"
     }
   ]
 }

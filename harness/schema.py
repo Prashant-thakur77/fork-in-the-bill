@@ -6,6 +6,7 @@ field rename shows up as a type error instead of a silently missing column.
 
 from __future__ import annotations
 
+import os
 from enum import StrEnum
 from typing import Literal
 
@@ -24,9 +25,16 @@ EVENT_SECONDS = "task_seconds"
 IDENTITY_PREFIX = "swelive:"
 
 
+IDENTITY_PREFIX_ENV = "FORKBILL_IDENTITY_PREFIX"
+
+
 def identity_for(instance_id: str) -> str:
-    """One task is one Flagsmith identity; exposures and events share this identifier."""
-    return f"{IDENTITY_PREFIX}{instance_id}"
+    """One task is one Flagsmith identity; exposures and events share this identifier.
+
+    The prefix is `swelive:` unless a run sets FORKBILL_IDENTITY_PREFIX (the worker's
+    `--identity-prefix`): experiment 5 reuses experiment 3's tasks under `exp5:` so that
+    Flagsmith assigns them afresh (prereg/experiment-5.md)."""
+    return f"{os.environ.get(IDENTITY_PREFIX_ENV) or IDENTITY_PREFIX}{instance_id}"
 
 
 class Effort(StrEnum):

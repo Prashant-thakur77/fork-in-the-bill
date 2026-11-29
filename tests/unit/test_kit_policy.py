@@ -98,6 +98,8 @@ def test_policy_files_are_clean_ab() -> None:
     }
     assert load["control"].clean_ab_diff(load["lanes_v1"]) == {"delegate.model"}
     assert load["lanes_v1"].clean_ab_diff(load["lanes_v2"]) == {"prompt_variant"}
+    v3 = HarnessPolicy.model_validate_json((POLICIES / "lanes_v3.json").read_text())
+    assert load["lanes_v1"].clean_ab_diff(v3) == {"main.model"}  # experiment 5: the planner lane only
     c = load["control"]
     assert (c.main.model, c.delegate.model, c.caps.turns, c.caps.usd_per_task, c.caps.seconds) == (
         "claude-sonnet-5-5",

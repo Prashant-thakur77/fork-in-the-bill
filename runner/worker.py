@@ -417,12 +417,17 @@ def run(
     mem: Annotated[str, typer.Option()] = "6g",
     prune_images: Annotated[bool, typer.Option()] = False,
     phase_budget: Annotated[str | None, typer.Option(help="per-phase cap name, reads BUDGET_USD_<NAME>")] = None,
+    identity_prefix: Annotated[
+        str | None, typer.Option(help="Flagsmith identity prefix for this run (default swelive:)")
+    ] = None,
     valid_report: Annotated[
         list[Path] | None,
         typer.Option(help="run only tasks valid in these reports, enqueuing more as they pass validation"),
     ] = None,
 ) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    if identity_prefix:
+        os.environ["FORKBILL_IDENTITY_PREFIX"] = identity_prefix
     run_dir = Path("runs") / exp
     run_dir.mkdir(parents=True, exist_ok=True)
     instances = {i.instance_id: i for p in pool for i in read_pool(p)}
@@ -443,6 +448,7 @@ def run(
                     "force_policy": force_policy,
                     "started_at": now(),
                     "flagsmith_experiment_id": os.environ.get("FLAGSMITH_EXPERIMENT_ID"),
+                    "identity_prefix": identity_for(""),
                 },
                 indent=1,
             )
