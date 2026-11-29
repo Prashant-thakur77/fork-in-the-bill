@@ -1,5 +1,5 @@
 /**
- * The MCP server: five tools, three resources and one prompt over the TypeScript kit.
+ * The MCP server: thirteen tools, three resources and one prompt over the TypeScript kit.
  *
  * The server never chooses an arm. `get_routing_policy` asks Flagsmith through the kit's
  * `RoutedLanes` and returns what it served; when Flagsmith cannot serve a valid policy the tool
@@ -29,6 +29,7 @@ import {
 } from "./config.js";
 import { GitHub } from "./github.js";
 import { Rollout, RolloutRefusal } from "./rollout.js";
+import { FlagChanges } from "./flagchange.js";
 import { EXPOSURE_EVENT, type Fetch } from "./delivery.js";
 import { connect, describeError, engineEvaluate, kitLogger, stderrLogger, type EngineFlag, type FlagsmithHandle } from "./flagsmith.js";
 import {
@@ -68,6 +69,12 @@ import {
   proposeRolloutOutput,
   registerRuleInput,
   registerRuleOutput,
+  proposeFlagChangeInput,
+  proposeFlagChangeOutput,
+  applyFlagChangeInput,
+  applyFlagChangeOutput,
+  watchExperimentInput,
+  watchExperimentOutput,
 } from "./schemas.js";
 import { INSTRUCTIONS, POLICY_FORMAT, renderWorking, routingPrompt } from "./text.js";
 
@@ -679,6 +686,19 @@ export function createForkbillServer(options: ServerOptions): ForkbillServer {
     });
     return rollout;
   };
+  let changes: FlagChanges | null = null;
+  const flagChanges = (): FlagChanges => {
+    if (changes) return changes;
+    const r = rollouts();
+    changes = new FlagChanges({
+      admin: r.admin,
+      environment: rolloutConfig!.environment!,
+      state: r.state,
+      now: options.now ?? (() => new Date()),
+      protectedEnvironments: rolloutConfig!.protectedEnvironments,
+    });
+    return changes;
+  };
   const secret = (): string | null => approvalSecret(options.env, (p) => readFileSync(p, "utf8"));
   const approveCommand = (id: string): string => {
     const dir = rolloutConfig?.stateDir;
@@ -860,6 +880,120 @@ export function createForkbillServer(options: ServerOptions): ForkbillServer {
       } catch (err) {
         if (err instanceof RolloutRefusal) {
           const final = /already applied|, not running|was changed after it was written|not a proposal id|no proposal/.test(err.message);
+          return fail(
+            `Refused: ${err.message}. Nothing was sent to Flagsmith.${final ? "" : ` Ask the person to review the proposal and run \`${approveCommand(proposal_id)}\` if they agree.`}`,
+          );
+        }
+        throw err;
+      }
+      return ok(receipt, receipt.verified ? receipt.summary : `${receipt.summary}\nTell the person: Flagsmith does not read back as the proposal said.`);
+    }),
+  );
+
+  server.registerTool(
+    "watch_experiment",
+    {
+      title: "Watch an experiment until its registered rule says ship",
+      description:
+        "Re-read an experiment's Flagsmith results on an interval and apply the registered decision rule each time. The first time every condition holds, write the rollout proposal (as propose_rollout does) and stop; it never applies anything. Stops early when the experiment is no longer running, and at max_minutes. With refresh, polls are at least 5 minutes apart, because Flagsmith accepts one results refresh per 5 minutes. Returns what it saw on each poll. Then stop and ask the person to approve, exactly as after propose_rollout.",
+      inputSchema: watchExperimentInput,
+      outputSchema: watchExperimentOutput,
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    guarded(async ({ experiment_id, rule_path, interval_seconds, max_minutes, refresh }) => {
+      if (refresh && interval_seconds < 300) {
+        throw new RolloutRefusal("with refresh, interval_seconds must be at least 300: Flagsmith accepts one results refresh per 5 minutes per experiment");
+      }
+      const w = await rollouts().watch(experiment_id, rule_path, { intervalMs: interval_seconds * 1000, maxMs: max_minutes * 60_000, refresh });
+      const id = w.proposal?.stored.proposal_id ?? null;
+      const last = w.polls[w.polls.length - 1];
+      return ok(
+        {
+          experiment_id,
+          stopped: w.stopped,
+          polls: w.polls,
+          proposal_id: id,
+          summary: w.proposal?.stored.proposal.summary ?? null,
+          approve_command: id ? approveCommand(id) : null,
+          note:
+            w.stopped === "ship"
+              ? `The rule says ship on poll ${w.polls.length}; proposal ${id} is written and nothing was sent to Flagsmith. Ask the person to run \`${approveCommand(id!)}\`, then call apply_rollout.`
+              : w.stopped === "not_running"
+                ? `Experiment ${experiment_id} is ${last?.experiment_status ?? "not running"}; nothing was proposed.`
+                : `After ${w.polls.length} poll(s) the rule still says ${last?.outcome ?? "nothing"} (failing: ${last?.failing.join(", ") || "none"}); nothing was proposed. Watch again later, or propose keep with propose_rollout once the run is over.`,
+        },
+        w.polls.map((p, i) => `poll ${i + 1} at ${p.at}: ${p.outcome}${p.failing.length ? ` (failing ${p.failing.join(", ")})` : ""}`).join("\n"),
+      );
+    }),
+  );
+
+  server.registerTool(
+    "propose_flag_change",
+    {
+      title: "Propose a flag change a person must approve",
+      description:
+        "Propose one change to a feature's state in this server's environment: turn it on or off, set its value, or set a multivariate feature's variant weights. Reads the feature and its current state from Flagsmith's Admin API and writes a proposal with the state now, the exact request and what every identity without an override gets afterwards. Sends nothing to Flagsmith. Returns a proposal id and the command a person runs at a terminal to approve it; in an environment listed in FORKBILL_PROTECTED_ENVIRONMENTS they also type the environment's name. After calling it, stop and ask the person to approve; do not try to approve it yourself. Refused for environments that use Flagsmith's feature versioning v2.",
+      inputSchema: proposeFlagChangeInput,
+      outputSchema: proposeFlagChangeOutput,
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    guarded(async ({ feature, enabled, value, weights, reason }) => {
+      const { stored, file, audit } = await flagChanges().propose({ feature, enabled, value, weights, reason });
+      const p = stored.proposal;
+      const command = approveCommand(stored.proposal_id);
+      return ok(
+        {
+          proposal_id: stored.proposal_id,
+          proposal_sha256: stored.proposal_sha256,
+          status: "awaiting_approval",
+          environment: { name: p.environment.name, protected: p.environment.protected },
+          feature: p.feature.name,
+          before: p.before,
+          after: p.after,
+          request: p.request,
+          summary: p.summary,
+          approve_command: command,
+          proposal_file: file,
+          audit,
+          note: `Nothing was sent to Flagsmith. Show the person this proposal and ask them to run \`${command}\` at their own terminal${
+            p.environment.protected ? ` and type the environment's name (${p.environment.name}) when asked` : ""
+          }. Call apply_flag_change with proposal_id ${stored.proposal_id} only after they say they approved it; it refuses until then.`,
+        },
+        p.summary,
+      );
+    }),
+  );
+
+  server.registerTool(
+    "apply_flag_change",
+    {
+      title: "Apply an approved flag change",
+      description:
+        "Send the one request of a flag-change proposal a person has approved, then read the flag back (and, when the server has an environment key, read it for new identities through the SDK) and return a receipt with checks. Refuses, sending nothing, unless an approval for exactly this proposal exists, verifies with this server's approval secret, has not expired and has not been used; unless the audit log verifies; and unless the flag still reads exactly as it did when the proposal was written. Every refusal and every apply is logged.",
+      inputSchema: applyFlagChangeInput,
+      outputSchema: applyFlagChangeOutput,
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+    },
+    guarded(async ({ proposal_id }) => {
+      const sdkCheck =
+        config?.environmentKey != null
+          ? async (flag: string) => {
+              const client = flagsmith().client;
+              const out: Array<{ identity: string; enabled: boolean; value: string | null }> = [];
+              for (let i = 0; i < 3; i++) {
+                const identity = `flag-change-check:${proposal_id}:${i}`;
+                const f = (await client.getIdentityFlags(identity)).getFlag(flag);
+                out.push({ identity, enabled: f.enabled, value: f.value == null ? null : String(f.value) });
+              }
+              return out;
+            }
+          : undefined;
+      let receipt;
+      try {
+        receipt = await flagChanges().apply(proposal_id, secret(), sdkCheck);
+      } catch (err) {
+        if (err instanceof RolloutRefusal) {
+          const final = /already applied|changed after|not a flag-change proposal id|no proposal|became protected/.test(err.message);
           return fail(
             `Refused: ${err.message}. Nothing was sent to Flagsmith.${final ? "" : ` Ask the person to review the proposal and run \`${approveCommand(proposal_id)}\` if they agree.`}`,
           );

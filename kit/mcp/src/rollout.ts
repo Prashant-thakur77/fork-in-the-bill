@@ -125,6 +125,13 @@ export interface StoredProposal {
   proposal: Proposal;
 }
 
+/** What an approval is checked against: any stored proposal, rollout (rp-) or flag change (fc-). */
+export interface Approvable {
+  proposal_id: string;
+  proposal_sha256: string;
+  proposal: { created_at: string };
+}
+
 export interface Approval {
   forkbill_approval: 1;
   proposal_id: string;
@@ -166,7 +173,7 @@ export function signApproval(a: Omit<Approval, "hmac_sha256">, secret: string): 
 }
 
 /** Why an approval does not authorise this proposal now, or null when it does. */
-export function approvalProblem(stored: StoredProposal, approval: unknown, secret: string, now: Date): string | null {
+export function approvalProblem(stored: Approvable, approval: unknown, secret: string, now: Date): string | null {
   const a = approval as Partial<Approval> | null;
   if (!a || a.forkbill_approval !== 1 || typeof a.hmac_sha256 !== "string") return "the approval file is not a forkbill approval";
   for (const f of ["proposal_id", "proposal_sha256", "approver", "approved_at", "expires_at"] as const) {
@@ -222,7 +229,7 @@ export class RolloutState {
     return this.ledger.records().filter((r) => r.payload["event"] === event);
   }
 
-  saveProposal(stored: StoredProposal): string {
+  saveProposal(stored: { proposal_id: string }): string {
     const file = this.path("proposals", `${stored.proposal_id}.json`);
     writePrivate(file, `${JSON.stringify(stored, null, 2)}\n`);
     return file;
@@ -296,7 +303,7 @@ function conditionLine(c: ConditionResult): string {
 
 export class Rollout {
   readonly state: RolloutState;
-  private readonly admin: AdminApi;
+  readonly admin: AdminApi;
   private readonly environment: string;
   private readonly now: () => Date;
   private readonly pollMs: number;
@@ -548,6 +555,47 @@ export class Rollout {
       }
     }
     return { stored, file, issue, audit: { seq: rec.seq, hash: rec.hash } };
+  }
+
+  /**
+   * Re-read the results on an interval and apply the registered rule each time. The first time
+   * the rule says ship, write the rollout proposal and stop; never apply. Stops early when the
+   * experiment is no longer running, and at `maxMs`. `sleep` and the clock are injectable for tests.
+   */
+  async watch(
+    experimentId: number,
+    rulePath: string,
+    opts: { intervalMs: number; maxMs: number; refresh: boolean; sleep?: (ms: number) => Promise<void> },
+  ): Promise<{
+    polls: Array<{ at: string; results_as_of: string | null; experiment_status: string; outcome: string; failing: string[] }>;
+    stopped: "ship" | "not_running" | "time_limit";
+    proposal: Awaited<ReturnType<Rollout["propose"]>> | null;
+  }> {
+    const wait = opts.sleep ?? sleep;
+    const started = this.now().getTime();
+    const polls: Array<{ at: string; results_as_of: string | null; experiment_status: string; outcome: string; failing: string[] }> = [];
+    this.state.log("watch_started", { experiment_id: experimentId, environment_ref: this.environmentRef, interval_ms: opts.intervalMs, max_ms: opts.maxMs, refresh: opts.refresh });
+    for (;;) {
+      const e = await this.experiment(experimentId);
+      if (e.status !== "running") {
+        polls.push({ at: this.now().toISOString(), results_as_of: null, experiment_status: e.status, outcome: "none", failing: [] });
+        this.state.log("watch_stopped", { experiment_id: experimentId, reason: "not_running", polls: polls.length });
+        return { polls, stopped: "not_running", proposal: null };
+      }
+      const ev = await this.evaluate(experimentId, rulePath, opts.refresh);
+      const failing = ev.evaluation.conditions.filter((c) => !c.passed).map((c) => c.id);
+      polls.push({ at: this.now().toISOString(), results_as_of: ev.results.summary.as_of, experiment_status: e.status, outcome: ev.evaluation.outcome, failing });
+      if (ev.evaluation.outcome === "ship") {
+        const proposal = await this.propose(experimentId, rulePath);
+        this.state.log("watch_stopped", { experiment_id: experimentId, reason: "ship", polls: polls.length, proposal_id: proposal.stored.proposal_id });
+        return { polls, stopped: "ship", proposal };
+      }
+      if (this.now().getTime() - started + opts.intervalMs > opts.maxMs) {
+        this.state.log("watch_stopped", { experiment_id: experimentId, reason: "time_limit", polls: polls.length });
+        return { polls, stopped: "time_limit", proposal: null };
+      }
+      await wait(opts.intervalMs);
+    }
   }
 
   /** Why apply would refuse before any approval is looked at, or null. Reads no Flagsmith state. */

@@ -22,6 +22,7 @@ import { createInterface } from "node:readline/promises";
 import { canonicalJson, sha256Hex } from "forkbill";
 
 import { approvalSecret, ConfigError, ROLLOUT_ENV } from "./config.js";
+import { loadFlagChange, renderFlagChange } from "./flagchange.js";
 import { RolloutRefusal, RolloutState, renderProposal, signApproval } from "./rollout.js";
 
 export interface ApproveIo {
@@ -75,8 +76,10 @@ export async function resolveApprover(
 
 const USAGE = `Usage: forkbill-mcp approve <proposal-id> [--valid-minutes N] [--identity auto|github|os] [--state-dir DIR]
 
-Shows the rollout proposal and asks you to confirm it at this terminal. On "approve" it writes an
-approval signed with FORKBILL_APPROVAL_SECRET, which apply_rollout checks. stdin must be a TTY.
+Shows the proposal (a rollout, rp-..., or a flag change, fc-...) and asks you to confirm it at this
+terminal. On "approve" it writes an approval signed with FORKBILL_APPROVAL_SECRET, which
+apply_rollout or apply_flag_change checks. A flag change in an environment listed in
+FORKBILL_PROTECTED_ENVIRONMENTS also asks you to type that environment's name. stdin must be a TTY.
 
 The approver is read from this machine, not typed: the GitHub CLI's signed-in login
 (github:<login>, from \`gh api user\`), else the operating-system account (os:<user>@<host>).
@@ -140,14 +143,29 @@ export async function runApprove(argv: string[], io: ApproveIo): Promise<number>
   const now = io.now ?? (() => new Date());
   const dir = args.stateDir ?? (io.env[ROLLOUT_ENV.stateDir[0]]?.trim() || `${io.home.replace(/\/$/, "")}/.forkbill`);
   const state = new RolloutState(dir, now);
-  let stored;
+  // Two kinds of proposal share this command: a rollout (rp-) and a flag change (fc-).
+  const isFlagChange = args.id.startsWith("fc-");
+  let stored: { proposal_id: string; proposal_sha256: string; proposal: { created_at: string } };
+  let shown: string;
+  let protectedName: string | null = null;
   try {
-    stored = state.loadProposal(args.id);
+    if (isFlagChange) {
+      const fc = loadFlagChange(state, args.id);
+      stored = fc;
+      shown = renderFlagChange(fc);
+      if (fc.proposal.environment.protected) protectedName = fc.proposal.environment.name;
+    } else {
+      const rp = state.loadProposal(args.id);
+      stored = rp;
+      shown = renderProposal(rp);
+    }
   } catch (err) {
     say(`forkbill-mcp approve: ${err instanceof RolloutRefusal ? err.message : `cannot read the proposal: ${(err as Error).message}`}`);
     return 2;
   }
-  const done = state.applied(stored.proposal_id);
+  const done = isFlagChange
+    ? (state.events("flag_change_applied").find((r) => r.payload["proposal_id"] === stored.proposal_id) ?? null)
+    : state.applied(stored.proposal_id);
   if (done) {
     say(`forkbill-mcp approve: proposal ${stored.proposal_id} was already applied (audit seq ${done.seq}); nothing to approve.`);
     return 2;
@@ -171,19 +189,34 @@ export async function runApprove(argv: string[], io: ApproveIo): Promise<number>
     return 2;
   }
 
-  io.stdout.write(`${renderProposal(stored)}\n\n`);
+  io.stdout.write(`${shown}\n\n`);
   io.stdout.write(`You are approving as ${who.approver} (${who.how}).\n`);
   io.stdout.write(
     `Approving signs an approval for exactly this proposal (sha256 ${stored.proposal_sha256.slice(0, 16)}...), usable once, for ${args.minutes} minutes.\n`,
   );
   const rl = createInterface({ input: io.stdin, output: io.stdout, terminal: true });
   let answer: string;
+  let typedName: string | null = null;
   try {
     answer = (await rl.question('Type "approve" to approve it, anything else to cancel: ')).trim();
+    if (answer === "approve" && protectedName !== null) {
+      typedName = (await rl.question(`This changes the protected environment ${protectedName}. Type its name to confirm: `)).trim();
+    }
   } finally {
     rl.close();
   }
   const approver = who.approver;
+  if (answer === "approve" && protectedName !== null && typedName !== protectedName) {
+    state.log("rollout_declined", {
+      proposal_id: stored.proposal_id,
+      proposal_sha256: stored.proposal_sha256,
+      by: approver,
+      at: now().toISOString(),
+      reason: "the protected environment's name was not typed",
+    });
+    io.stdout.write(`Not approved: the name typed was not ${protectedName}. Nothing was signed; the decline is in the audit log.\n`);
+    return 1;
+  }
   if (answer !== "approve") {
     state.log("rollout_declined", { proposal_id: stored.proposal_id, proposal_sha256: stored.proposal_sha256, by: approver, at: now().toISOString() });
     io.stdout.write("Not approved. Nothing was signed; the decline is in the audit log.\n");
@@ -212,9 +245,10 @@ export async function runApprove(argv: string[], io: ApproveIo): Promise<number>
     approved_at: approval.approved_at,
     expires_at: approval.expires_at,
     approval_sha256: sha256Hex(canonicalJson(approval)),
+    ...(protectedName !== null ? { protected_environment_confirmed: protectedName } : {}),
   });
   io.stdout.write(
-    `Approved by ${approver} until ${approval.expires_at}.\nApproval written to ${file} (audit seq ${rec.seq}).\nThe agent can now call apply_rollout with proposal_id ${approval.proposal_id}.\n`,
+    `Approved by ${approver} until ${approval.expires_at}.\nApproval written to ${file} (audit seq ${rec.seq}).\nThe agent can now call ${isFlagChange ? "apply_flag_change" : "apply_rollout"} with proposal_id ${approval.proposal_id}.\n`,
   );
   return 0;
 }

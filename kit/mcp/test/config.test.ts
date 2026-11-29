@@ -70,6 +70,10 @@ test("bad values name the variable and never echo a secret", () => {
   );
 });
 
+test("the rollout settings: protected environments are a comma-separated list of names", () => {
+  assert.deepEqual(loadRolloutConfig({ FORKBILL_PROTECTED_ENVIRONMENTS: " Production, Demo ,," }, "/home/p").protectedEnvironments, ["Production", "Demo"]);
+});
+
 test("the rollout settings: defaults, the GitHub option and its checks", () => {
   assert.deepEqual(loadRolloutConfig({}, "/home/p"), {
     github: null,
@@ -79,6 +83,7 @@ test("the rollout settings: defaults, the GitHub option and its checks", () => {
     flagsmithBin: "flagsmith",
     environment: null,
     stateDir: "/home/p/.forkbill",
+    protectedEnvironments: [],
   });
   const gh = loadRolloutConfig({ FORKBILL_GITHUB_REPO: "acme/widgets", FORKBILL_APPROVERS: "@alice bob,carol" }, "/h");
   assert.deepEqual(gh.github, { repo: "acme/widgets", approvers: ["alice", "bob", "carol"], bin: "gh", lifetimeMinutes: 1440 });

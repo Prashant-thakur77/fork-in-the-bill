@@ -39,6 +39,10 @@ export class FakeAdmin {
   featureState: Record<string, any>;
   /** HTTP status for End Experiment instead of 200. */
   completeStatus = 200;
+  /** The environment as GET environments/<key>/ returns it. */
+  environment: Record<string, any> = { id: 3, name: "Demo", project: 5, api_key: ENV_KEY, use_v2_feature_versioning: false };
+  /** The kill switch: a second feature, with its own environment state. */
+  killState: Record<string, any> = { id: 2, enabled: false, feature_state_value: null, feature_segment: null, identity: null, multivariate_feature_state_values: [] };
 
   constructor() {
     this.experiment = {
@@ -90,6 +94,10 @@ export class FakeAdmin {
     cost.inference.lanes_v1.chance_to_win = 0.4;
   }
 
+  patches(): AdminRequest[] {
+    return this.requests.filter((r) => r.method === "PATCH");
+  }
+
   completes(): AdminRequest[] {
     return this.requests.filter((r) => r.method === "POST" && r.path.endsWith("/complete/"));
   }
@@ -125,6 +133,33 @@ export class FakeAdmin {
     }
     if (method === "GET" && url.pathname === `/api/v1/environments/${ENV_KEY}/featurestates/` && url.searchParams.get("feature") === "1") {
       return { status: 200, body: { count: 1, next: null, previous: null, results: [this.featureState] } };
+    }
+    if (method === "GET" && url.pathname === `/api/v1/environments/${ENV_KEY}/featurestates/` && url.searchParams.get("feature") === "2") {
+      return { status: 200, body: { count: 1, next: null, previous: null, results: [this.killState] } };
+    }
+    if (method === "GET" && url.pathname === `/api/v1/environments/${ENV_KEY}/`) return { status: 200, body: this.environment };
+    if (method === "GET" && url.pathname === `/api/v1/projects/${this.environment["project"]}/features/`) {
+      const all = [
+        { id: 1, name: "agent_routing", type: "MULTIVARIATE", multivariate_options: this.experiment["feature"].multivariate_options },
+        { id: 2, name: "routing_kill", type: "STANDARD", multivariate_options: [] },
+      ];
+      const q = url.searchParams.get("search") ?? "";
+      return { status: 200, body: { count: 2, next: null, previous: null, results: all.filter((f) => f.name.includes(q)) } };
+    }
+    const fsMatch = url.pathname.match(new RegExp(`^/api/v1/environments/${ENV_KEY}/featurestates/(\\d+)/$`));
+    if (method === "PATCH" && fsMatch) {
+      const target = Number(fsMatch[1]) === 1 ? this.featureState : Number(fsMatch[1]) === 2 ? this.killState : null;
+      if (!target) return { status: 404, body: { detail: "Not found." } };
+      if (body?.enabled !== undefined) target["enabled"] = body.enabled;
+      if (body?.feature_state_value !== undefined) target["feature_state_value"] = body.feature_state_value;
+      if (Array.isArray(body?.multivariate_feature_state_values)) {
+        for (const w of body.multivariate_feature_state_values) {
+          const existing = target["multivariate_feature_state_values"].find((x: any) => x.multivariate_feature_option === w.multivariate_feature_option);
+          if (existing) existing.percentage_allocation = w.percentage_allocation;
+          else target["multivariate_feature_state_values"].push({ ...w });
+        }
+      }
+      return { status: 200, body: target };
     }
     return { status: 404, body: { detail: `the fake has no ${method} ${url.pathname}` } };
   }
