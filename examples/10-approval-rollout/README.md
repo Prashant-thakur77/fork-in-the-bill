@@ -40,7 +40,7 @@ It creates its own flag (`ex10_routing`), kill switch (`ex10_kill`) and experime
 experiment the other examples share keeps running. For a second run on the same instance, use
 `FLAG=ex10_routing_b KILL_FLAG=ex10_kill_b examples/10-approval-rollout/run.sh`. To use the
 package from the registry, set
-`FORKBILL_MCP_COMMAND="npx -y forkbill-mcp@0.2.0"`.
+`FORKBILL_MCP_COMMAND="npx -y forkbill-mcp@0.2.1"`.
 
 The server gets what an MCP host's configuration would give it: the SDK key and URLs from
 `selfhost/.state/credentials.env`, the environment key, the Admin API URL and the instance's
@@ -129,6 +129,19 @@ timestamps):
 
 The person's part is to read one proposal and type `approve`.
 
+By hand against through the server, from the study's own records:
+
+| From the results to the change in Flagsmith | By hand, experiment 1 | Through the server, the person's run here |
+|---|---|---|
+| Results read | pulled at 12:02:42Z ([`analysis/flagsmith/exp1/results-20261127T120242Z.json`](../../analysis/flagsmith/exp1/results-20261127T120242Z.json)), 8 min after the last task finished (11:54:32Z, last `task_done` in [`runs/exp1/ledger.jsonl`](../../runs/exp1/ledger.jsonl)) | read by `propose_rollout` and turned into a proposal in 1.5 s, starting the server included |
+| Rule applied, request written | by hand: `make analyse`, read the decision in `numbers.json`, look up the variant's numeric option id, write the CLI call | done by the tools; the proposal shows every condition against its bar and the exact request |
+| Change sent to Flagsmith | 12:05Z ([D25](../../DECISIONS.md#d25-ending-experiment-1-and-making-the-winner-the-flags-own-value)): about 2.3 min after the results were pulled, 10.5 min after the last task | 1.6 s after the person approved, then read back and checked from outside |
+| What the person did | four commands and two lookups | read one proposal for 4 min 32 s and typed one word |
+
+The server saves the commands and the lookups, and the chance of a wrong option id; it does not
+save the reading. Experiments 2 and 3 were applied by `analysis/decide.py`, which also removes the
+commands but has no approval step at all.
+
 The study did this step without the server, twice. What the repository records:
 
 | | Experiment 1 ([D25](../../DECISIONS.md#d25-ending-experiment-1-and-making-the-winner-the-flags-own-value)) | Experiment 2 ([D30](../../DECISIONS.md#d30-the-registered-rule-not-a-person-ends-the-experiment)) | This example |
@@ -148,7 +161,10 @@ can approve from wherever they are, without a shell on the machine.
 
 In [`output-person/`](output-person/run.txt), a person: the team's GitHub login
 `Prashant-thakur77`, at a terminal on their own laptop, connected to the machine running the
-example with `ssh -t` and running `approve.sh`. The proposal they read and the word they typed are
+example with `ssh -t` and running `approve.sh`. That run used `forkbill-mcp` 0.2.0, where the
+approver's name was passed as text (`--as`). Since 0.2.1 the name is not typed: `approve` reads
+the GitHub CLI's signed-in login (`github:<login>`) or else the OS account (`os:<user>@<host>`),
+and when `FORKBILL_APPROVERS` is set only those GitHub logins can approve at a terminal. The proposal they read and the word they typed are
 in [`output-person/approve-tty.typescript`](output-person/approve-tty.typescript), recorded on
 the server side by `script(1)`.
 
@@ -172,7 +188,8 @@ how to keep that from happening.
 The traffic, and in the scripted run the approver. The 200 identities are `forkbill demo`'s deterministic fake agent
 loop (no model calls, illustrative prices), and the experiment is named "simulated traffic, not
 study data". `lanes_v1` wins because the fake loop is written that way, so the numbers say
-nothing about real routing. "demo approver" is the name `run.sh` passes with `--as`.
+nothing about real routing. In `output/`, "demo approver" is the name `run.sh` passed with
+`--as` in 0.2.0; since 0.2.1 the scripted run records the machine's OS account instead.
 
 Everything on the Flagsmith side is real: the experiment, the stored events, the results
 Flagsmith computed, the End Experiment call and the flag read back afterwards.

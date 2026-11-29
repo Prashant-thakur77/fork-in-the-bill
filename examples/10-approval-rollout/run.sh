@@ -12,7 +12,7 @@
 #                                                          # approve.sh at a terminal of their own
 #
 # The server is the one built from kit/mcp (`cd kit && npm ci && npm run build`); set
-# FORKBILL_MCP_COMMAND="npx -y forkbill-mcp@0.2.0" to use the published package instead.
+# FORKBILL_MCP_COMMAND="npx -y forkbill-mcp@0.2.1" to use the published package instead.
 set -euo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=../common.sh
@@ -114,7 +114,7 @@ else
   # script(1) gives the command a pseudo-terminal. The answer is typed into it by this script
   # after the prompt has had time to appear, standing in for the person at the keyboard.
   { sleep 3; printf 'approve\r'; sleep 1; } \
-    | script -q -e -c "$FORKBILL_MCP_COMMAND approve $PROPOSAL --as 'demo approver'" "$SAVE/approve-tty.typescript" >/dev/null
+    | script -q -e -c "$FORKBILL_MCP_COMMAND approve $PROPOSAL --identity os" "$SAVE/approve-tty.typescript" >/dev/null
 fi
 sed -e 's/\x1b\[[0-9;?]*[A-Za-z]//g' -e 's/\r//g' -e '/^Script \(started\|done\)/d' "$SAVE/approve-tty.typescript"
 

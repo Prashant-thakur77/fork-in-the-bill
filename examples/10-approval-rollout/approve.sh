@@ -9,4 +9,6 @@ WORK="$HERE/work"
 source "$WORK/approver.env"
 PROPOSAL=$(cat "$WORK/pending-proposal.txt")
 [ -t 0 ] || { echo "run this at a terminal; the approval refuses piped input" >&2; exit 2; }
-exec script -q -e -c "$FORKBILL_MCP_COMMAND approve $PROPOSAL --as '$APPROVER'" "$SAVE/approve-tty.typescript"
+# The approver is read by the server's CLI from this machine (the GitHub CLI's login, else the OS
+# account); APPROVER only names who run.sh is waiting for.
+exec script -q -e -c "$FORKBILL_MCP_COMMAND approve $PROPOSAL" "$SAVE/approve-tty.typescript"

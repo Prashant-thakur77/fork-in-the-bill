@@ -4,6 +4,8 @@ Notable changes to this project, newest first. Versions are git tags. Result fig
 
 ## [Unreleased]
 
+- `forkbill-mcp` 0.2.1: `approve` no longer takes a typed name. The approver is read from the GitHub CLI's signed-in login (`github:<login>`) or else the OS account (`os:<user>@<host>`); `--identity github` requires the first, and `FORKBILL_APPROVERS` limits terminal approvals to those logins. `--as` is refused. Example 10's README compares the by-hand step of experiment 1 with the server, from the study's records.
+
 ### Added
 
 - `analysis/flag_latency.py`: times how long Flagsmith takes to give a task its arm (environment flags, one identity with traits through the SDK, local evaluation with the flag-engine) and checks that local and remote evaluation agree; `flagsmith_overhead` in `numbers.json` sets it against the committed tasks' duration and cost (D33).
