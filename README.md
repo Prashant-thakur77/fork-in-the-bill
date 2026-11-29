@@ -308,6 +308,19 @@ flagsmith api api/v1/environments/<env>/experiments/<id>/complete/ -X POST -F ro
 
 Flagsmith assigns a variant by hashing the identity, so the arm each task should have run is fixed by the environment document. [`integrity/verify_assignment.py`](integrity/verify_assignment.py) evaluates every identity in a run's `tasks.jsonl` against the saved start-of-run document with Flagsmith's own `flag-engine`, the code path the SDK's local evaluation uses, and fails if any recorded arm differs. CI runs it for every committed run.
 
+### What Flagsmith costs per task (measured)
+
+Measured after the study ([D33](DECISIONS.md#d33-what-flagsmith-costs-per-task-measured-after-the-study)) with [`analysis/flag_latency.py`](analysis/flag_latency.py), from one client (a laptop on a mobile network in India) against the study's own Flagsmith Cloud environment, at <!--n:flagsmith_overhead.measured_at:str-->2026-11-29T06:13:31+00:00<!--/n-->. Each call is timed on its own, after warm-up calls. The runner itself ran on AWS in us-east-1, which was shut down after the study, so these are this client's figures, not the runner's.
+
+| How a task's arm is read | p50 | p90 | Calls timed |
+|---|---|---|---|
+| Remote, environment flags (`GET /api/v1/flags/`, client-side key) | <!--n:flagsmith_overhead.remote_environment_flags_ms.p50:f3-->52.715<!--/n--> ms | <!--n:flagsmith_overhead.remote_environment_flags_ms.p90:f3-->60.596<!--/n--> ms | <!--n:flagsmith_overhead.remote_environment_flags_ms.n:int-->200<!--/n--> |
+| Remote, one identity with its traits (the runner's call: Python SDK, server-side key) | <!--n:flagsmith_overhead.remote_identity_ms.p50:f3-->84.102<!--/n--> ms | <!--n:flagsmith_overhead.remote_identity_ms.p90:f3-->91.546<!--/n--> ms | <!--n:flagsmith_overhead.remote_identity_ms.n:int-->60<!--/n--> |
+| Local evaluation (Flagsmith's flag-engine in process) | <!--n:flagsmith_overhead.local_evaluation_ms.p50:f3-->0.034<!--/n--> ms | <!--n:flagsmith_overhead.local_evaluation_ms.p90:f3-->0.052<!--/n--> ms | <!--n:flagsmith_overhead.local_evaluation_ms.n:int-->20,000<!--/n--> |
+| Environment document fetch, once per process for local evaluation | <!--n:flagsmith_overhead.document_fetch_ms.p50:f3-->58.098<!--/n--> ms | <!--n:flagsmith_overhead.document_fetch_ms.p90:f3-->104.498<!--/n--> ms | <!--n:flagsmith_overhead.document_fetch_ms.n:int-->3<!--/n--> |
+
+The runner reads the flags twice per task (the kill switch, then the experiment flag), so reading the arm took about <!--n:flagsmith_overhead.per_task.remote_ms:int-->168<!--/n--> ms of a median task's <!--n:flagsmith_overhead.tasks.seconds_median:int-->261<!--/n--> seconds, <!--n:flagsmith_overhead.per_task.remote_share_of_median_task_pct:f3-->0.064<!--/n-->% of its time, over the <!--n:flagsmith_overhead.tasks.n:int-->423<!--/n--> tasks of every committed batch. It adds <!--n:flagsmith_overhead.model_cost_usd:usd2-->$0.00<!--/n--> to the model bill, against a mean of <!--n:flagsmith_overhead.tasks.cost_mean_usd:usd4-->$0.0479<!--/n--> per task. Local evaluation would cut the two reads to <!--n:flagsmith_overhead.per_task.local_ms:f3-->0.067<!--/n--> ms. For the <!--n:flagsmith_overhead.agreement.checked:int-->60<!--/n--> identities read remotely, local evaluation gave the same policy for <!--n:flagsmith_overhead.agreement.matched:int-->60<!--/n-->; the flag now serves one policy to everyone, so this checks that the two paths agree, not the split, which [the offline re-derivation](#offline-assignment-re-derivation) checks for every task. The benchmark identities (`latency-bench:*`) exist in the environment because Flagsmith creates an identity on first read; they are not study data and sent no events.
+
 ### Summary
 
 | What Flagsmith does here | File |
@@ -428,7 +441,7 @@ Every figure here is counted from the committed runs and the repository by `make
 | Flagsmith environment snapshots | <!--n:scale.env_snapshots:int-->122<!--/n--> |
 | Planner transcripts and graded patches published | <!--n:scale.transcripts:int-->434<!--/n--> |
 | Repositories and languages in experiment 1 | <!--n:scale.repos:int-->67<!--/n--> repositories, <!--n:scale.languages:int-->8<!--/n--> languages |
-| Unit tests in the repository (Python and TypeScript) | <!--n:scale.unit_tests:int-->517<!--/n--> |
+| Unit tests in the repository (Python and TypeScript) | <!--n:scale.unit_tests:int-->518<!--/n--> |
 | Runnable examples, npm packages, tagged registrations | <!--n:scale.examples:int-->10<!--/n--> examples, <!--n:scale.npm_packages:int-->2<!--/n--> packages, <!--n:scale.prereg_tags:int-->4<!--/n--> registrations |
 
 What the saving means at scale, as arithmetic on the measured cost per solved task (a projection, not a measurement): per thousand solved bugs, <!--n:projection.per_1000_solved.control:usd2-->$175.28<!--/n--> with the worker lane on the frontier model against <!--n:projection.per_1000_solved.lanes_v1:usd2-->$83.75<!--/n--> with it on the small model, <!--n:projection.per_1000_solved.saved:usd2-->$91.53<!--/n--> saved. The list prices behind it are <!--n:pricing.frontier_input_per_mtok:usd2-->$2.00<!--/n--> against <!--n:pricing.small_input_per_mtok:usd2-->$0.10<!--/n--> per million input tokens, a ratio of <!--n:pricing.frontier_to_small_ratio:int-->20<!--/n-->.

@@ -4,6 +4,10 @@ Notable changes to this project, newest first. Versions are git tags. Result fig
 
 ## [Unreleased]
 
+### Added
+
+- `analysis/flag_latency.py`: times how long Flagsmith takes to give a task its arm (environment flags, one identity with traits through the SDK, local evaluation with the flag-engine) and checks that local and remote evaluation agree; `flagsmith_overhead` in `numbers.json` sets it against the committed tasks' duration and cost (D33).
+
 ## [1.0.0] - 2026-11-29
 
 ### Added
