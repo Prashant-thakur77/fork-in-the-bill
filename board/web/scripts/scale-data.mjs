@@ -29,11 +29,11 @@ function sh(root, cmd) {
 export function groupOf(run) {
   if (/^pilot-/.test(run)) return "pilot";
   if (/^dryrun/.test(run)) return "dryrun";
-  return run; // exp1, rollout, exp2
+  return run; // exp1, rollout, exp2, exp3
 }
 
-const GROUP_LABEL = { pilot: "Pilot", dryrun: "Dry runs", exp1: "Experiment 1", rollout: "Rollout batch", exp2: "Experiment 2" };
-const GROUP_ORDER = ["dryrun", "pilot", "exp1", "rollout", "exp2"];
+const GROUP_LABEL = { pilot: "Pilot", dryrun: "Dry runs", exp1: "Experiment 1", rollout: "Rollout batch", exp2: "Experiment 2", exp3: "Experiment 3" };
+const GROUP_ORDER = ["dryrun", "pilot", "exp1", "rollout", "exp2", "exp3"];
 
 /** One run directory: what its own files hold. */
 export function runStats(root, run) {

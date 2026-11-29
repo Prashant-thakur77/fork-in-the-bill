@@ -43,6 +43,27 @@ export interface PowerRow {
   power_at_pilot_cost_effect: number;
 }
 
+/** numbers.json `replication`: experiment 3 is registered as a replication of experiment 1. */
+export interface Replication {
+  treatment: string;
+  replicated: boolean;
+  secondary: true;
+  m: number;
+  experiments: Record<"exp1" | "exp3", { ship: string; n: number; cost_per_solve_pct: number; cost_mean_pct: number; solve_rate_pp: number; p_solve_drop_within_m: number; flagsmith_chance: number | null }>;
+  pooled: {
+    arms: Record<string, { n: number; solves: number; solve_rate: number; cost_mean: number; cost_per_solve: number | null }>;
+    n: number;
+    cost_mean_pct: number;
+    cost_mean_pct_ci: [number, number];
+    cost_per_solve_pct: number | null;
+    cost_per_solve_pct_ci: [number, number];
+    solve_rate_pp: number;
+    solve_rate_ci: [number, number];
+    p_solve_drop_within_m: number;
+    p_solve_worse: number;
+  };
+}
+
 export type BatchId = "exp1" | "rollout" | "exp2" | "exp3";
 
 /** One batch the board API serves by name, with what the repo says about it at build time. */
@@ -193,6 +214,8 @@ export interface Numbers {
   exp2: ExperimentNumbers | null;
   /** The replication of experiment 1; null until its analysis has run. */
   exp3: ExperimentNumbers | null;
+  /** Experiment 3 beside experiment 1, and both pooled (secondary); null until both are analysed. */
+  replication: Replication | null;
   /** Counts over every run, as the analysis wrote them (docs/interfaces.md). */
   scale: Record<string, unknown> | null;
   /** Token counts of the Flagsmith CLI skill's demo run (docs/interfaces.md). */

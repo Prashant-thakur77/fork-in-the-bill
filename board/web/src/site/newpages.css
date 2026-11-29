@@ -1628,3 +1628,51 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* home result: the replication, as a guide-sign plate under the verdict */
+.result-replicated {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  max-width: 78ch;
+  margin-block: 14px;
+  padding: 14px 18px;
+  border-radius: var(--r-sign);
+  background: var(--sign);
+  color: var(--sheet);
+  box-shadow: inset 0 0 0 3px var(--sheet), 0 0 0 2px var(--sign);
+  text-decoration: none;
+}
+.result-replicated:hover,
+.result-replicated:focus-visible {
+  background: var(--sign-deep);
+}
+.result-replicated .rr-tab {
+  font-family: var(--mono);
+  font-size: var(--t-small);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: var(--r-small);
+  background: var(--sheet);
+  color: var(--sign-deep);
+}
+.result-replicated .rr-text {
+  line-height: 1.45;
+}
+.result-replicated .rr-go {
+  font-size: 22px;
+}
+@media (max-width: 560px) {
+  .result-replicated {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .result-replicated .rr-tab {
+    justify-self: start;
+  }
+  .result-replicated .rr-go {
+    display: none;
+  }
+}

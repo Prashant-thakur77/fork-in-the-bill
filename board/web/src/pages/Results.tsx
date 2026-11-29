@@ -464,6 +464,66 @@ function Exp3() {
             ["Tasks analysed, lanes_v1", fig("exp1.arms.lanes_v1.n_analysed"), fig("exp3.arms.lanes_v1.n_analysed")],
           ]}
         />
+        {b.applied && (
+          <p className="prose">
+            Applied in Flagsmith by <a href={ghFile("analysis/decide.py")}>analysis/decide.py</a>
+            {b.applied.at && (
+              <>
+                {" "}
+                at <time dateTime={b.applied.at}>{utcStamp(b.applied.at, true, true)}</time>
+              </>
+            )}
+            : experiment {b.applied.flagsmithId ?? b.flagsmithId} ended with {b.applied.ship === "control" ? "control" : b.applied.ship} as the rollout decision, and the
+            call went into the run's ledger. No one picked the result by hand.
+          </p>
+        )}
+        {N?.replication && (
+          <>
+            <h3 className="rs-sub" id="pooled">
+              Both experiments together <span className="rs-sub-tag">secondary</span>
+            </h3>
+            <p className="prose">
+              The registration said a pooled estimate would be reported and labelled secondary. The two pools differ in task age, so it sums up the evidence and decides
+              nothing.
+            </p>
+            <Table
+              caption="lanes_v1 against control: each experiment, and both pooled"
+              cols={["experiment 1", "experiment 3", "pooled"]}
+              rows={[
+                ["Tasks analysed", fig("replication.experiments.exp1.n"), fig("replication.experiments.exp3.n"), fig("replication.pooled.n")],
+                ["Cost per solved task, change", fig("exp1.delta.cost_per_solve_pct"), fig("exp3.delta.cost_per_solve_pct"), fig("replication.pooled.cost_per_solve_pct")],
+                [
+                  "95% interval",
+                  range(N.exp1?.delta.cost_per_solve_pct_ci, "pct1"),
+                  range(n.delta.cost_per_solve_pct_ci, "pct1"),
+                  range(N.replication.pooled.cost_per_solve_pct_ci, "pct1"),
+                ],
+                ["Solve rate, change", fig("exp1.delta.solve_rate_pp"), fig("exp3.delta.solve_rate_pp"), fig("replication.pooled.solve_rate_pp")],
+                [
+                  "95% interval",
+                  range(N.exp1?.delta.solve_rate_ci, "pp1"),
+                  range(n.delta.solve_rate_ci, "pp1"),
+                  range(N.replication.pooled.solve_rate_ci, "pp1"),
+                ],
+                ["P(solve drop within m)", fig("exp1.delta.p_solve_drop_within_m"), fig("exp3.delta.p_solve_drop_within_m"), fig("replication.pooled.p_solve_drop_within_m")],
+                ["Rule's decision", d["exp1.decision.ship"], d["exp3.decision.ship"], "decides nothing"],
+              ]}
+            />
+            {repo.charts.includes("replication.png") && (
+              <figure className="rs-chart" data-reveal="hang">
+                <img
+                  src="/figures/replication.png"
+                  alt="Experiment 1, experiment 3 and the pooled estimate: cost per solved task down about half each time, and solve-rate intervals clear of the margin"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <figcaption>
+                  <a href={ghFile("analysis/charts/replication.png")}>analysis/charts/replication.png</a>, drawn by the analysis from numbers.json.
+                </figcaption>
+              </figure>
+            )}
+          </>
+        )}
         {reg}
         <div className="prose">
           <Blocks blocks={repo.prereg3.replication} base="prereg/" />
@@ -517,7 +577,13 @@ export default function Results() {
               : d["exp2.decision.ship"]
                 ? `Experiment 2 is decided too: ${d["exp2.decision.ship"] === "control" ? "the winner stays" : `${d["exp2.decision.ship"]} ships`}. `
                 : ""}
-            {exp3?.state === "open" ? "Experiment 3, a replication of experiment 1, is running now and has no verdict yet. " : ""}
+            {exp3?.state === "open"
+              ? "Experiment 3, a replication of experiment 1, is running now and has no verdict yet. "
+              : d["exp3.decision.ship"]
+                ? d["exp3.decision.ship"] === "control"
+                  ? "Experiment 3, the replication of experiment 1, did not replicate it. "
+                  : `Experiment 3 asked experiment 1's question again on new tasks and got the same answer: ${d["exp3.decision.ship"]} ships again. `
+                : ""}
             Every figure is read from the analysis output.
           </>
         ) : (

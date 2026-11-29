@@ -705,6 +705,7 @@ export function loadRepoData(root = REPO_ROOT) {
           pricing: numbers.pricing ?? null,
           exp2: numbers.exp2 ?? null,
           exp3: numbers.exp3 ?? null,
+          replication: numbers.replication ?? null,
           scale: numbers.scale ?? null,
           skill: numbers.skill ?? null,
           rollout: numbers.rollout ?? null,

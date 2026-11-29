@@ -353,6 +353,19 @@ function Result() {
           {d.solve_rate_pp < 0 ? "fewer" : "more"} bugs, a gap that is inside the {Math.round(N1.prereg.m * 100)}-point margin fixed before the run and cannot be told
           from zero at this sample size.
         </p>
+        {exp3?.state === "final" && exp3.ship && exp3.ship === SHIP1 && f["exp3.delta.cost_per_solve_pct"] && (
+          <Link to="/results#exp3" className="result-replicated" data-reveal="hang">
+            <span className="rr-tab">Replicated</span>
+            <span className="rr-text">
+              Same rule, same answer on new tasks. Experiment 3 asked the question again on {fig("exp3.arms.control.n_analysed")} +{" "}
+              {fig("exp3.arms.lanes_v1.n_analysed")} tasks no earlier run had touched: cost per solved task {fig("exp3.delta.cost_per_solve_pct")} (experiment 1:{" "}
+              {fig("exp1.delta.cost_per_solve_pct")}), solve rate {fig("exp3.delta.solve_rate_pp")}, and {exp3.ship} shipped again.
+            </span>
+            <span className="rr-go" aria-hidden="true">
+              →
+            </span>
+          </Link>
+        )}
         {FRESH && (
           <p className="result-caveat">
             <b>The caveat.</b> The rule was registered on all tasks. On the fresh tier alone, the tasks created after the models' training cutoff, the solve rate was{" "}
@@ -419,7 +432,7 @@ function Result() {
               <span className="next-v">
                 {exp3.state === "open"
                   ? "A replication of experiment 1: the same arms, metrics, margin and rule, on tasks no earlier run has touched. Registered before its first task. No verdict yet."
-                  : `A replication of experiment 1 on tasks no earlier run had touched. ${exp3.ship === "control" ? "It did not replicate: control stays" : `It replicated: ${exp3.ship} ships again`}${f["exp3.delta.cost_mean_pct"] ? `, mean cost per task ${f["exp3.delta.cost_mean_pct"]}, solve rate ${f["exp3.delta.solve_rate_pp"]}` : ""}.`}
+                  : `A replication of experiment 1 on tasks no earlier run had touched. ${exp3.ship === "control" ? "It did not replicate: control stays" : `It replicated: ${exp3.ship} ships again`}${f["exp3.delta.cost_per_solve_pct"] ? `, cost per solved task ${f["exp3.delta.cost_per_solve_pct"]}, solve rate ${f["exp3.delta.solve_rate_pp"]}` : ""}. Applied in Flagsmith by code.`}
               </span>
               <span className="next-go" aria-hidden="true">
                 →

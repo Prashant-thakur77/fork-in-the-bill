@@ -2,8 +2,8 @@
 // and the updates page cannot drift apart. The keys are what the worker stores as `wants`;
 // the ones offered before experiment 2's result was published are still accepted there.
 
-export const OFFER_LINE = "One email when experiment 3's replication result is published";
-export const OFFER_TEXT = "one email when experiment 3's replication result is published, and one when the kit's next version ships";
+export const OFFER_LINE = "One email with experiment 3's replication result";
+export const OFFER_TEXT = "one email with experiment 3's replication result, and one when the kit's next version ships";
 
 export type WantKey = "replication" | "release" | "all";
 
