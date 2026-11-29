@@ -509,6 +509,9 @@ export default function Home() {
             <Link to="/results" className="btn btn-line">
               See the results
             </Link>
+            <a href="https://youtu.be/_nuckVRoLUo" className="btn btn-line" rel="noopener">
+              Watch the film (4:19) <span aria-hidden="true">▶</span>
+            </a>
           </div>
         </div>
         <HeroJunction />

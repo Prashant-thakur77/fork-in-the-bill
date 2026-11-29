@@ -44,7 +44,7 @@ uv run python -m integrity.verify_assignment --run runs/exp1 --out /dev/null  # 
 uv run python -m analysis.check_consistency                                   # every marked figure in this README matches the analysis output
 ```
 
-[Paper (PDF)](docs/paper.pdf) · [slide deck (PDF)](docs/deck.pdf) · [live site and board](https://forkbill.prashantthakur.dev) · [full results](analysis/results.md) · [releases](https://github.com/Prashant-thakur77/fork-in-the-bill/releases) · [references](docs/references.md)
+[**Demo video (4:19)**](https://youtu.be/_nuckVRoLUo) · [Paper (PDF)](docs/paper.pdf) · [slide deck (PDF)](docs/deck.pdf) · [live site and board](https://forkbill.prashantthakur.dev) · [full results](analysis/results.md) · [releases](https://github.com/Prashant-thakur77/fork-in-the-bill/releases) · [references](docs/references.md)
 
 > Status: all three experiments are complete and decided. Experiment 1 shipped `lanes_v1` and rolled it out on the same flag; experiment 2, a follow-up on that flag, kept it (a negative result, reported in full below); experiment 3, a [registered](prereg/experiment-3.md) replication of experiment 1 on tasks no earlier run touched, shipped `lanes_v1` again, and the decision script rolled it out. The `lanes_v1` policy is now the flag's own value, which is what the routing badge reads.
 
@@ -77,7 +77,7 @@ The project is entered in all four tracks; each track's case, criterion by crite
 | Use of Flagsmith | [Flagsmith at the core](#flagsmith-at-the-core): every Flagsmith feature used, where in the code, and the evidence |
 | Impact | [Why it matters](#why-it-matters), [use the kit on your own agent](#use-the-kit-on-your-own-agent), [real task transcripts](examples/transcripts/README.md) |
 | Creativity | [What makes this different](#what-makes-this-different) |
-| Demo video | Link added when uploaded |
+| Demo video | [Fork in the Bill on YouTube (4:19)](https://youtu.be/_nuckVRoLUo): story, the three experiments in Flagsmith, the four track entries, with subtitles |
 
 ## Contents
 
@@ -175,7 +175,7 @@ Experiment 1 is the entry. Experiments 2 and 3 use the same flag, metrics and ru
 | Use of Flagsmith (scorecard) | Flagsmith assigns, carries the treatment, records exposures, receives events, gives the verdict, rolls out the winner, and drives the site | [Flagsmith at the core](#flagsmith-at-the-core) | <!--n:integrity.assignment_total.checked:int-->430<!--/n--> identities assigned |
 | Impact (scorecard) | A measured answer to a cost question every agent team has, and a kit to ask it of their own agent | [Why it matters](#why-it-matters), [use the kit](#use-the-kit-on-your-own-agent) | <!--n:projection.per_1000_solved.saved:usd2-->$91.53<!--/n--> saved per thousand solved bugs (projection) |
 | Creativity (scorecard) | The agent's policy as a flag value, a registered rule applied by code, every arm re-derivable with Flagsmith's own engine | [What makes this different](#what-makes-this-different) | |
-| Demo video (scorecard) | Link added when uploaded | | |
+| Demo video (scorecard) | A 4:19 film: the problem and its cost, Flagsmith deciding every task, three experiments with real dashboard captures, each track's evidence, the team on camera | [Watch on YouTube](https://youtu.be/_nuckVRoLUo) | |
 
 Why it is a strong Track 01 entry: one question answered three times on one flag (decided, challenged, repeated), with every arm, event and decision checkable from the repository.
 

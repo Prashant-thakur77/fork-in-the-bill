@@ -51,7 +51,7 @@ Around that core: setup and every experiment call go through the Flagsmith CLI v
 
 - Repository: https://github.com/Prashant-thakur77/fork-in-the-bill
 - Live site and board: https://forkbill.prashantthakur.dev
-- Demo video: added when uploaded
+- Demo video: https://youtu.be/_nuckVRoLUo
 - npm: https://www.npmjs.com/package/forkbill-mcp and https://www.npmjs.com/package/forkbill
 - Agent skill: https://github.com/Prashant-thakur77/fork-in-the-bill/tree/main/skills/flagsmith-preregistered-rollout
 - Paper (PDF): https://github.com/Prashant-thakur77/fork-in-the-bill/blob/main/docs/paper.pdf

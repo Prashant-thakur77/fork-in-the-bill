@@ -180,6 +180,9 @@ export function Footer() {
                   GitHub repository
                 </a>
               </li>
+              <li>
+                <a href="https://youtu.be/_nuckVRoLUo" rel="noopener">The demo film (4:19)</a>
+              </li>
               {repo.paper?.hasPdf && (
                 <li>
                   <a href="/downloads/fork-in-the-bill-paper.pdf">The paper (PDF)</a>
