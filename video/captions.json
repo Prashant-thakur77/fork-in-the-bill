@@ -359,7 +359,7 @@
     "scale_unit_tests": {
       "key": "scale.unit_tests",
       "fmt": "int",
-      "text": "544"
+      "text": "550"
     },
     "scale_examples": {
       "key": "scale.examples",
@@ -389,7 +389,7 @@
     "scale_prereg_tags": {
       "key": "scale.prereg_tags",
       "fmt": "int",
-      "text": "5"
+      "text": "6"
     },
     "av_cross": {
       "key": "exp1.secondary.always_valid.cost.first_cross_at",
