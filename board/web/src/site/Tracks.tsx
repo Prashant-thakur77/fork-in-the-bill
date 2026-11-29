@@ -30,7 +30,29 @@ function experimentsLine(): string {
           ? "Experiment 3 ran experiment 1 again on unused tasks, and it did not replicate."
           : "Experiment 3 ran experiment 1 again on unused tasks, and it replicated.",
     );
+  const b4 = batchOf("exp4");
+  if (b4 && b4.state !== "planned")
+    out.push(b4.state !== "final" ? "Experiment 4 asks it on bigger fixes, and is running." : b4.ship === "control" ? "On bigger fixes, experiment 4 kept control." : `Experiment 4 asked it on bigger fixes, and ${b4.ship} shipped there too.`);
+  const b5 = batchOf("exp5");
+  if (b5 && b5.state !== "planned")
+    out.push(
+      b5.state !== "final"
+        ? "Experiment 5 tries the small model as planner too, on its own flag, and is running."
+        : b5.ship === "control"
+          ? "Experiment 5 tried the small model as planner too, on its own flag, and the frontier planner stayed."
+          : `Experiment 5 tried the small model as planner too, on its own flag, and ${b5.ship} shipped by a narrow margin on reused tasks.`,
+    );
   return out.join(" ");
+}
+
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
+/** How many of the study's experiments are registered, in words: the batches other than the rollout. */
+function experimentCount(): string {
+  const k = ["exp1", "exp2", "exp3", "exp4", "exp5"].filter((id) => {
+    const b = batchOf(id);
+    return b && b.state !== "planned";
+  }).length;
+  return WORDS[k] ?? String(k);
 }
 
 function Art({ kind }: { kind: "test" | "agent" | "host" | "skill" }) {
@@ -88,7 +110,7 @@ function tracks(): Track[] {
       no: "01",
       kind: "test",
       name: "Test Something Real",
-      title: "Three pre-registered experiments on one flag",
+      title: `${experimentCount()} pre-registered experiments, decided in Flagsmith by code`,
       body: experimentsLine(),
       figure: fig("exp1.delta.cost_mean_pct") ? <>{fig("exp1.delta.cost_mean_pct")} mean cost per task in experiment 1</> : "each registered before its first task",
       links: <Link to="/results">The results</Link>,

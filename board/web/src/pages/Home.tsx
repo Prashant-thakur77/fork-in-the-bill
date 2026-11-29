@@ -190,6 +190,24 @@ const HERO_SIGNS: Record<string, HeroLane[]> = {
       wordLabel: `Worker lane runs on ${shortModel(V?.delegate.model).toLowerCase()}`,
     },
   ],
+  exp4: [
+    {
+      key: "control",
+      legend: "Frontier everywhere",
+      sub: "Bigger fixes. One model plans, patches and does the grunt work.",
+      word: shortModel(C?.delegate.model),
+      wordCaption: "Worker model",
+      wordLabel: `Worker lane runs on ${shortModel(C?.delegate.model).toLowerCase()}`,
+    },
+    {
+      key: "lanes_v1",
+      legend: "Small delegate",
+      sub: "Bigger fixes. Same planner; a small model does the grunt work.",
+      word: shortModel(V?.delegate.model),
+      wordCaption: "Worker model",
+      wordLabel: `Worker lane runs on ${shortModel(V?.delegate.model).toLowerCase()}`,
+    },
+  ],
   exp2: [
     {
       key: "control",
@@ -213,7 +231,7 @@ const HERO_SIGNS: Record<string, HeroLane[]> = {
 const HERO_BATCH = batchOf(HERO_SIGNS[CURRENT] ? CURRENT : "exp1")!;
 const HERO_SET = HERO_SIGNS[HERO_BATCH.id]!;
 
-const HERO_NUMBERS: ExperimentNumbers | null = (HERO_BATCH.id === "exp3" ? repo.numbers?.exp3 : HERO_BATCH.id === "exp2" ? repo.numbers?.exp2 : repo.numbers?.exp1) ?? null;
+const HERO_NUMBERS: ExperimentNumbers | null = (HERO_BATCH.id === "rollout" ? null : repo.numbers?.[HERO_BATCH.id]) ?? null;
 /** The finished batch's figures, when the batch the hero shows is finished. */
 const HERO_FINAL = HERO_BATCH.state === "final" ? HERO_NUMBERS : null;
 const heroClosed = (key: string) => !!HERO_FINAL && !!HERO_BATCH.ship && key !== HERO_BATCH.ship;
@@ -329,6 +347,8 @@ const RULE_KEYS = ["flagsmith_95", "guardrail_90", "no_guardrail_loss"];
 function Result() {
   const exp2 = batchOf("exp2");
   const exp3 = batchOf("exp3");
+  const exp4 = batchOf("exp4");
+  const exp5 = batchOf("exp5");
   if (!N1 || !SHIP1) {
     return (
       <section className="hsec result-sec" aria-labelledby="result-h">
@@ -437,6 +457,55 @@ function Result() {
                 {exp3.state === "open"
                   ? "A replication of experiment 1: the same arms, metrics, margin and rule, on tasks no earlier run has touched. Registered before its first task. No verdict yet."
                   : `A replication of experiment 1 on tasks no earlier run had touched. ${exp3.ship === "control" ? "It did not replicate: control stays" : `It replicated: ${exp3.ship} ships again`}${f["exp3.delta.cost_per_solve_pct"] ? `, cost per solved task ${f["exp3.delta.cost_per_solve_pct"]}, solve rate ${f["exp3.delta.solve_rate_pp"]}` : ""}. Applied in Flagsmith by code.`}
+              </span>
+              <span className="next-go" aria-hidden="true">
+                →
+              </span>
+            </Link>
+          )}
+          {exp4 && exp4.state !== "planned" && (
+            <Link to={exp4.state === "open" ? "/live?experiment=exp4" : "/results#exp4"} className="next-row">
+              <span className="next-k">{exp4.state === "open" ? "Now: experiment 4" : "Then: experiment 4"}</span>
+              <span className="next-v">
+                {exp4.state === "open" ? (
+                  "Experiment 1's question on bigger fixes, with the same arms, metrics, margin and rule. Registered before its first task. No verdict yet."
+                ) : (
+                  <>
+                    Experiment 1's question on bigger fixes. {exp4.ship === "control" ? "Control stayed" : `${exp4.ship} shipped there too`}
+                    {f["exp4.delta.cost_per_solve_pct"] && (
+                      <>
+                        : cost per solved task {fig("exp4.delta.cost_per_solve_pct")}, solve rate {fig("exp4.delta.solve_rate_pp")}, with an interval wide enough that a
+                        small loss is not ruled out
+                      </>
+                    )}
+                    . Applied in Flagsmith by code.
+                  </>
+                )}
+              </span>
+              <span className="next-go" aria-hidden="true">
+                →
+              </span>
+            </Link>
+          )}
+          {exp5 && exp5.state !== "planned" && (
+            <Link to={exp5.state === "open" ? "/live?experiment=exp5" : "/results#exp5"} className="next-row">
+              <span className="next-k">{exp5.state === "open" ? "Now: experiment 5" : "Then: experiment 5"}</span>
+              <span className="next-v">
+                {exp5.state === "open" ? (
+                  "lanes_v3, the small model on both lanes, against the rolled-out lanes_v1, on its own flag. Registered before its first task. No verdict yet."
+                ) : (
+                  <>
+                    lanes_v3, the small model on both lanes, against the rolled-out lanes_v1, on its own flag.{" "}
+                    {exp5.ship === "control" ? "The frontier planner stayed" : `${exp5.ship} shipped, narrowly`}
+                    {f["exp5.delta.cost_per_solve_pct"] && (
+                      <>
+                        : cost per solved task {fig("exp5.delta.cost_per_solve_pct")}, solve rate {fig("exp5.delta.solve_rate_pp")}. The solve-rate condition passed at{" "}
+                        {fig("exp5.delta.p_solve_drop_within_m")} against a {fig("exp5.decision.bars.guardrail_posterior")} bar, on tasks reused from experiment 3
+                      </>
+                    )}
+                    .
+                  </>
+                )}
               </span>
               <span className="next-go" aria-hidden="true">
                 →
@@ -653,7 +722,11 @@ export default function Home() {
             <p className="eyebrow-sign is-dark">{open ? "Live now" : "The last run"}</p>
             <Kinetic id="live-h" text={open ? `${HERO_BATCH.label} is on the road` : "What each lane spent"} />
             <p>
-              {HERO_BATCH.id === "exp3"
+              {HERO_BATCH.id === "exp4"
+                ? open
+                  ? "Experiment 4, experiment 1's question on bigger fixes. Read from the board's API as the run goes."
+                  : "Experiment 4, finished: experiment 1's question on bigger fixes. These are the board's totals as the run left them; the full board has the lanes, the signals and the flag history."
+                : HERO_BATCH.id === "exp3"
                 ? open
                   ? "Experiment 3, a replication of experiment 1 on tasks no earlier run has touched. Read from the board's API as the run goes."
                   : "Experiment 3, finished: a replication of experiment 1. These are the board's totals as the run left them; the full board has the lanes, the signals and the flag history."
@@ -674,7 +747,7 @@ export default function Home() {
           <p className="eyebrow-sign">Updates</p>
           <Kinetic id="cb-h" text="Get the write-up" />
           <p>
-            {open && HERO_BATCH.id === "exp3" ? "Experiment 3 is still running. " : ""}Leave an address at the window and you get {OFFER_TEXT}, if you ask for that too.
+            {open ? `${HERO_BATCH.label} is still running. ` : ""}Leave an address at the window and you get {OFFER_TEXT}, if you ask for that too.
             Nothing else is sent.
           </p>
           <Link to="/updates#privacy" className="text-link">

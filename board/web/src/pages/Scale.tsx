@@ -98,6 +98,14 @@ const RUN_FIGS: Figure[] = [
   { field: "events", value: n(T.events), label: "events sent to Flagsmith", counts: "Cost, turns, seconds and solves, each with the identity that was exposed.", src: "harness/events.py" },
 ];
 
+/** "experiments 1 to 5 and the rollout": the study's batches whose arms the analysis re-derived. */
+function checkedRuns(): string {
+  const by = N?.integrity?.by_experiment ?? {};
+  const exps = [1, 2, 3, 4, 5].filter((k) => by[`exp${k}`]?.assignment);
+  const list = exps.length > 2 && exps.every((k, i) => k === i + 1) ? `experiments 1 to ${exps.length}` : exps.map((k) => `experiment ${k}`).join(", ");
+  return by.rollout?.assignment ? `${list} and the rollout` : list;
+}
+
 const PROOF_FIGS: Figure[] = [
   { field: "ledger", value: n(T.ledger), label: "ledger records", counts: "Hash-chained lines across every run's ledger.jsonl. Change one and every later hash breaks.", src: "integrity/ledger.py" },
   { value: n(roots), label: "Merkle roots published", counts: "One per run, over its finished tasks, in the analysis output.", src: "analysis/out/numbers.json" },
@@ -109,7 +117,7 @@ const PROOF_FIGS: Figure[] = [
         {
           value: `${n(N.integrity.assignment_total.matched)} of ${n(N.integrity.assignment_total.checked)}`,
           label: "arms re-derived offline",
-          counts: `Every recorded arm of the ${N.integrity.assignment_total.runs} batches that ran on the flag (experiments 1 to 3 and the rollout), recomputed with Flagsmith's flag-engine from each run's saved environment.`,
+          counts: `Every recorded arm of the ${N.integrity.assignment_total.runs} batches that ran on the routing flags (${checkedRuns()}), recomputed with Flagsmith's flag-engine from each run's saved environment.`,
           src: "integrity/verify_assignment.py",
         },
       ]
@@ -204,7 +212,7 @@ export default function Scale() {
               </tfoot>
             </table>
           </div>
-          {(["exp2", "exp3"] as const).map((id) => {
+          {(["exp2", "exp3", "exp4", "exp5"] as const).map((id) => {
             const b = batchOf(id);
             if (!b || b.state !== "open" || S.groups.some((g) => g.key === id)) return null;
             return (

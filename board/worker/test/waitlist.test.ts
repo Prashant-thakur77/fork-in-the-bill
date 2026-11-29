@@ -41,7 +41,7 @@ describe("POST /waitlist", () => {
     expect(store.waitlist.map((r) => r.wants)).toEqual(asked);
     // the page a plain form post gets names the choice in the words it was offered with
     const page = await app.fetch(join({ email: "form2@example.org", wants: "replication", website: "" }, { form: true, ip: "203.0.113.60" }));
-    expect(await page.text()).toContain("The write-up of all three experiments");
+    expect(await page.text()).toContain("The write-up of all five experiments");
   });
 
   it("limits the answers on the server: a known choice or nothing, and at most 200 characters of text", async () => {

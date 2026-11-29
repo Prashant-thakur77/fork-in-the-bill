@@ -19,6 +19,8 @@ import { format } from "../data/format";
 const B2 = batchOf("exp2")!;
 const B1 = batchOf("exp1")!;
 const B3 = batchOf("exp3");
+const B4 = batchOf("exp4");
+const B5 = batchOf("exp5");
 const N2 = repo.numbers?.exp2 ?? null;
 const SHIP2 = repo.decisions["exp2.decision.ship"];
 const rule = repo.prereg2.decisionRule;
@@ -455,6 +457,19 @@ export default function Experiment2() {
               )}
               <Link to="/results#exp3">Experiment 3 on the results page</Link> · <a href={ghFile("prereg/experiment-3.md")}>the registration file</a>
             </p>
+            {(B4?.state === "final" || B5?.state === "final") && (
+              <p>
+                Then two more ran side by side.{" "}
+                {B4?.state === "final" && <>Experiment 4 asked experiment 1's question on bigger fixes: {B4.ship === "control" ? "control stayed" : `${B4.ship} shipped there too`}. </>}
+                {B5?.state === "final" && (
+                  <>
+                    Experiment 5 put the small model on the planner lane as well, on its own flag and on tasks reused from experiment 3:{" "}
+                    {B5.ship === "control" ? "the frontier planner stayed" : `${B5.ship} shipped, by a narrow margin`}.{" "}
+                  </>
+                )}
+                <Link to="/results#exp4">Experiments 4 and 5 on the results page</Link>
+              </p>
+            )}
           </div>
         )}
         <p className="doc-next">

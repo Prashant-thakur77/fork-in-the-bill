@@ -33,12 +33,12 @@ describe("navigation", () => {
     expect(html).toContain('aria-modal="true"');
   });
 
-  it("keeps the menu to about a dozen entries in four groups, with four links in the header", () => {
+  it("keeps the menu to about a dozen entries in four groups, with five links in the header", () => {
     const listed = ROUTES.filter((r) => r.menu && r.path !== "/updates");
     expect(listed.length).toBeGreaterThanOrEqual(10);
     expect(listed.length).toBeLessThanOrEqual(12);
     expect(new Set(listed.map((r) => r.menu)).size).toBe(4);
-    expect(ROUTES.filter((r) => r.group === "main")).toHaveLength(4);
+    expect(ROUTES.filter((r) => r.group === "main")).toHaveLength(5);
   });
 
   it("redirects every folded page to its part, and that part is on the page", () => {
