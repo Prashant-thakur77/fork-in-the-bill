@@ -1,0 +1,114 @@
+name: reproduce
+
+# Every published figure from the committed raw run logs, on a clean runner: the registrations
+# against their hashes and tags, every ledger's hash chain and Merkle root, every recorded arm
+# re-derived with Flagsmith's own engine, numbers.json rebuilt and compared value by value, the
+# documents checked against it, and the headline figures recomputed without the analysis code.
+# No Flagsmith or model key is used.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "runs/**"
+      - "analysis/**"
+      - "integrity/**"
+      - "tasks/**"
+      - "prereg/**"
+      - "tools/**"
+      - ".github/workflows/reproduce.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "41 5 * * 2"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reproduce-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.10.9"
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - name: uv sync
+        run: uv sync --locked
+
+      - name: registrations match their hashes and their tags
+        run: |
+          set -euo pipefail
+          sha256sum -c prereg/HASHES.txt
+          check_tag() {  # tag, file: the file at the tag must have the hash listed in HASHES.txt
+            want=$(awk -v f="$2" '$2 == f {print $1}' prereg/HASHES.txt)
+            have=$(git show "$1:$2" | sha256sum | cut -d' ' -f1)
+            [ "$want" = "$have" ] || { echo "::error::$1 does not hold $2 as hashed"; exit 1; }
+            echo "$1 holds $2 ($have)"
+          }
+          check_tag prereg-exp1 prereg/experiment-1.md
+          check_tag prereg-exp1-amend1 prereg/experiment-1-amendment-1.md
+          check_tag prereg-exp2 prereg/experiment-2.md
+          check_tag prereg-exp3 prereg/experiment-3.md
+          check_tag prereg-exp4 prereg/experiment-4.md
+          echo "| Registrations | every file matches HASHES.txt and its prereg tag |" >> checks.md
+
+      - name: ledgers and arms of every committed run
+        run: |
+          set -euo pipefail
+          ledgers=0; checked=0; matched=0
+          for d in runs/*/; do
+            [ -f "$d/ledger.jsonl" ] || continue
+            uv run python -m integrity.verify_ledger "$d" | tail -2
+            ledgers=$((ledgers + 1))
+            if [ -d "$d/env" ]; then
+              uv run python -m integrity.verify_assignment --run "$d" --out "$d/assignment-check.json" > /dev/null
+              read -r c m < <(python3 -c "import json,sys; r=json.load(open(sys.argv[1])); print(r['checked'], r['matched'])" "$d/assignment-check.json")
+              echo "$d: $m of $c arms match Flagsmith's engine"
+              [ "$c" = "$m" ] || { echo "::error::$d: $m of $c arms match"; exit 1; }
+              checked=$((checked + c)); matched=$((matched + m))
+            fi
+          done
+          want=$(python3 -c "import json; print(json.load(open('analysis/out/numbers.json'))['integrity']['assignment_total']['matched'])")
+          echo "ledgers: $ledgers, arms: $matched of $checked (published: $want)"
+          [ "$matched" = "$want" ] || { echo "::error::$matched arms matched, numbers.json says $want"; exit 1; }
+          echo "| Ledgers | $ledgers hash chains and Merkle roots verify |" >> checks.md
+          echo "| Arms re-derived with Flagsmith's engine | $matched of $checked |" >> checks.md
+
+      - name: rebuild numbers.json from the run logs and compare every value
+        run: |
+          set -euo pipefail
+          make analyse | tail -3
+          uv run python -m tools.compare_numbers | tee compare.txt
+          n=$(grep -o '^[0-9]* values match' compare.txt | cut -d' ' -f1)
+          [ -n "$n" ] || { echo "::error::compare_numbers reported a difference"; exit 1; }
+          echo "| numbers.json rebuilt from the raw logs | all $n values match the committed file |" >> checks.md
+          uv run python -m analysis.check_consistency
+          echo "| Documents against numbers.json | consistent |" >> checks.md
+
+      - name: headline figures recomputed without the analysis code
+        run: uv run python -m tools.recompute_headline --summary headline.md
+
+      - name: job summary
+        if: always()
+        run: |
+          {
+            echo "## Reproduced from the committed run logs"
+            echo
+            echo "| Check | Result |"
+            echo "|---|---|"
+            cat checks.md 2>/dev/null || true
+            cat headline.md 2>/dev/null || true
+          } >> "$GITHUB_STEP_SUMMARY"
