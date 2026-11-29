@@ -350,10 +350,30 @@ def validation_status(reports: list[Path], pool: set[str]) -> tuple[set[str], se
     return {i for i, e in latest.items() if is_valid(e)}, set(latest)
 
 
+def done_instance_ids(run_dir: Path) -> set[str]:
+    """Instance ids that already have a `task_done` record in this run's ledger. A run resumed on a new
+    machine (its Redis queue lost) must not run them again (DECISIONS.md D36)."""
+    path = run_dir / "ledger.jsonl"
+    done: set[str] = set()
+    if path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            rec = json.loads(line)
+            if rec.get("kind") == LedgerKind.task_done.value:
+                iid = rec.get("payload", {}).get("instance_id")
+                if iid:
+                    done.add(iid)
+    return done
+
+
 async def feed_validated(ctx: RunCtx, q: TaskQueue, reports: list[Path], every: float = 60.0) -> None:
     """Enqueue pool tasks as they pass validation, until every pool task has a verdict."""
     pool = set(ctx.pool)
-    sent: set[str] = set()
+    sent: set[str] = done_instance_ids(ctx.run_dir) & pool
+    if sent:
+        log.info("resuming: %d task(s) already done in this run are not enqueued again", len(sent))
+        ctx.ledger.append(LedgerKind.config, {"event": "resume_skip_done", "ids": sorted(sent), "ts": now()})
     while not ctx.stop.is_set():
         valid, decided = await asyncio.to_thread(validation_status, reports, pool)
         new = sorted(valid - sent)
