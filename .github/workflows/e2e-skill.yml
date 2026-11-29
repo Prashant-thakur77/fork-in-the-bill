@@ -1,0 +1,95 @@
+name: e2e-skill
+
+# Track 04 end to end on a clean runner: self-hosted Flagsmith with Experimentation, then the
+# flagsmith-preregistered-rollout skill's demo (run-demo.sh runs SKILL.md's commands in order, the
+# operator answering each gate) from an empty instance to an archived flag. Every step must exit
+# as in the recorded demo (skills/flagsmith-preregistered-rollout/demo/steps.jsonl). Self-hosted
+# only: keys come from selfhost/bootstrap.sh inside the job; no secret, no Flagsmith Cloud.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "skills/**"
+      - "kit/forkbill/**"
+      - "selfhost/**"
+      - "flagsmith/lib.sh"
+      - "flagsmith/policies/**"
+      - ".github/workflows/e2e-skill.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "41 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-skill-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.10.9"
+  FLAGSMITH_CLI_VERSION: "2.0.0"
+  FLAGSMITH_CLI_SHA256: "7f7cf6f67682b369dbb33c6f7a11e5edb558397b26852409c46f931236aed179"
+
+jobs:
+  skill:
+    name: the skill does the whole job, gates hold, flag archived
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      ANTHROPIC_API_KEY: ""
+      WORK: ${{ github.workspace }}/e2e-skill
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+      - name: Flagsmith CLI v2 (pinned, sha256 checked)
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          curl -fsSL -o "$tmp/cli.tgz" "https://github.com/Flagsmith/flagsmith-cli/releases/download/v${FLAGSMITH_CLI_VERSION}/flagsmith_${FLAGSMITH_CLI_VERSION}_linux_amd64.tar.gz"
+          echo "${FLAGSMITH_CLI_SHA256}  $tmp/cli.tgz" | sha256sum -c -
+          tar -xzf "$tmp/cli.tgz" -C "$tmp"
+          sudo install -m 755 "$tmp/flagsmith" /usr/local/bin/flagsmith
+          flagsmith --version
+      - name: Python kit (simulated traffic only; no model is called)
+        run: uv sync --locked --all-extras
+      - name: Self-hosted Flagsmith with Experimentation
+        run: selfhost/bootstrap.sh
+      - name: The skill's whole job
+        run: |
+          set -euo pipefail
+          git config --global user.name "demo operator"
+          git config --global user.email operator@example.invalid
+          set -a; . selfhost/.state/credentials.env; set +a
+          FORKBILL="$GITHUB_WORKSPACE/.venv/bin/forkbill" skills/flagsmith-preregistered-rollout/demo/run-demo.sh "$WORK"
+      - name: Every step exits as in the recorded demo
+        run: |
+          set -euo pipefail
+          rec=skills/flagsmith-preregistered-rollout/demo/steps.jsonl
+          got="$WORK/out/steps.jsonl"
+          jq -r 'select(.kind == "transcript") | "\(.exit)\t\(.title)"' "$rec" >"$WORK/expected.tsv"
+          jq -r 'select(.kind == "transcript") | "\(.exit)\t\(.title)"' "$got" >"$WORK/actual.tsv"
+          paste "$WORK/expected.tsv" "$WORK/actual.tsv" | awk -F'\t' '{printf "%-6s %s (recorded %s)\n", ($1 == $3 ? "ok" : "FAIL"), $4, $1}'
+          diff "$WORK/expected.tsv" "$WORK/actual.tsv"
+          step() { jq -r --arg t "$1" 'select(.kind == "transcript" and .title == $t) | .stdout' "$got"; }
+          step "7c. End with the rollout decision and verify: approved" | grep -q lanes_v1 \
+            || { echo "FAIL 7c: a fresh identity does not get lanes_v1"; exit 1; }
+          echo "ok     7c: the experiment ended and a fresh identity gets lanes_v1"
+          step "10c. Cleanup: approved" | jq -e '.archived == true and .flag == "agent_routing"' >/dev/null \
+            || { echo "FAIL the flag is not archived after cleanup"; exit 1; }
+          echo "ok     agent_routing archived after cleanup"
+          ls "$WORK"/app/experiments/agent-routing/
+      - name: Upload the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-skill
+          path: e2e-skill/out
+          if-no-files-found: warn
+      - name: Tear down
+        if: always()
+        run: docker compose -f selfhost/docker-compose.yml --env-file selfhost/.env down -v || true
