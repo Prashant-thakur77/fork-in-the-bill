@@ -287,3 +287,49 @@ def test_load_power_reads_the_registered_row(tmp_path: Path) -> None:
     assert load_power(f, 70)["mde_solve_pp"] == 20.0
     assert load_power(f)["n_per_arm"] == 55
     assert load_power(tmp_path / "missing.json")["n_per_arm"] is None
+
+
+def test_replication_pools_both_experiments_and_reports_each() -> None:
+    import numpy as np
+
+    from analysis.analyse import ArmData, replication_block
+
+    class FakeRun:
+        def __init__(self, arms: dict[str, tuple[list[float], list[int]]]) -> None:
+            self.arms = arms
+
+        def arm(self, variant: str) -> ArmData:
+            cost, solved = self.arms[variant]
+            return ArmData(
+                variant=variant,
+                cost=np.array(cost, dtype=np.float64),
+                solved=np.array(solved, dtype=np.float64),
+                rows=[{} for _ in cost],
+            )
+
+    def block(ship: str) -> dict[str, Any]:
+        return {
+            "decision": {"ship": ship},
+            "delta": {
+                "cost_per_solve_pct": -50.0,
+                "cost_mean_pct": -50.0,
+                "solve_rate_pp": 0.0,
+                "p_solve_drop_within_m": 0.9,
+            },
+            "flagsmith": {"chance_to_beat_control_cost": 1.0},
+            "arms": {"control": {"n_analysed": 2}, "lanes_v1": {"n_analysed": 2}},
+        }
+
+    one = FakeRun({"control": ([0.2, 0.2], [1, 0]), "lanes_v1": ([0.1, 0.1], [1, 0])})
+    three = FakeRun({"control": ([0.4, 0.4], [1, 1]), "lanes_v1": ([0.2, 0.2], [1, 1])})
+    numbers = {"exp1": block("lanes_v1"), "exp3": block("lanes_v1")}
+    out = replication_block(one, three, numbers, "lanes_v1", m=0.2, seed=1)  # type: ignore[arg-type]
+    pooled = out["pooled"]
+    assert out["replicated"] is True and out["secondary"] is True
+    assert pooled["arms"]["control"]["n"] == 4 and pooled["arms"]["control"]["solves"] == 3
+    assert round(pooled["arms"]["control"]["cost_per_solve"], 6) == round(1.2 / 3, 6)
+    assert round(pooled["cost_per_solve_pct"], 6) == -50.0
+    assert pooled["solve_rate_pp"] == 0.0
+    assert set(out["experiments"]) == {"exp1", "exp3"}
+    numbers["exp3"] = block("control")
+    assert replication_block(one, three, numbers, "lanes_v1", m=0.2, seed=1)["replicated"] is False  # type: ignore[arg-type]

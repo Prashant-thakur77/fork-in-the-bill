@@ -670,6 +670,76 @@ def analyse_experiment(
     }
 
 
+def _concat(a: ArmData, b: ArmData) -> ArmData:
+    return ArmData(
+        variant=a.variant,
+        cost=np.concatenate([a.cost, b.cost]),
+        solved=np.concatenate([a.solved, b.solved]),
+        rows=[*a.rows, *b.rows],
+    )
+
+
+def replication_block(
+    original: Run, replica: Run, numbers: dict[str, Any], treatment: str, m: float, seed: int
+) -> dict[str, Any]:
+    """Experiment 3 repeats experiment 1 on unused tasks (prereg/experiment-3.md). Pooled figures are secondary."""
+    e1, e3 = numbers["exp1"], numbers["exp3"]
+    c = _concat(original.arm(CONTROL), replica.arm(CONTROL))
+    t = _concat(original.arm(treatment), replica.arm(treatment))
+    boot_c = bootstrap_arm(c, np.random.default_rng([seed, 31]))
+    boot_t = bootstrap_arm(t, np.random.default_rng([seed, 32]))
+    draws = posterior_delta_draws(int(c.solved.sum()), c.n, int(t.solved.sum()), t.n, np.random.default_rng([seed, 33]))
+
+    def arm(a: ArmData) -> dict[str, Any]:
+        solves = int(a.solved.sum())
+        total = float(a.cost.sum())
+        return {
+            "n": a.n,
+            "solves": solves,
+            "solve_rate": solves / a.n if a.n else None,
+            "cost_mean": total / a.n if a.n else None,
+            "cost_per_solve": total / solves if solves else None,
+        }
+
+    pc, pt = arm(c), arm(t)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        cps_pct = (boot_t.cost_per_solve / boot_c.cost_per_solve - 1) * 100
+        mean_pct = (boot_t.mean - boot_c.mean) / boot_c.mean * 100
+    side = {
+        exp: {
+            "ship": block["decision"]["ship"],
+            "cost_per_solve_pct": block["delta"]["cost_per_solve_pct"],
+            "cost_mean_pct": block["delta"]["cost_mean_pct"],
+            "solve_rate_pp": block["delta"]["solve_rate_pp"],
+            "p_solve_drop_within_m": block["delta"]["p_solve_drop_within_m"],
+            "flagsmith_chance": block["flagsmith"]["chance_to_beat_control_cost"],
+            "n": block["arms"][CONTROL]["n_analysed"] + block["arms"][treatment]["n_analysed"],
+        }
+        for exp, block in (("exp1", e1), ("exp3", e3))
+    }
+    return {
+        "treatment": treatment,
+        "replicated": e1["decision"]["ship"] == treatment and e3["decision"]["ship"] == treatment,
+        "experiments": side,
+        "pooled": {
+            "arms": {CONTROL: pc, treatment: pt},
+            "n": pc["n"] + pt["n"],
+            "cost_mean_pct": (pt["cost_mean"] / pc["cost_mean"] - 1) * 100 if pc["cost_mean"] else None,
+            "cost_mean_pct_ci": percentile_ci(mean_pct),
+            "cost_per_solve_pct": (pt["cost_per_solve"] / pc["cost_per_solve"] - 1) * 100
+            if pc["cost_per_solve"] and pt["cost_per_solve"]
+            else None,
+            "cost_per_solve_pct_ci": percentile_ci(cps_pct),
+            "solve_rate_pp": (pt["solve_rate"] - pc["solve_rate"]) * 100,
+            "solve_rate_ci": [v * 100 for v in percentile_ci(draws)],
+            "p_solve_drop_within_m": float(np.mean(draws > -m)),
+            "p_solve_worse": float(np.mean(draws < 0)),
+        },
+        "m": m,
+        "secondary": True,
+    }
+
+
 def simple_block(run: Run) -> dict[str, Any]:
     rows = [r for r in run.all_rows() if not r["excluded"]]
     n = len(rows)
@@ -861,6 +931,14 @@ def build_numbers(
 
     if "rollout" in available:
         numbers["rollout"] = simple_block(Run(parquet / "rollout"))
+
+    # Registered in prereg/experiment-3.md: experiment 3 repeats experiment 1; pooled figures are secondary.
+    if "exp1" in numbers and "exp3" in numbers:
+        treatment = numbers["exp1"]["delta"]["treatment"]
+        if numbers["exp3"]["delta"]["treatment"] == treatment:
+            numbers["replication"] = replication_block(
+                Run(parquet / "exp1"), Run(parquet / "exp3"), numbers, treatment, numbers["exp3"]["prereg"]["m"], seed
+            )
 
     # Secondary, added after exp1 ended (DECISIONS.md, D29): every arm on one cost-accuracy plane.
     numbers["frontier"] = frontier.build(

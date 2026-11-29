@@ -76,6 +76,16 @@ These are sent per task by `harness/events.py`, using the same identifier as the
   },
   "rollout": {"n": 0, "cost_mean": 0, "solve_rate": 0},
   "exp2": {"...": "same shape as exp1"},
+  "exp3": {"...": "same shape as exp1"},
+  "replication": {"treatment": "lanes_v1", "replicated": true, "secondary": true, "m": 0,
+                  "experiments": {"exp1": {"ship": "...", "n": 0, "cost_per_solve_pct": 0, "cost_mean_pct": 0,
+                                           "solve_rate_pp": 0, "p_solve_drop_within_m": 0, "flagsmith_chance": 0},
+                                  "exp3": {}},
+                  "pooled": {"arms": {"control": {"n": 0, "solves": 0, "solve_rate": 0, "cost_mean": 0, "cost_per_solve": 0},
+                                      "lanes_v1": {}},
+                             "n": 0, "cost_mean_pct": 0, "cost_mean_pct_ci": [0, 0], "cost_per_solve_pct": 0,
+                             "cost_per_solve_pct_ci": [0, 0], "solve_rate_pp": 0, "solve_rate_ci": [0, 0],
+                             "p_solve_drop_within_m": 0, "p_solve_worse": 0}},
   "frontier": FRONTIER,
   "projection": {"label": "...", "basis": "...", "per_1000_solved": {"control": 0, "lanes_v1": 0, "saved": 0}},
   "pricing": {"frontier_model": "...", "small_model": "...", "frontier_input_per_mtok": 0, "frontier_output_per_mtok": 0,
@@ -96,6 +106,8 @@ ARM = {"n_exposed", "n_excluded", "n_analysed", "cost_mean", "cost_mean_ci", "co
        "delegate_share_cost", "delegate_share_tokens", "delegate_cost_mean", "main_cost_mean",
        "turns_mean", "seconds_mean"}
 ```
+
+`replication` exists when both `exp1` and `exp3` do (experiment 3 is registered as a replication of experiment 1). `replicated` is true when both rules shipped the same treatment. `pooled` puts both experiments' analysed tasks into one sample per arm; it is secondary and decides nothing. Its intervals use the same bootstrap and Beta(1,1) posterior as each experiment.
 
 `delegate_cost_mean` and `main_cost_mean` are the mean worker-lane and planner-lane dollars per analysed task; they add up to `cost_mean`.
 

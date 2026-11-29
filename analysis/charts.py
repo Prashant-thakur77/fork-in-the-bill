@@ -3,7 +3,8 @@
 Charts: cost distribution per arm, solve-rate posteriors, cost per solved task with
 intervals, and solve rate by difficulty tertile. Secondary charts added after exp1 ended
 (DECISIONS.md, D29): the always-valid p-value as each experiment ran, the specification curve,
-and every arm on one cost-accuracy plane.
+and every arm on one cost-accuracy plane. Experiment 3's registration adds the replication chart:
+experiment 1, experiment 3 and the pooled estimate on both registered metrics.
 """
 
 from __future__ import annotations
@@ -341,6 +342,48 @@ def frontier_chart(numbers: dict[str, Any], path: Path) -> Path | None:
     return _save(fig, path)
 
 
+def replication_chart(numbers: dict[str, Any], path: Path) -> Path | None:
+    """Experiment 1, its replication (experiment 3) and the pooled estimate (secondary), on both registered metrics."""
+    rep = numbers.get("replication")
+    if not isinstance(rep, dict):
+        return None
+    m_pp = rep["m"] * 100
+    rows = [
+        ("Experiment 1", numbers["exp1"]["delta"], SERIES[0]),
+        ("Experiment 3 (replication)", numbers["exp3"]["delta"], SERIES[1]),
+        ("Pooled (secondary)", rep["pooled"], INK),
+    ]
+    fig, (left, right) = plt.subplots(1, 2, figsize=(9, 3.2), sharey=True)
+    ys = list(range(len(rows)))[::-1]
+    for y, (_, d, color) in zip(ys, rows, strict=True):
+        for ax, key, ci_key, fmt in (
+            (left, "cost_per_solve_pct", "cost_per_solve_pct_ci", "{:+.0f}%"),
+            (right, "solve_rate_pp", "solve_rate_ci", "{:+.1f} pp"),
+        ):
+            v, ci = d[key], d[ci_key]
+            ax.errorbar(v, y, xerr=[[v - ci[0]], [ci[1] - v]], fmt="o", color=color, capsize=5, linewidth=1.8)
+            ax.annotate(fmt.format(v), (v, y), xytext=(0, 8), textcoords="offset points", ha="center", color=INK)
+    left.axvline(0, color=INK_2, linewidth=1)
+    right.axvline(0, color=INK_2, linewidth=1)
+    right.axvline(-m_pp, color=SERIES[1], linewidth=1, linestyle="--")
+    right.annotate(
+        f"margin \N{MINUS SIGN}{m_pp:.0f} pp",
+        (-m_pp, ys[-1] - 0.45),
+        xytext=(4, 0),
+        textcoords="offset points",
+        color=SERIES[1],
+    )
+    left.set_yticks(ys, [r[0] for r in rows])
+    left.set_ylim(-0.8, len(rows) - 0.4)
+    left.set_xlabel("Cost per solved task, lanes_v1 vs control (95% interval)")
+    right.set_xlabel("Solve rate, lanes_v1 minus control (95% interval)")
+    left.xaxis.set_major_formatter(PercentFormatter(decimals=0))
+    for ax in (left, right):
+        ax.grid(axis="y", visible=False)
+    fig.suptitle("The cut replicated on tasks no earlier run touched", fontweight="bold", color=INK)
+    return _save(fig, path)
+
+
 def draw_all(numbers: dict[str, Any], parquet_root: Path, out: Path) -> list[Path]:
     _style()
     out.mkdir(parents=True, exist_ok=True)
@@ -362,9 +405,9 @@ def draw_all(numbers: dict[str, Any], parquet_root: Path, out: Path) -> list[Pat
         ):
             if p is not None:
                 made.append(p)
-    p = frontier_chart(numbers, out / "frontier.png")
-    if p is not None:
-        made.append(p)
+    for p in (frontier_chart(numbers, out / "frontier.png"), replication_chart(numbers, out / "replication.png")):
+        if p is not None:
+            made.append(p)
     return made
 
 
