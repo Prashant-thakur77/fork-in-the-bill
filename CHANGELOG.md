@@ -4,6 +4,8 @@ Notable changes to this project, newest first. Versions are git tags. Result fig
 
 ## [Unreleased]
 
+- The self-hosted starter on Kubernetes: `selfhost/k8s/up.sh` creates a kind cluster, installs Flagsmith 2.295.2 from Flagsmith's official Helm chart (`flagsmith/flagsmith` 0.85.0, `selfhost/k8s/values.yaml`) with the task processor, Postgres and Experimentation, and runs the starter's pre-registered experiment to an outcome; `--decide` applies it and `down.sh` removes everything. `selfhost/bootstrap.sh` takes `SELFHOST_RUNTIME=k8s`. The `e2e-k8s` workflow runs it on a clean runner with the flagsmith-decision Action.
+
 - Example 11: Flagsmith's official MCP server and forkbill-mcp in one client. Read-only on the study's Flagsmith Cloud project, and the whole flow on self-hosted Flagsmith (Flagsmith's server inspects and reads back, forkbill-mcp registers, proposes and applies after approval), run by the `e2e-two-servers` workflow. The Claude Code plugin now also starts Flagsmith's MCP server (`https://mcp.flagsmith.com`, or `FLAGSMITH_MCP_URL`).
 
 - `forkbill-mcp` 0.2.1: `approve` no longer takes a typed name. The approver is read from the GitHub CLI's signed-in login (`github:<login>`) or else the OS account (`os:<user>@<host>`); `--identity github` requires the first, and `FORKBILL_APPROVERS` limits terminal approvals to those logins. `--as` is refused. Example 10's README compares the by-hand step of experiment 1 with the server, from the study's records.

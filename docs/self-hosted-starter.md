@@ -252,6 +252,22 @@ its own compose project and ports.
 
 Python's standard library does the rest: no web framework, no front-end build.
 
+## Kubernetes (Helm)
+
+The same starter runs with Flagsmith on Kubernetes, installed from [Flagsmith's official Helm chart](https://github.com/Flagsmith/flagsmith-charts) (`flagsmith/flagsmith` 0.85.0) on a local [kind](https://kind.sigs.k8s.io/) cluster:
+
+```sh
+selfhost/k8s/up.sh            # kind cluster, Flagsmith via Helm, the pre-registered experiment, run to an outcome
+selfhost/k8s/up.sh --decide   # end the experiment in Flagsmith with the registered rule's outcome
+selfhost/k8s/down.sh          # delete the cluster and the local state
+```
+
+- [`selfhost/k8s/values.yaml`](../selfhost/k8s/values.yaml) runs the same Flagsmith 2.295.2 image as the compose file (pinned by digest), with the task processor, the chart's Postgres, and Experimentation on through the API's environment: SDK events go to the API and are stored in Postgres, read through the "Flagsmith database" warehouse. The chart's separate `experimentation:` ingestion service needs Kafka or ClickHouse and is not used.
+- Nothing is copied: `selfhost/bootstrap.sh` initialises Flagsmith (with `SELFHOST_RUNTIME=k8s` it runs the one-off `flagsmith bootstrap` in the API pod), the `selfhost/starter` image provisions the flag, metrics, experiment and webhook as a Job and runs the app as a Deployment and Service, and `selfhost/quickstart.sh --decide` applies the decision through port-forwards to `localhost:8000` and `localhost:8080`.
+- [`.github/workflows/e2e-k8s.yml`](https://github.com/Prashant-thakur77/fork-in-the-bill/actions/workflows/e2e-k8s.yml) runs it on a clean GitHub runner on every change to `selfhost/` and weekly: Flagsmith via Helm, 4,000 simulated visitors, the decision computed with the [flagsmith-decision Action](../.github/actions/flagsmith-decision/README.md) and applied with `--decide`, then checks that the experiment completed with that rollout and that a new identity gets the winner through the API and the sample app. First run: [green in about 5 minutes](https://github.com/Prashant-thakur77/fork-in-the-bill/actions/runs/46271472347) (roll out `free_trial`, chance to win 0.999; the Action agreed).
+
+Details: [`selfhost/k8s/README.md`](../selfhost/k8s/README.md).
+
 ## Hardware notes
 
 - **Memory**: the whole stack used about 1 GB (985 MiB) in the verified run (`docker stats`, see
