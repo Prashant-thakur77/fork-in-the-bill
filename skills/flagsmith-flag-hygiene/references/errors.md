@@ -13,7 +13,9 @@ None of these is fixed by retrying the same call.
 
 | Exit | Meaning | Do |
 |---|---|---|
-| 1 with `refused: ...` | Stopped before sending anything | Read the reason; for "tracked files now mention", run `inventory.sh` again |
+| 1 with `refused: ...` | Stopped before sending anything | Read the reason; for "tracked files now mention", run `inventory.sh` again (after a merge, `git pull` first) |
+| 1, `pr.sh`: "files outside the code sites changed" or "still in code" | The edit touched another file, or a read of the flag is left | Undo the other change (or commit it separately first); remove the remaining reads |
+| 1, `archive.sh`: "nothing to archive yet: ... not merged" | The PR from `pr.sh` is still open | Wait for the human to merge it; never merge it yourself |
 | 10 | Dry run: a plan is waiting for approval | Show `will`, `sends` and the evidence, ask, rerun with `--approve` only after a yes |
 | 11 | The plan changed after it was shown | Show the new plan and ask again |
 | 12 | After archive or rollback, the flag list isn't what it should be | Report it with the output; don't change the flags |

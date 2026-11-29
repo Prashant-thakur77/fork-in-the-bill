@@ -1,8 +1,9 @@
 #!/bin/sh
 # receipt.sh <dir> [--pr N]
 # Writes <dir>/receipt.md: what was checked, every flag with its verdict and evidence, what was
-# archived, who approved which plan, what verify.sh found, the rollback command, and every CLI call
-# made (from <dir>/calls.jsonl, key redacted). --pr N also posts it as a comment with gh. Commit <dir>.
+# archived, the pull request that removed dead code (pr.sh), who approved which plan, what verify.sh
+# found, the rollback command, and every Flagsmith CLI call made (from <dir>/calls.jsonl, key
+# redacted). --pr N also posts it as a comment with gh. Commit <dir>.
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/lib.sh"
 need jq
@@ -21,10 +22,15 @@ fi
   printf '| Flag | Verdict | Why | Files that mention it | Days since change |\n|---|---|---|---|---|\n'
   jq -r '.[] | "| `\(.flag)` | \(.verdict) | \(.reasons | join("; ")) | \(.evidence.refs) | \(.evidence.days_since_change // "n/a") |"' "$DIR/inventory.json"
   printf '\n## Changes\n\n'
+  if [ "$(st '.pr.url // empty')" != "" ]; then
+    printf 'Dead code removed in %s (%s): %s no longer read in %s. The PR body holds the evidence.\n\n' \
+      "$(st .pr.url)" "$(st 'if .pr.state == "MERGED" then "merged \(.pr.merged_at)" else "not merged when this receipt was written" end')" \
+      "$(st '.pr.flags | map("`\(.)`") | join(", ")')" "$(st '.pr.files | map("`\(.)`") | join(", ")')"
+  fi
   if [ "$(st '.archived.at // empty')" = "" ]; then
     printf 'Nothing archived.\n'
   else
-    printf 'Archived at %s: %s.\n\n' "$(st .archived.at)" "$(st '.archived.flags | map("`\(.)`") | join(", ")')"
+    printf 'Archived: %s.\n\n' "$(st '.rollback as $r | .archived.flags | map("`\(.)` at \($r[.].archived_at // "?")") | join(", ")')"
     printf 'Approved: %s\n\n' "$(st '.approvals // {} | to_entries | map("\(.key) plan `\(.value.plan_id)` by \(.value.by) at \(.value.at)" + (if .value.production_confirmed then " (production name typed)" else "" end)) | join("; ")')"
     [ -z "$VERIFY" ] || printf 'Verify: `%s`\n\n' "$VERIFY"
     if [ "$(st '.restored.at // empty')" != "" ]; then

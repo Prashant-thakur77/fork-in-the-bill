@@ -1,7 +1,7 @@
 # shellcheck shell=sh
 # Shared helpers, sourced by every script in this folder. POSIX sh + jq + the Flagsmith CLI v2.
 # (The same helpers as the flagsmith-preregistered-rollout skill; here the change-request rule
-# applies to archive and restore, the two changes this skill makes.)
+# applies to archive and restore, the two changes this skill makes in Flagsmith.)
 #
 # Credentials stay with the CLI (`flagsmith login`, or a Master API key in the environment).
 # Nothing here prints a key: the environment key is replaced by <env> in every error and log line.
@@ -173,15 +173,16 @@ check_prereg() {
 # out JSON  Print one compact JSON line.
 out() { printf '%s\n' "$1" | jq -c .; }
 
-# env_info  Set ENV_NAME, PROJECT, API_URL and PROD: empty, or why this environment counts as
+# env_info  Set ENV_NAME, ENV_ID, PROJECT, API_URL and PROD: empty, or why this environment counts as
 # production (FLAGSMITH_PRODUCTION_ENVIRONMENTS lists it, its name or dashboard banner says prod
 # or live, or it requires change request approvals).
 env_info() {
   _ctx=$(fsx config --jq '"\(.apiUrl.value) \(.project.value)"')
   API_URL=${_ctx%% *}
   PROJECT=${_ctx#* }
-  _e=$(fsx environment get "$ENV_KEY" --jq '{name, banner: (.banner_text // ""), approvals: (.minimum_change_request_approvals // 0)}')
+  _e=$(fsx environment get "$ENV_KEY" --jq '{id, name, banner: (.banner_text // ""), approvals: (.minimum_change_request_approvals // 0)}')
   ENV_NAME=$(printf '%s' "$_e" | jq -r .name)
+  ENV_ID=$(printf '%s' "$_e" | jq -r .id)
   CR_APPROVALS=$(printf '%s' "$_e" | jq -r '.approvals // 0')
   PROD=$(printf '%s' "$_e" | jq -r --arg list "${FLAGSMITH_PRODUCTION_ENVIRONMENTS:-}" '
     .name as $n
@@ -205,7 +206,7 @@ gate() {
     '. + {environment: $e, project: $p, api: $a}' >"$DIR/plan-$_step.json"
   PLAN_ID=$(sha256 "$DIR/plan-$_step.json" | cut -c1-12)
   case $_step in
-    archive | restore)
+    archive | archive-* | restore)
       if [ "${CR_APPROVALS:-0}" -gt 0 ]; then
         out "$(jq -n --arg s "$_step" --arg e "$ENV_NAME" --argjson n "$CR_APPROVALS" --arg will "$3" \
           --arg d "$DIR" --slurpfile p "$DIR/plan-$_step.json" '
@@ -258,6 +259,23 @@ flag_reads() {
   else
     git grep -n -F -e "$FLAG" -- . ":(exclude)$DIR" ":(exclude).agents" || true
   fi
+}
+
+# served NAME  What this environment serves for NAME, as one line of JSON: enabled, the value code
+# reads (a variant's value when one is at 100%), how it is rolled out, and the override count.
+served() {
+  fsx flag get "$1" --jq '([.variants[]? | select(.weight >= 100)] | first) as $v
+    | {enabled, value: (if $v then $v.value else .value end),
+       rolled_out: (if $v then "variant \($v.key) at 100%" elif ((.variants // []) | length) > 0 then null
+                    else "single value for everyone" end),
+       overrides: ((.segment_overrides // 0) + (.identity_overrides // 0))}'
+}
+
+# code_sites NAME  Tracked lines under $REPO that mention NAME as a whole word, as path:line:text with
+# paths from the repository root, leaving out <dir> and .agents. One JSON array.
+code_sites() {
+  { git -C "$REPO" grep -n --full-name -w -F -e "$1" -- . ":(exclude)$DIR" ":(exclude).agents" 2>/dev/null || true; } \
+    | jq -Rsc 'split("\n") | map(select(. != "") | sub(":\\s+"; ":") | .[0:80])'
 }
 
 # short TEXT  The first 60 characters of TEXT, for plans.
