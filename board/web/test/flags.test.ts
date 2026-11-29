@@ -47,6 +47,13 @@ describe("describe", () => {
     expect(describeChange(flag(START, 50, 100))).toMatchObject({ kind: "rollout", label: "Rolled out: lanes_v1" });
     expect(describeChange(flag(START, 50, 0))).toMatchObject({ kind: "end" });
     expect(describeChange(flag(START, 50, 30))).toMatchObject({ kind: "change", label: "Split changed" });
+    // End Experiment's rollout when the split lived in a segment override: the default goes from 0 to 100
+    expect(describeChange(flag(START, 0, 100))).toMatchObject({ kind: "rollout", label: "Rolled out: lanes_v1" });
+    // the winner written as the flag's value in the same save that sets its weight back to 0
+    expect(
+      describeChange(flag(START, 100, 0, { value_sha256_before: "a".repeat(64), value_sha256_after: "b".repeat(64) })),
+    ).toMatchObject({ kind: "change", label: "Winner made the flag's own value", detail: "sha256 bbbbbbbb · Production" });
+    expect(describeChange(flag(START, 100, 0))).toMatchObject({ kind: "end" });
   });
 
   it("names switches, value changes, no-op saves and audit entries", () => {

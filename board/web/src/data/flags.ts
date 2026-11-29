@@ -80,10 +80,17 @@ export function describe(c: FlagChange): Described {
   if (!sameWeights(c.weights_before, c.weights_after)) {
     const detail = join(splitText(c.weights_after), where);
     if (!scoped && before === 0 && after > 0 && after < 100) return { kind: "start", label: "Experiment started", detail };
-    if (!scoped && before > 0 && before < 100 && after >= 100) {
+    // End Experiment with a variant rollout sets that variant to 100% on the environment default; the
+    // experiment's own split lived in a segment override, so the default can go straight from 0 to 100.
+    if (!scoped && before < 100 && after >= 100) {
       const winner = c.weights_after?.find((x) => x.pct >= 100);
       const name = winner ? (VARIANT_OPTIONS[winner.option_id] ?? `option ${winner.option_id}`) : "one variant";
       return { kind: "rollout", label: `Rolled out: ${name}`, detail };
+    }
+    // After a rollout, the winner's policy is written as the flag's own value and its weight set back to 0
+    // in one save: every identity gets the same policy before and after (DECISIONS.md, D26 and D31).
+    if (!scoped && before >= 100 && after === 0 && c.value_sha256_before && c.value_sha256_after && c.value_sha256_before !== c.value_sha256_after) {
+      return { kind: "change", label: "Winner made the flag's own value", detail: join(`sha256 ${c.value_sha256_after.slice(0, 8)}`, where) };
     }
     if (!scoped && before > 0 && after === 0) return { kind: "end", label: "Split ended: all on control", detail };
     return { kind: "change", label: "Split changed", detail };
