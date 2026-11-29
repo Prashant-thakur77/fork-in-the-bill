@@ -465,3 +465,84 @@
     display: none;
   }
 }
+
+/* Phones: the hero's two signs share the width instead of pushing past the screen edge. */
+@media (max-width: 480px) {
+  .hero-junction .signs,
+  .hero-junction .signals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 10px;
+    padding-inline: 0;
+  }
+  .hero-junction .sign,
+  .hero-junction .sign-face {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .hero-junction .sign-face {
+    padding: 10px;
+  }
+  .hero-junction .sign-legend {
+    font-size: 17px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  .hero-junction .sign-sub {
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .hero-junction .led-caption {
+    white-space: normal;
+    font-size: 11px;
+    line-height: 1.25;
+  }
+  .hero-junction .sign-stats dd {
+    font-size: 16px;
+    white-space: normal;
+  }
+  /* the "lane closed" stamp sits on the tab row, above the sign's title, not over it */
+  .hero-junction .closed-plate {
+    top: -12px;
+    right: 4px;
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+  /* small inline links get a finger-sized hit area */
+  .rs-read a,
+  .rs-post a,
+  .rs-jump a,
+  dd > a:only-child,
+  dd > a:last-child,
+  figcaption a,
+  .flag-plate-src {
+    display: inline-block;
+    padding-block: 10px;
+  }
+  /* long hashes and paths in prose wrap instead of widening the page */
+  .prose code,
+  .doc-section code {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Use it: the step body never grows past the column; its tab row scrolls sideways on phones. */
+.use-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 480px) {
+  .use-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+/* The hero signs' LED caption may wrap on phones, so it stays inside its panel. */
+@media (max-width: 480px) {
+  .hero-junction .sign .led-housing .led-caption {
+    white-space: normal;
+    font-size: 11px;
+    letter-spacing: 0;
+    line-height: 1.25;
+  }
+}
