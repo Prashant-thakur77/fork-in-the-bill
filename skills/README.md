@@ -62,6 +62,12 @@ cp -r skills/flagsmith-preregistered-rollout .agents/skills/
 rm -rf .agents/skills/flagsmith-preregistered-rollout/demo   # optional: the demo is evidence, not needed at run time
 ```
 
+In Claude Code, the skill also installs as a plugin with the `forkbill-mcp` server:
+`/plugin marketplace add Prashant-thakur77/fork-in-the-bill`, then
+`/plugin install flagsmith-experiments@fork-in-the-bill`
+([`plugins/flagsmith-experiments`](../plugins/flagsmith-experiments/README.md)). It then runs as
+`/flagsmith-experiments:flagsmith-preregistered-rollout`.
+
 It needs the Flagsmith CLI v2 (`curl -fsSL https://get.flagsmith.com | sh`), `jq`, a POSIX shell,
 and `git` (for the registration tag and the cleanup check). `gh` is only used by
 `receipt.sh --pr`. The agent then picks the skill up from its `description` when asked to A/B

@@ -51,6 +51,12 @@ Node 22 or later. The server speaks MCP over stdio, so an MCP client starts it:
 That block works in any MCP client that reads the usual `mcpServers` configuration. Keep the key
 in the client's configuration or secret store, not in a file you commit.
 
+In Claude Code, the server also installs as a plugin together with the repository's Flagsmith
+skill: `/plugin marketplace add Prashant-thakur77/fork-in-the-bill`, then
+`/plugin install flagsmith-experiments@fork-in-the-bill`. The plugin passes the variables below
+through from your environment; see
+[`plugins/flagsmith-experiments`](https://github.com/Prashant-thakur77/fork-in-the-bill/tree/main/plugins/flagsmith-experiments).
+
 Flagsmith needs four things before the first task: a multivariate flag whose value is a routing
 policy (`agent_routing`), a keyed variant per arm, the four metrics, and a running experiment on
 the flag. The repository's `forkbill init` command creates all of them from policy files; see

@@ -192,6 +192,17 @@ Why it is a strong Track 01 entry: one question answered three times on one flag
 
 Why it is a strong Track 02 entry: the agent does everything except the change, and the record shows who made it and when. On experiment 2's and experiment 3's real saved results, the same rule code returns the decisions the study applied ([`kit/ts/test/decision.test.ts`](kit/ts/test/decision.test.ts)).
 
+#### Install as a Claude Code plugin
+
+The server and the [Track 04 skill](#track-04-the-flagsmith-skill) install together as one Claude Code plugin, [`plugins/flagsmith-experiments`](plugins/flagsmith-experiments/README.md). In a Claude Code session:
+
+```text
+/plugin marketplace add Prashant-thakur77/fork-in-the-bill
+/plugin install flagsmith-experiments@fork-in-the-bill
+```
+
+The plugin starts `npx -y forkbill-mcp@0.2.1` and holds no keys: it passes the server's variables through from the environment Claude Code starts in. Export `FLAGSMITH_SERVER_KEY` for the routing tools (plus `FLAGSMITH_SDK_API_URL` and `FLAGSMITH_EVENTS_API_URL` for self-hosted Flagsmith), and `FLAGSMITH_ENVIRONMENT`, `FLAGSMITH_ADMIN_API_URL`, `FLAGSMITH_ADMIN_API_KEY` and `FORKBILL_APPROVAL_SECRET_FILE` for the rollout tools. The full list is in the [plugin's README](plugins/flagsmith-experiments/README.md#configuration).
+
 <details>
 <summary>The five tools, and where the approval step has run</summary>
 
@@ -237,7 +248,7 @@ Why it is a strong Track 03 entry: it turns open-source Flagsmith into a running
 
 ### Track 04: the Flagsmith skill
 
-[`skills/flagsmith-preregistered-rollout/`](skills/flagsmith-preregistered-rollout/) is an Agent Skill that takes a coding agent through a whole Flagsmith job with the Flagsmith CLI: test a change with a pre-registered A/B experiment, roll the winner out to everyone, and clean up.
+[`skills/flagsmith-preregistered-rollout/`](skills/flagsmith-preregistered-rollout/) is an Agent Skill that takes a coding agent through a whole Flagsmith job with the Flagsmith CLI: test a change with a pre-registered A/B experiment, roll the winner out to everyone, and clean up. In Claude Code it installs with the MCP server as one plugin, in two commands: [Install as a Claude Code plugin](#install-as-a-claude-code-plugin).
 
 | Criterion | What this entry does | Evidence |
 |---|---|---|

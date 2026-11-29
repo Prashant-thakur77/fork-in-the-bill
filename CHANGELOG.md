@@ -8,6 +8,7 @@ Notable changes to this project, newest first. Versions are git tags. Result fig
 
 ### Added
 
+- A Claude Code plugin, `flagsmith-experiments` 0.1.0 (`plugins/flagsmith-experiments/`), and a marketplace at `.claude-plugin/marketplace.json`: `/plugin marketplace add Prashant-thakur77/fork-in-the-bill`, then `/plugin install flagsmith-experiments@fork-in-the-bill`, installs `forkbill-mcp` 0.2.1 (through `npx`, with its variables passed through from the environment and no values in the file) and the `flagsmith-preregistered-rollout` skill. `tests/unit/test_claude_plugin.py` fails if the plugin's copy of the skill drifts from `skills/flagsmith-preregistered-rollout/`.
 - A real agent run of the Track 04 skill (`skills/flagsmith-preregistered-rollout/agent-run/`): Claude Sonnet 5.5 with SKILL.md and an allowlisted `bash` tool did the whole job on self-hosted Flagsmith, with the API's own token counts per call (`skill_agent_run` in `numbers.json`, D34). The failed first attempt is kept.
 - `analysis/flag_latency.py`: times how long Flagsmith takes to give a task its arm (environment flags, one identity with traits through the SDK, local evaluation with the flag-engine) and checks that local and remote evaluation agree; `flagsmith_overhead` in `numbers.json` sets it against the committed tasks' duration and cost (D33).
 - `integrity.assignment_total` in `numbers.json`: the offline re-derivation summed over every committed run.
