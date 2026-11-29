@@ -20,6 +20,8 @@ const TOC = [
   { id: "modes", label: "Evaluation modes and Edge Proxy" },
   { id: "openfeature", label: "OpenFeature" },
   { id: "selfhost", label: "Self-hosted" },
+  { id: "toggle", label: "Toggle the live site" },
+  { id: "mcp", label: "MCP: Flagsmith's and ours" },
 ];
 
 export default function FlagsmithUses() {
@@ -85,7 +87,7 @@ export default function FlagsmithUses() {
         <RepoCode s={S.verifyUsage!} lang="sh" />
       </Section>
 
-      <Section id="terraform" title="Flags as Terraform, with zero drift" kicker="Described as code, planned against the live project, never applied.">
+      <Section id="terraform" title="Flags as Terraform, with zero drift" kicker="Described as code, checked with terraform plan against the live project, never applied.">
         <p className="prose">
           An apply mid-run would publish new feature-state versions on the flag the experiment is splitting, so the CLI scripts stay the only writers.{" "}
           <code>make flags-drift</code> runs a read-only plan that must report no change.
@@ -133,6 +135,41 @@ export default function FlagsmithUses() {
           same flag, metrics, exposures and events as Cloud. The loop is a deterministic fake, so no model is called and no money is spent.
         </p>
         <RepoCode s={S.selfhost!} lang="sh" />
+      </Section>
+      <Section id="toggle" title="Toggle the live site from Flagsmith" kicker="Two flags drive what this site shows, with no deploy.">
+        <p className="prose">
+          The <code>site_notice</code> flag holds the notice text at the top of the home page, and <code>agent_routing</code> tells the routing badge which
+          policy is live. Turn the notice off or change its text in Flagsmith, and the change reaches open pages in about ten seconds: the Worker reads
+          the flags with the client-side key, and Flagsmith's signed webhook tells it to read again at once.
+        </p>
+        <Code
+          lang="sh"
+          code={`# what the site reads (cached about 30 s, refreshed at once on Flagsmith's webhook)
+curl -s https://forkbill.prashantthakur.dev/site/flags
+curl -s https://forkbill.prashantthakur.dev/badge/routing.json`}
+        />
+      </Section>
+
+      <Section id="mcp" title="MCP: Flagsmith's own server and ours, side by side" kicker="Flagsmith's server reads and inspects; ours decides and waits for a person.">
+        <p className="prose">
+          In example 11 one MCP client talks to two servers. Flagsmith's official MCP server reads the project, the <code>agent_routing</code> flag, its
+          variants and the experiments, and after the rollout reads the experiment back as completed. Our <code>forkbill-mcp</code> registers the decision
+          rule while the experiment is still created, evaluates it on Flagsmith's results, proposes the exact End Experiment request, refuses to apply it
+          until a person approves at a terminal, then applies it. It was recorded read-only on this study's Flagsmith Cloud project, and the full flow runs
+          on self-hosted Flagsmith on a clean GitHub runner whenever that example changes, and weekly.
+        </p>
+        <Code
+          lang="sh"
+          label="Claude Code"
+          code={`# one plugin starts both MCP servers and adds the Flagsmith skill
+/plugin marketplace add Prashant-thakur77/fork-in-the-bill
+/plugin install flagsmith-experiments@fork-in-the-bill`}
+        />
+        <p className="prose">
+          <a href={ghFile("examples/11-flagsmith-mcp-and-forkbill/README.md")} rel="noopener">Example 11 and its recorded runs</a> ·{" "}
+          <a href={ghFile("examples/10-approval-rollout/README.md")} rel="noopener">The approval, recorded with a person</a> ·{" "}
+          <a href={ghFile("plugins/flagsmith-experiments/README.md")} rel="noopener">The plugin</a>
+        </p>
       </Section>
     </DocPage>
   );

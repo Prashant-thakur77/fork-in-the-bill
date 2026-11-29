@@ -24,7 +24,7 @@ Then open http://localhost:8080/results (the command prints the URLs, and picks 
 | **Self-hosted Flagsmith** | Open-source Flagsmith **2.295.2** and Postgres 15.5, both pinned by digest, with `EXPERIMENTATION_ENABLED=true`, the task processor and the "Flagsmith database" warehouse. Everything listens on 127.0.0.1. No Flagsmith Cloud account, key or call anywhere in the starter. | [`selfhost/docker-compose.yml`](../selfhost/docker-compose.yml); the [cold-start log](self-hosted-starter/quickstart-cold.txt); the experiment in the self-hosted dashboard: [screenshot](self-hosted-starter/flagsmith-experiment.png) |
 | **Integrations and plugins** | A webhook receiver (HMAC-checked) that feeds the results page; the Flagsmith Python SDK with local evaluation in the sample app; the Admin API for results; and the repo's kits: the Python kit, the OpenFeature provider path and the Edge Proxy profile re-run against the starter's instance (examples 01, 05, 09), and the TypeScript kit (`forkbill` on npm) and the MCP server (`forkbill-mcp`) in their own recorded runs on the same self-hosted stack (examples 02, 04, 10). | [What plugs into the same instance](#what-plugs-into-the-same-instance), one line each; the [webhook arriving](self-hosted-starter/results-webhook.png) 1.5 s after a toggle in the self-hosted dashboard |
 | **Developer tools** | `selfhost/quickstart.sh`: prerequisite checks, free ports and subnet picked for you, pinned CLI fetched and checksum-verified, idempotent reruns, `--decide`, `--down`. The local results dashboard. A smoke test. The offline assignment check and nine examples that run against the same instance. | [Quickstart output](self-hosted-starter/quickstart-cold.txt), [rerun output](self-hosted-starter/quickstart-rerun.txt), [`--decide` output](self-hosted-starter/quickstart-decide.txt), [smoke test output](self-hosted-starter/smoke.txt), [`tests/unit/test_starter.py`](../tests/unit/test_starter.py) |
-| **Easy for others to reuse** | Copy-paste quickstart above; [swap in your own app](#swap-in-your-own-app) in 10 lines; cold start measured from a fresh clone: **ready in 3 min 11 s, decision in 5 min 12 s**; [troubleshooting](#troubleshooting) for every problem hit while building it; [`export.sh`](#make-it-your-own-repository) makes a stand-alone folder with the MIT licence, published as the template repository [flagsmith-experiment-starter](https://github.com/Prashant-thakur77/flagsmith-experiment-starter). | [Verified run](#verified-run), [export check](self-hosted-starter/export.txt) Every push to the template boots the whole starter on a clean GitHub runner, runs the pre-registered experiment, applies the decision and checks that a new visitor gets the winner ([end-to-end runs](https://github.com/Prashant-thakur77/flagsmith-experiment-starter/actions/workflows/e2e.yml); about 4 minutes, green). |
+| **Easy for others to reuse** | Copy-paste quickstart above; [swap in your own app](#swap-in-your-own-app) in 10 lines; cold start measured from a fresh clone: **ready in 3 min 11 s, decision in 5 min 12 s**; [troubleshooting](#troubleshooting) for every problem hit while building it; [`export.sh`](#make-it-your-own-repository) makes a stand-alone folder with the MIT licence, published as the template repository [flagsmith-experiment-starter](https://github.com/Prashant-thakur77/flagsmith-experiment-starter). | [Verified run](#verified-run), [export check](self-hosted-starter/export.txt) Every push to the template boots the whole starter on a clean GitHub runner, runs the pre-registered experiment, applies the decision and checks that a new visitor gets the winner ([end-to-end runs](https://github.com/Prashant-thakur77/flagsmith-experiment-starter/actions/workflows/e2e.yml), about 4 minutes each). One run failed only on Docker Hub's limit on anonymous image pulls and passed when re-run; the workflow now pre-pulls the images with retries. |
 
 ## What you get
 
@@ -252,6 +252,22 @@ its own compose project and ports.
 
 Python's standard library does the rest: no web framework, no front-end build.
 
+## Kubernetes (Helm)
+
+The same starter runs with Flagsmith on Kubernetes, installed from [Flagsmith's official Helm chart](https://github.com/Flagsmith/flagsmith-charts) (`flagsmith/flagsmith` 0.85.0) on a local [kind](https://kind.sigs.k8s.io/) cluster:
+
+```sh
+selfhost/k8s/up.sh            # kind cluster, Flagsmith via Helm, the pre-registered experiment, run to an outcome
+selfhost/k8s/up.sh --decide   # end the experiment in Flagsmith with the registered rule's outcome
+selfhost/k8s/down.sh          # delete the cluster and the local state
+```
+
+- [`selfhost/k8s/values.yaml`](../selfhost/k8s/values.yaml) runs the same Flagsmith 2.295.2 image as the compose file (pinned by digest), with the task processor, the chart's Postgres, and Experimentation on through the API's environment: SDK events go to the API and are stored in Postgres, read through the "Flagsmith database" warehouse. The chart's separate `experimentation:` ingestion service needs Kafka or ClickHouse and is not used.
+- Nothing is copied: `selfhost/bootstrap.sh` initialises Flagsmith (with `SELFHOST_RUNTIME=k8s` it runs the one-off `flagsmith bootstrap` in the API pod), the `selfhost/starter` image provisions the flag, metrics, experiment and webhook as a Job and runs the app as a Deployment and Service, and `selfhost/quickstart.sh --decide` applies the decision through port-forwards to `localhost:8000` and `localhost:8080`.
+- [`.github/workflows/e2e-k8s.yml`](https://github.com/Prashant-thakur77/fork-in-the-bill/actions/workflows/e2e-k8s.yml) runs it on a clean GitHub runner on every change to `selfhost/` and weekly: Flagsmith via Helm, 4,000 simulated visitors, the decision computed with the [flagsmith-decision Action](../.github/actions/flagsmith-decision/README.md) and applied with `--decide`, then checks that the experiment completed with that rollout and that a new identity gets the winner through the API and the sample app. First run: [green in about 5 minutes](https://github.com/Prashant-thakur77/fork-in-the-bill/actions/runs/46271472347) (roll out `free_trial`, chance to win 0.999; the Action agreed).
+
+Details: [`selfhost/k8s/README.md`](../selfhost/k8s/README.md).
+
 ## Hardware notes
 
 - **Memory**: the whole stack used about 1 GB (985 MiB) in the verified run (`docker stats`, see
@@ -289,14 +305,6 @@ Each of these came up while building the starter.
 
 `selfhost/quickstart.sh --down` removes the containers, both volumes and `selfhost/.state/`, and
 keeps `selfhost/.env` (ports and secrets) and `selfhost/.tools/` (the CLI).
-
-## Codespaces and devcontainers
-
-[`.devcontainer/starter/devcontainer.json`](../.devcontainer/starter/devcontainer.json) gives a
-container with Docker inside it (docker-in-docker), `jq`, and ports 8000 and 8080 forwarded. In a
-Codespace pick that configuration, then run `selfhost/quickstart.sh`; it points the results
-page's links at the Codespace's forwarded Flagsmith URL. It asks for 4 GB of memory. This
-configuration has not been run in GitHub Codespaces yet.
 
 ## Tests
 
@@ -339,17 +347,15 @@ so they show the final code. That is why the webhook list on the results page al
 `smoke_check`, the signed test delivery the smoke test sends. Every run ended with
 `selfhost/quickstart.sh --down`.
 
-## Known limits
+## Scope
 
-- The traffic is simulated, and labelled so everywhere; the numbers say nothing about real
-  button copy.
-- Experimentation runs on the "Flagsmith database" warehouse (Postgres), which Flagsmith calls
-  evaluation only. A production self-hosted setup would add the ingestion server and a
-  warehouse; see [`selfhost/README.md`](../selfhost/README.md#which-warehouse-and-why).
-- The sample app's server is Python's standard library server, fine for a demo, not for
-  production traffic.
-- The app holds a Master API key so the dashboard can read results; keep port 8080 on
-  127.0.0.1.
-- Flagsmith refreshes results at most once every 5 minutes per experiment, so the page's
-  Flagsmith numbers lag the live counts by up to that.
-- The Codespaces configuration has not been run in Codespaces.
+- The traffic is simulated, and labelled so everywhere: the starter shows the whole experiment
+  loop working, not which button copy wins.
+- Experimentation runs on the "Flagsmith database" warehouse (Postgres), so the whole setup fits
+  on one machine. For production traffic, add the ingestion server and a warehouse; see
+  [`selfhost/README.md`](../selfhost/README.md#which-warehouse-and-why). For a cluster, the same
+  experiment runs on Flagsmith's official Helm chart ([Kubernetes](#kubernetes-helm)).
+- The sample app uses Python's standard library server, so it has no dependencies to install.
+- The dashboard reads results with a Master API key, so port 8080 is bound to 127.0.0.1 only.
+- Flagsmith refreshes results at most once every 5 minutes per experiment; the page shows live
+  counts straight away and Flagsmith's numbers on the next refresh.

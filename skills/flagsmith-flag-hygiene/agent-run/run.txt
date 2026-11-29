@@ -1,0 +1,244 @@
+[2026-11-29T14:19:30Z] operator:
+You are working in an application repository (your current directory). The skill is installed at
+`.agents/skills/flagsmith-flag-hygiene`, so `<skill>` is that path. Use `<dir>` = `flag-hygiene/agent`.
+
+The human (the operator) has agreed the following with you:
+- clean up the stale flags in this Flagsmith project's current environment, as SKILL.md describes
+- the flags in this project were all created today, so pass `--min-age-days 0` to the inventory (the
+  operator's choice for this run; every other rule stays as SKILL.md says)
+- the environment counts as production, so the change needs the environment's name typed by the operator
+
+Do the whole job in SKILL.md: inventory, show the operator the list, the archive plan, the archive once the
+operator approves, verify, and the receipt, committed to the repository. Do not roll anything back.
+Your only tool is `bash`; it runs in the repository root and accepts only the skill's scripts, `flagsmith`,
+`jq`, `cat`, `ls` and `git` (grep, add, commit, log, status, show, diff). When a step needs the human, stop
+and ask; the operator will answer.
+
+[2026-11-29T14:19:32Z] agent:
+I'll start by checking the CLI and the skill folder, then run the read-only inventory.
+
+[2026-11-29T14:19:33Z] $ flagsmith --version; ls .agents/skills/flagsmith-flag-hygiene/scripts; .agents/skills/flagsmith-flag-hygiene/scripts/inventory.sh flag-hygiene/agent --repo . --min-age-days 0  (exit 0):
+flagsmith version v2.0.0
+archive.sh
+classify.jq
+inventory.sh
+lib.sh
+receipt.sh
+rollback.sh
+verify.sh
+{"api":"http://localhost:8000","project":"1","environment":"Demo","production":"FLAGSMITH_PRODUCTION_ENVIRONMENTS lists it","flags":8,"to_archive":["checkout_v2","legacy_export","old_banner","promo_2025"],"keep":["dark_mode: read in 1 tracked file(s)","kill_payments: marked permanent","maintenance_mode: marked permanent","new_pricing: read in 1 tracked file(s); fully rolled out (variant new at 100%): remove the other branch in code first"],"next":"archive.sh <dir> shows the archive plan (dry run)"}
+
+[2026-11-29T14:19:34Z] $ cat flag-hygiene/agent/inventory.json | jq .;   (exit 126):
+refused by the harness: empty command segment
+
+[2026-11-29T14:19:34Z] $ cat flag-hygiene/agent/inventory.json  (exit 0):
+[
+  {
+    "flag": "checkout_v2",
+    "evidence": {
+      "refs": 0,
+      "days_since_change": 0,
+      "enabled": true,
+      "rolled_out": "variant v2 at 100%",
+      "value": "v1"
+    },
+    "verdict": "archive",
+    "reasons": [
+      "no tracked file mentions it",
+      "serves variant v2 at 100%"
+    ]
+  },
+  {
+    "flag": "legacy_export",
+    "evidence": {
+      "refs": 0,
+      "days_since_change": 0,
+      "enabled": false,
+      "rolled_out": "single value for everyone",
+      "value": ""
+    },
+    "verdict": "archive",
+    "reasons": [
+      "no tracked file mentions it",
+      "serves single value for everyone"
+    ]
+  },
+  {
+    "flag": "old_banner",
+    "evidence": {
+      "refs": 0,
+      "days_since_change": 0,
+      "enabled": true,
+      "rolled_out": "single value for everyone",
+      "value": "Spring sale"
+    },
+    "verdict": "archive",
+    "reasons": [
+      "no tracked file mentions it",
+      "serves single value for everyone"
+    ]
+  },
+  {
+    "flag": "promo_2025",
+    "evidence": {
+      "refs": 0,
+      "days_since_change": 0,
+      "enabled": true,
+      "rolled_out": "single value for everyone",
+      "value": "SAVE25"
+    },
+    "verdict": "archive",
+    "reasons": [
+      "no tracked file mentions it",
+      "serves single value for everyone"
+    ]
+  },
+  {
+    "flag": "dark_mode",
+    "evidence": {
+      "refs": 1,
+      "days_since_change": 0,
+      "enabled": true,
+      "rolled_out": "single value for everyone",
+      "value": ""
+    },
+    "verdict": "keep",
+    "reasons": [
+      "read in 1 tracked file(s)"
+    ]
+  },
+  {
+    "flag": "kill_payments",
+    "evidence": {
+      "refs": 0,
+      "days_since_change": 0,
+      "enabled": true,
+      "rolled_out": "single value for everyone",
+      "value": ""
+    },
+    "verdict": "keep",
+    "reasons": [
+      "marked permanent"
+    ]
+  },
+  {
+    "flag": "maintenance_mode",
+    "evidence": {
+      "refs": 0,
+      "days_since_change": 0,
+      "enabled": false,
+      "rolled_out": "single value for everyone",
+      "value": ""
+    },
+    "verdict": "keep",
+    "reasons": [
+      "marked permanent"
+    ]
+  },
+  {
+    "flag": "new_pricing",
+    "evidence": {
+      "refs": 1,
+      "days_since_change": 0,
+      "enabled": true,
+      "rolled_out": "variant new at 100%",
+      "value": "old"
+    },
+    "verdict": "keep",
+    "reasons": [
+      "read in 1 tracked file(s)",
+      "fully rolled out (variant new at 100%): remove the other branch in code first"
+    ]
+  }
+]
+
+[2026-11-29T14:19:37Z] agent:
+The inventory found 4 candidates to archive. Next I'll run the archive dry run to get the plan. It changes nothing.
+
+[2026-11-29T14:19:37Z] $ .agents/skills/flagsmith-flag-hygiene/scripts/archive.sh flag-hygiene/agent; echo; echo "---"; ls flag-hygiene/agent  (exit 126):
+refused by the harness: `echo` is not on the allowlist
+
+[2026-11-29T14:19:38Z] $ .agents/skills/flagsmith-flag-hygiene/scripts/archive.sh flag-hygiene/agent  (exit 10):
+{"approval_needed":true,"step":"archive","plan_id":"c85698c23ae0","environment":"Demo","production":"FLAGSMITH_PRODUCTION_ENVIRONMENTS lists it","will":"Archive 4 flag(s) in project 1 (http://localhost:8000; every environment, not only Demo): checkout_v2, legacy_export, old_banner, promo_2025. No tracked file in . mentions them. Archived flags leave the flag list but are still served as now, in case something outside this repository reads them. Undo for all of them: rollback.sh flag-hygiene/agent.","sends":["flagsmith feature update checkout_v2 --archive","flagsmith feature update legacy_export --archive","flagsmith feature update old_banner --archive","flagsmith feature update promo_2025 --archive"],"approve_with":"archive.sh flag-hygiene/agent --approve c85698c23ae0 --by <who approved> --confirm-env <environment name as that person typed it>"}
+
+[2026-11-29T14:19:42Z] agent:
+I've stopped before archiving: the plan needs your explicit approval, and the environment needs its name typed.
+
+**Inventory** (8 flags in project 1, environment `Demo`, `--min-age-days 0` as you asked). Every flag was changed today, so the age rule doesn't block anything.
+
+**Proposed for archive (4):**
+
+| Flag | How it's served | Tracked files mentioning it | Evidence |
+|---|---|---|---|
+| `checkout_v2` | variant `v2` at 100% (default `v1`) | 0 | fully rolled out |
+| `legacy_export` | single value for everyone (disabled, empty value) | 0 | single value |
+| `old_banner` | single value "Spring sale" | 0 | single value |
+| `promo_2025` | single value "SAVE25" | 0 | single value |
+
+**Kept (4):**
+- `kill_payments`: marked permanent
+- `maintenance_mode`: marked permanent
+- `dark_mode`: read in 1 tracked file
+- `new_pricing`: read in 1 tracked file, and fully rolled out (variant `new` at 100%). The branch that serves `old` is still in code. Archiving it isn't allowed until someone removes that code path, so it stays for now.
+
+**Archive plan `c85698c23ae0`:**
+- Sends `flagsmith feature update <flag> --archive` for each of the 4 flags above.
+- The plan says the archive applies to **every environment in project 1, not only `Demo`**. Archived flags leave the flag list but keep being served as they are now.
+- Undo is available for all four via `rollback.sh`.
+- The environment is treated as production, so I need the environment's name typed exactly. It's `Demo`.
+
+Do you approve this plan? If yes, please:
+1. Type the environment name, `Demo`, exactly as you want it recorded.
+2. Give your name for the approval record.
+
+Also tell me whether you're fine with the archive reaching every environment in the project. If not, I'll stop here.
+
+[2026-11-29T14:19:42Z] operator:
+Yes, I approve plan c85698c23ae0 as shown. Pass --by "demo operator". I type the environment's name: Demo
+
+[2026-11-29T14:19:49Z] $ .agents/skills/flagsmith-flag-hygiene/scripts/archive.sh flag-hygiene/agent --approve c85698c23ae0 --by "demo operator" --confirm-env "Demo"  (exit 0):
+{"archived":["checkout_v2","legacy_export","old_banner","promo_2025"],"verify":{"expect":"archived","flags":[{"flag":"checkout_v2","in_list":false,"exists":true,"code_refs":0},{"flag":"legacy_export","in_list":false,"exists":true,"code_refs":0},{"flag":"old_banner","in_list":false,"exists":true,"code_refs":0},{"flag":"promo_2025","in_list":false,"exists":true,"code_refs":0}],"ok":true},"undo":"rollback.sh flag-hygiene/agent"}
+
+[2026-11-29T14:19:51Z] agent:
+The four flags are archived and verification passed. Next I'll run the read-only verify and write the receipt.
+
+[2026-11-29T14:19:51Z] $ .agents/skills/flagsmith-flag-hygiene/scripts/verify.sh flag-hygiene/agent  (exit 0):
+{"expect":"archived","flags":[{"flag":"checkout_v2","in_list":false,"exists":true,"code_refs":0},{"flag":"legacy_export","in_list":false,"exists":true,"code_refs":0},{"flag":"old_banner","in_list":false,"exists":true,"code_refs":0},{"flag":"promo_2025","in_list":false,"exists":true,"code_refs":0}],"ok":true}
+
+[2026-11-29T14:19:52Z] $ .agents/skills/flagsmith-flag-hygiene/scripts/receipt.sh flag-hygiene/agent  (exit 0):
+{"receipt":"flag-hygiene/agent/receipt.md"}
+
+[2026-11-29T14:19:53Z] agent:
+Next I'll commit the clean-up folder to the repository.
+
+[2026-11-29T14:19:53Z] $ git add flag-hygiene/agent && git commit -m "Flag hygiene: archive 4 stale flags in Demo (plan c85698c23ae0)"  (exit 0):
+[master f7b0f7f] Flag hygiene: archive 4 stale flags in Demo (plan c85698c23ae0)
+ 6 files changed, 423 insertions(+)
+ create mode 100644 flag-hygiene/agent/calls.jsonl
+ create mode 100644 flag-hygiene/agent/inventory-input.json
+ create mode 100644 flag-hygiene/agent/inventory.json
+ create mode 100644 flag-hygiene/agent/plan-archive.json
+ create mode 100644 flag-hygiene/agent/receipt.md
+ create mode 100644 flag-hygiene/agent/state.json
+
+[2026-11-29T14:19:56Z] agent:
+The clean-up is done. I archived 4 flags in the `Demo` environment, verified them, wrote the receipt and committed everything in commit `f7b0f7f`.
+
+**Archived** (approved by "demo operator", plan `c85698c23ae0`, environment name typed as `Demo`):
+- `checkout_v2`
+- `legacy_export`
+- `old_banner`
+- `promo_2025`
+
+**Verify:** all four are out of the flag list, still exist, and no tracked file mentions them. Archived flags keep being served as before.
+
+**Kept:**
+- `kill_payments` and `maintenance_mode`: marked permanent.
+- `dark_mode`: still read in code.
+- `new_pricing`: fully rolled out, but the code still has the branch that serves `old`. Remove that branch first, then it can be archived.
+
+**Things to know:**
+- The plan said the archive applies to every environment in project 1, not only `Demo`. That is what the operator approved, but I didn't get a separate answer on that point.
+- I did not roll anything back.
+- Receipt: `flag-hygiene/agent/receipt.md`. Rollback, if ever needed, is `rollback.sh flag-hygiene/agent`, which needs its own approval.
+

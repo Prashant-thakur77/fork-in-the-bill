@@ -13,7 +13,7 @@ const dist = resolve(here, "../dist");
 const ssrDir = resolve(here, "../dist-ssr");
 const ssrEntry = readdirSync(ssrDir).find((f) => /^entry-server\.(m?js)$/.test(f));
 const ssr = await import(pathToFileURL(join(ssrDir, ssrEntry)).href);
-const { render, ROUTES, NOT_FOUND, docTitle, slugOf, repo, markSvg, rasterize, GLYPH_ROWS } = ssr;
+const { render, renderArm, CTA_ARMS, ROUTES, NOT_FOUND, docTitle, slugOf, repo, markSvg, rasterize, GLYPH_ROWS } = ssr;
 
 const template = readFileSync(join(dist, "index.html"), "utf8");
 const site = (repo.site.url || "").replace(/\/$/, "");
@@ -127,14 +127,24 @@ for (const r of pages) {
   ]
     .filter(Boolean)
     .join("\n    ");
-  const body = render(r.path);
-  const html = template
-    .replace(/<title>[\s\S]*?<\/title>\s*/, "")
-    .replace(/<meta name="description"[^>]*>\s*/, "")
-    .replace("<!--head-->", head)
-    .replace('<div id="root"></div>', `<div id="root"${isMissing ? ' data-route="/404"' : ""}>${body}</div>`);
+  const pageHtml = (body) =>
+    template
+      .replace(/<title>[\s\S]*?<\/title>\s*/, "")
+      .replace(/<meta name="description"[^>]*>\s*/, "")
+      .replace("<!--head-->", head)
+      .replace('<div id="root"></div>', `<div id="root"${isMissing ? ' data-route="/404"' : ""}>${body}</div>`);
+  const html = pageHtml(render(r.path));
   const file = r.path === "/" ? "index.html" : isMissing ? "404.html" : `${r.path.slice(1)}.html`;
   writeFileSync(join(dist, file), html);
+  // Site experiment 1: one copy of the home page per arm, which the Worker serves at / for the
+  // visitor's arm. The arm is on <html>, so the page hydrates the same button it was served with.
+  if (r.path === "/") {
+    mkdirSync(join(dist, "ab"), { recursive: true });
+    for (const arm of CTA_ARMS) {
+      const armHtml = pageHtml(renderArm(r.path, arm)).replace("<html", `<html data-cta-arm="${arm}"`);
+      writeFileSync(join(dist, "ab", `home-${arm}.html`), armHtml);
+    }
+  }
 }
 
 /* ---------- files the pages link to: the paper, the deck, the figures, the ledger to verify ---------- */

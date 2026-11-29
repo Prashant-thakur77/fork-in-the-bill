@@ -53,9 +53,21 @@ API="http://localhost:$PORT"
 KEY_VAR="FLAGSMITH_API_KEY_localhost_$PORT"
 ADMIN_EMAIL=${ADMIN_EMAIL:-admin@forkbill.local}
 compose() { docker compose -f "$HERE/docker-compose.yml" --env-file "$HERE/.env" "$@"; }
+# SELFHOST_RUNTIME=k8s (set by selfhost/k8s/up.sh): Flagsmith already runs in Kubernetes from the official
+# Helm chart and is port-forwarded to $API; the one-off initialisation runs in its API pod.
+RUNTIME=${SELFHOST_RUNTIME:-compose}
+flagsmith_cli_in_server() {
+  if [ "$RUNTIME" = k8s ]; then
+    kubectl -n "${K8S_NAMESPACE:?}" exec "deploy/${K8S_API_DEPLOYMENT:?}" -- flagsmith "$@"
+  else
+    compose exec -T flagsmith flagsmith "$@"
+  fi
+}
 
-echo "== docker compose up"
-compose up -d --quiet-pull
+if [ "$RUNTIME" = compose ]; then
+  echo "== docker compose up"
+  compose up -d --quiet-pull
+fi
 printf 'waiting for %s/health/liveness/ ' "$API"
 for _ in $(seq 1 90); do
   if curl -fsS -o /dev/null "$API/health/liveness/" 2>/dev/null; then break; fi
@@ -88,7 +100,7 @@ curl_json() {
 
 if [ ! -f "$CREDS" ]; then
   echo "== first-run initialisation (flagsmith bootstrap)"
-  INIT=$(compose exec -T flagsmith flagsmith bootstrap 2>&1) || { echo "$INIT" >&2; die "flagsmith bootstrap failed"; }
+  INIT=$(flagsmith_cli_in_server bootstrap 2>&1) || { echo "$INIT" >&2; die "flagsmith bootstrap failed"; }
   grep -E '^(Superuser|Organisation|Project) ' <<<"$INIT" || true
   LINK=$(grep -o 'password-reset/confirm/[^ ]*' <<<"$INIT" | tail -1 || true)
   [ -n "$LINK" ] || die "no password reset link: the instance is already initialised but $CREDS is missing. Start over with: docker compose -f selfhost/docker-compose.yml down -v"

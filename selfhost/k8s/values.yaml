@@ -1,0 +1,45 @@
+# Values for Flagsmith's official Helm chart (flagsmith/flagsmith 0.85.0) that match selfhost/docker-compose.yml:
+# Flagsmith 2.295.2 (the same image, pinned by digest), Postgres, the task processor, and Experimentation on with
+# the Flagsmith database as the warehouse. Used by selfhost/k8s/up.sh on a local kind cluster.
+#
+# The chart's own `experimentation:` block deploys an ingestion service that needs Kafka or ClickHouse. It stays
+# off here: as in the compose file, SDK events go to the API itself and are stored in Postgres, which is what the
+# "Flagsmith database" warehouse connection reads. The warehouse secret is passed in by up.sh.
+
+api:
+  image:
+    # The combined image (API and dashboard in one), as in docker-compose.yml.
+    repository: docker.flagsmith.com/flagsmith/flagsmith
+    tag: "2.295.2@sha256:48905c664152d8ae2c843ec9cee72ff197e7caff6e91b959bb851a235915ea35"
+  separateApiAndFrontend: false
+  extraEnv:
+    EXPERIMENTATION_ENABLED: "true"
+    ALLOW_ADMIN_INITIATION_VIA_CLI: "true"
+    ADMIN_EMAIL: admin@forkbill.local
+    ORGANISATION_NAME: Fork in the Bill (self-hosted demo)
+    PROJECT_NAME: forkbill-selfhost-demo
+    FLAGSMITH_DOMAIN: localhost:8000
+    ENVIRONMENT: production
+  livenessProbe:
+    initialDelaySeconds: 20
+  readinessProbe:
+    initialDelaySeconds: 10
+
+frontend:
+  enabled: false
+
+taskProcessor:
+  enabled: true
+  image:
+    # The chart defaults this tag to its own appVersion, not to api.image.tag, so it is set here too.
+    tag: "2.295.2@sha256:48905c664152d8ae2c843ec9cee72ff197e7caff6e91b959bb851a235915ea35"
+
+# Events and experiment results in Postgres (needs the task processor).
+UsePostgresForAnalytics:
+  enabled: true
+
+devPostgresql:
+  enabled: true
+
+prometheus:
+  enabled: false

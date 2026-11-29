@@ -4,7 +4,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "forkbill-mcp@0.2.1"
+        "forkbill-mcp@0.3.0"
       ],
       "env": {
         "FLAGSMITH_SERVER_KEY": "${FLAGSMITH_SERVER_KEY:-}",
@@ -28,11 +28,16 @@
         "FORKBILL_STATE_DIR": "${FORKBILL_STATE_DIR:-}",
         "FORKBILL_APPROVAL_SECRET": "${FORKBILL_APPROVAL_SECRET:-}",
         "FORKBILL_APPROVAL_SECRET_FILE": "${FORKBILL_APPROVAL_SECRET_FILE:-}",
+        "FORKBILL_PROTECTED_ENVIRONMENTS": "${FORKBILL_PROTECTED_ENVIRONMENTS:-}",
         "FORKBILL_GITHUB_REPO": "${FORKBILL_GITHUB_REPO:-}",
         "FORKBILL_APPROVERS": "${FORKBILL_APPROVERS:-}",
         "FORKBILL_GITHUB_APPROVAL_MINUTES": "${FORKBILL_GITHUB_APPROVAL_MINUTES:-}",
         "FORKBILL_GH_BIN": "${FORKBILL_GH_BIN:-}"
       }
+    },
+    "flagsmith": {
+      "type": "http",
+      "url": "${FLAGSMITH_MCP_URL:-https://mcp.flagsmith.com}"
     }
   }
 }

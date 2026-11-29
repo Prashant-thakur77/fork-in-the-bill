@@ -9,6 +9,8 @@ export const INSTRUCTIONS = [
   "get_kill_switch, price_usage and explain_assignment send nothing to the experiment. explain_assignment and price_usage work with no Flagsmith key.",
   "To end an experiment: register_decision_rule before it starts, then get_experiment_results, evaluate_decision_rule and propose_rollout. These decide and propose; none of them changes a flag.",
   "After propose_rollout, stop and ask the person to run the approve command it returns at their own terminal. Never try to approve a proposal yourself. apply_rollout refuses until a valid approval for that exact proposal exists.",
+  "watch_experiment re-reads the results on an interval and writes the rollout proposal the first time the registered rule says ship; it never applies.",
+  "To change a flag (on or off, its value, or variant weights): propose_flag_change, then stop for the person's approval exactly as for a rollout; apply_flag_change refuses until then and refuses if the flag changed in the meantime.",
 ].join(" ");
 
 export const EXAMPLE_POLICY = {

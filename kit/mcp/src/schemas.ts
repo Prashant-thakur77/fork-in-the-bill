@@ -394,3 +394,84 @@ export const applyRolloutOutput = {
   verified: z.boolean().describe("True when Flagsmith reads back as the proposal said it would."),
   audit: z.object({ seq: z.number(), hash: z.string(), log: z.string() }),
 };
+
+// Approval-gated flag changes and the experiment watch ---------------------------------------
+
+const flagView = z.object({
+  enabled: z.boolean().nullable(),
+  value: z.union([z.string(), z.number(), z.boolean()]).nullable(),
+  weights: z.record(z.string(), z.number()).describe("Variant key to percentage."),
+});
+
+export const proposeFlagChangeInput = {
+  feature: z.string().min(1).describe("The feature's name in the project, for example routing_kill."),
+  enabled: z.boolean().optional().describe("Turn the feature on (true) or off (false) in this environment."),
+  value: z.union([z.string(), z.number(), z.boolean()]).optional().describe("The environment's own value for the feature."),
+  weights: z
+    .record(z.string(), z.number().int().min(0).max(100))
+    .optional()
+    .describe("For a multivariate feature: variant key to percentage. The rest of identities get the flag's own value."),
+  reason: z.string().max(500).optional().describe("Why, in a sentence; the approver reads it."),
+};
+
+export const proposeFlagChangeOutput = {
+  proposal_id: z.string(),
+  proposal_sha256: z.string(),
+  status: z.literal("awaiting_approval"),
+  environment: z.object({ name: z.string(), protected: z.boolean() }),
+  feature: z.string(),
+  before: flagView,
+  after: flagView,
+  request: z
+    .object({ method: z.literal("PATCH"), url: z.string(), body: z.record(z.string(), z.unknown()) })
+    .describe("The exact request apply_flag_change will send once a person approves. Nothing has been sent."),
+  summary: z.string(),
+  approve_command: z.string().describe("The command a person runs at a terminal to approve this change."),
+  proposal_file: z.string(),
+  audit,
+  note: z.string(),
+};
+
+export const applyFlagChangeInput = {
+  proposal_id: z.string().regex(/^fc-[0-9a-f]{16}$/).describe("The id propose_flag_change returned, fc- and 16 hex digits."),
+};
+
+export const applyFlagChangeOutput = {
+  proposal_id: z.string(),
+  proposal_sha256: z.string(),
+  summary: z.string(),
+  approval: z.object({ approver: z.string(), via: z.literal("tty"), approved_at: z.string(), expires_at: z.string(), evidence: z.string() }),
+  sent: z.object({ method: z.literal("PATCH"), url: z.string(), body: z.record(z.string(), z.unknown()) }),
+  before: flagView,
+  flag_after: flagView,
+  sdk_check: z.unknown(),
+  checks: z.record(z.string(), z.boolean()),
+  verified: z.boolean(),
+  audit: z.object({ seq: z.number(), hash: z.string(), log: z.string() }),
+};
+
+export const watchExperimentInput = {
+  experiment_id: experimentId,
+  rule_path: rulePath,
+  interval_seconds: z
+    .number()
+    .int()
+    .min(1)
+    .max(3600)
+    .default(360)
+    .describe("Time between polls. With refresh, at least 300: Flagsmith accepts one results refresh per 5 minutes."),
+  max_minutes: z.number().min(0).max(1440).default(60).describe("Stop watching after this long."),
+  refresh: z.boolean().default(true).describe("Ask Flagsmith to recompute the results before each poll."),
+};
+
+export const watchExperimentOutput = {
+  experiment_id: z.number(),
+  stopped: z.enum(["ship", "not_running", "time_limit"]),
+  polls: z.array(
+    z.object({ at: z.string(), results_as_of: z.string().nullable(), experiment_status: z.string(), outcome: z.string(), failing: z.array(z.string()) }),
+  ),
+  proposal_id: z.string().nullable(),
+  summary: z.string().nullable(),
+  approve_command: z.string().nullable(),
+  note: z.string(),
+};

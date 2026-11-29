@@ -25,6 +25,7 @@ import { format, money } from "../data/format";
 import { useTween } from "../data/useTween";
 import { prefersReducedMotion } from "../motion";
 import { JOURNEY_STEPS } from "../site/journeySteps";
+import { CTA, reportClick, reportSeen, servedArm } from "../site/heroCta";
 
 // The story page: hero, one task's journey, the split, the decision, the result so far, the
 // live strip, the exit. Everything else (prices, the agent, the rule, the receipt, the kit, the
@@ -75,7 +76,10 @@ function HeroSign({ lane }: { lane: HeroLane }) {
     const id = window.setInterval(() => setPhase((p) => (p === "word" ? "spend" : "word")), 4200);
     return () => window.clearInterval(id);
   }, [hasFig]);
-  const showFig = hasFig && (phase === "spend" || (typeof window !== "undefined" && prefersReducedMotion()));
+  // Read after hydration, so the first client render matches the prerendered page.
+  const [still, setStill] = useState(false);
+  useEffect(() => setStill(prefersReducedMotion()), []);
+  const showFig = hasFig && (phase === "spend" || still);
   const closed = !!fin && !!HERO_BATCH.ship && lane.key !== HERO_BATCH.ship;
   const figText = fin ? format(fin.cost_per_solve, "usd4") : money(spent);
   const figCaption = fin ? "Per solved task, final" : "Spent, live";
@@ -453,6 +457,29 @@ function Result() {
   );
 }
 
+/* ---------- the hero's main button: site experiment 1 (prereg/experiment-site-1.md) ---------- */
+
+function HeroMainButton({ open }: { open: boolean }) {
+  // The arm comes from the served HTML, so the first render already matches it.
+  const [arm] = useState(servedArm);
+  useEffect(() => {
+    if (arm) reportSeen(arm);
+  }, [arm]);
+  const onClick = arm ? () => reportClick(arm) : undefined;
+  if (arm === "use_it") {
+    return (
+      <Link to={CTA.use_it.to} className="btn btn-dark" data-cta="hero-main" data-arm="use_it" onClick={onClick} onAuxClick={onClick}>
+        {CTA.use_it.label} <span aria-hidden="true">→</span>
+      </Link>
+    );
+  }
+  return (
+    <Link to={CTA.control.to} className="btn btn-dark" data-cta="hero-main" data-arm={arm ?? undefined} onClick={onClick} onAuxClick={onClick}>
+      {open ? `Watch ${HERO_BATCH.label.toLowerCase()} live` : "Open the board"} <span aria-hidden="true">→</span>
+    </Link>
+  );
+}
+
 /* ---------- page ---------- */
 
 export default function Home() {
@@ -503,9 +530,7 @@ export default function Home() {
           </p>
           <Answer />
           <div className="cta-row">
-            <Link to="/live" className="btn btn-dark">
-              {open ? `Watch ${HERO_BATCH.label.toLowerCase()} live` : "Open the board"} <span aria-hidden="true">→</span>
-            </Link>
+            <HeroMainButton open={open} />
             <Link to="/results" className="btn btn-line">
               See the results
             </Link>

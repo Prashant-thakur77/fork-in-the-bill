@@ -1,0 +1,11 @@
+{
+  "forkbill_approval": 1,
+  "proposal_id": "rp-4756c48aa7437395",
+  "proposal_sha256": "4756c48aa7437395801ddbc9c96a727118c20aa39567ea4022c8a682405a47bb",
+  "decision": "approve",
+  "approver": "github:Prashant-thakur77",
+  "via": "tty",
+  "approved_at": "2026-11-29T10:43:51.654Z",
+  "expires_at": "2026-11-29T11:43:51.654Z",
+  "hmac_sha256": "96c7f85ca4194df6a95eef03984fc69dcf4a0f04319026e350f866bf86ecf057"
+}

@@ -1,11 +1,11 @@
 # Examples
 
-Ten runnable examples of putting an agent's model routing behind a Flagsmith experiment with
+Twelve runnable examples of putting an agent's model routing behind a Flagsmith experiment with
 the kit in this repository, and of ending that experiment once a person approves. Each one was
 run against a real self-hosted Flagsmith 2.295.2, examples 01 to 09 on 2026-11-27 and example 10
 on 2026-11-28, and what it printed is committed next to it in `output/`.
 
-None of them needs a Flagsmith Cloud account or a model API key, and none spends money.
+None of them needs a Flagsmith Cloud account or a model API key, and none spends money (example 11 also has an optional read-only pass against a Cloud project).
 
 | # | Example | What it shows | Command | Time | Real output |
 |---|---|---|---|---|---|
@@ -19,6 +19,8 @@ None of them needs a Flagsmith Cloud account or a model API key, and none spends
 | 08 | [Verify a run in CI](08-ci-verify-run/README.md) | The repository's `verify-run` action on the study's committed run, passing and failing | `examples/08-ci-verify-run/run.sh` | 9 s | [run.txt](08-ci-verify-run/output/run.txt) |
 | 09 | [Compare evaluation modes](09-compare-modes/README.md) | The same 200 identities get the same arm from the API, from local evaluation and through an Edge Proxy | `examples/09-compare-modes/run.sh` | 9 s (38 s with the proxy) | [run.txt](09-compare-modes/output/run.txt), [with the proxy](09-compare-modes/output/run-with-edge-proxy.txt) |
 | 10 | [Approval before rollout](10-approval-rollout/README.md) | An agent over MCP reads the results, applies a rule registered before the start, proposes End Experiment and is refused until a person approves at a terminal; then it applies and the flag is checked | `examples/10-approval-rollout/run.sh` | 36 s | [run.txt](10-approval-rollout/output/run.txt), [terminal](10-approval-rollout/output/approve-tty.typescript), [audit log](10-approval-rollout/output/audit.jsonl) |
+| 11 | [Flagsmith's MCP server and forkbill-mcp](11-flagsmith-mcp-and-forkbill/README.md) | One MCP client, two servers: Flagsmith's official MCP server inspects the flag and the experiment before, during and after; forkbill-mcp registers the rule, proposes and applies after a person approves. Also recorded read-only against the study's Flagsmith Cloud project | `examples/11-flagsmith-mcp-and-forkbill/run.sh` | | [self-hosted run](11-flagsmith-mcp-and-forkbill/output/selfhost/run.txt), [Cloud read](11-flagsmith-mcp-and-forkbill/output/cloud-read/run.txt) |
+| 12 | [Flag change after approval](12-flag-change-approval/README.md) | `watch_experiment` follows an experiment until the rule holds and drafts the rollout; then the kill switch is turned on and off, each change only after a person approves it | `examples/12-flag-change-approval/run.sh` | | [run on a clean GitHub runner](https://github.com/Prashant-thakur77/fork-in-the-bill/actions/workflows/e2e-flag-change.yml) |
 | | [Task transcripts](transcripts/README.md) | What a real task looks like: planner steps, worker answers, graded patch | none, they are rendered files | | [four tasks](transcripts/README.md) |
 
 Times are wall-clock on a 16-core Linux machine that was also running another job. The

@@ -131,7 +131,7 @@ const DRAFTS: Draft[] = [
     label: "Use it",
     title: "Use it in your project",
     description: "Step by step: put your own agent on a Flagsmith experiment with the forkbill kit or the MCP server, then the kit in detail.",
-    group: "more",
+    group: "main",
     menu: "use",
     blurb: "Step by step, then in detail",
   },

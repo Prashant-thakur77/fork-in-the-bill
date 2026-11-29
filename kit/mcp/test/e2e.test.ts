@@ -27,6 +27,7 @@ test("the built server over stdio: list the tools, run a task through them again
 
     const tools = (await client.listTools()).tools.map((t) => t.name).sort();
     assert.deepEqual(tools, [
+      "apply_flag_change",
       "apply_rollout",
       "evaluate_decision_rule",
       "explain_assignment",
@@ -34,9 +35,11 @@ test("the built server over stdio: list the tools, run a task through them again
       "get_kill_switch",
       "get_routing_policy",
       "price_usage",
+      "propose_flag_change",
       "propose_rollout",
       "register_decision_rule",
       "report_outcome",
+      "watch_experiment",
     ]);
 
     const call = async (name: string, args: Record<string, unknown> = {}): Promise<Record<string, any>> => {

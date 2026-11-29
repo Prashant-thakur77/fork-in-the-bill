@@ -1,0 +1,80 @@
+name: Flagsmith experiment decision
+description: Read a Flagsmith experiment's results and apply a pre-registered decision rule. Read-only; writes a job summary and sets the outcome.
+author: Fork in the Bill
+
+inputs:
+  api-url:
+    description: Flagsmith Admin API base URL, e.g. https://api.flagsmith.com/api/v1/ or http://localhost:8000 (/api/v1 is added if missing)
+    required: true
+  admin-key:
+    description: An organisation (Admin API) key. Masked in the log; only used for GET requests.
+    required: true
+  environment-key:
+    description: The environment's key (the one the experiment lives in). Masked in the log.
+    required: true
+  experiment-id:
+    description: The Flagsmith experiment id.
+    required: true
+  rule-file:
+    description: Path to the decision rule (forkbill rule format, see README.md).
+    required: true
+  expected-rule-sha256:
+    description: The rule file's registered sha256. When set, a changed rule file fails the step instead of being applied.
+    required: false
+    default: ""
+  fail-on-keep:
+    description: Fail the step when the rule keeps control.
+    required: false
+    default: "false"
+  forkbill-version:
+    description: Version of the forkbill npm package that evaluates the rule.
+    required: false
+    default: "0.2.0"
+
+outputs:
+  outcome:
+    description: '"ship" or "keep"'
+    value: ${{ steps.decide.outputs.outcome }}
+  rollout:
+    description: The variant key the rule ships, or the control key it keeps.
+    value: ${{ steps.decide.outputs.rollout }}
+  rule-sha256:
+    description: The sha256 of the rule file that was applied.
+    value: ${{ steps.decide.outputs.rule-sha256 }}
+
+runs:
+  using: composite
+  steps:
+    - name: mask keys
+      shell: bash
+      env:
+        ADMIN_KEY: ${{ inputs.admin-key }}
+        ENV_KEY: ${{ inputs.environment-key }}
+      run: |
+        echo "::add-mask::$ADMIN_KEY"
+        echo "::add-mask::$ENV_KEY"
+    - name: install the rule engine
+      shell: bash
+      env:
+        VERSION: ${{ inputs.forkbill-version }}
+      run: |
+        dir="$RUNNER_TEMP/flagsmith-decision"
+        mkdir -p "$dir"
+        cp "$GITHUB_ACTION_PATH/decide.mjs" "$dir/decide.mjs"
+        printf '{"name":"flagsmith-decision-run","private":true,"type":"module"}\n' >"$dir/package.json"
+        npm install --prefix "$dir" --no-audit --no-fund --silent "forkbill@$VERSION"
+    - name: decide
+      id: decide
+      shell: bash
+      env:
+        INPUT_API_URL: ${{ inputs.api-url }}
+        INPUT_ADMIN_KEY: ${{ inputs.admin-key }}
+        INPUT_ENVIRONMENT_KEY: ${{ inputs.environment-key }}
+        INPUT_EXPERIMENT_ID: ${{ inputs.experiment-id }}
+        INPUT_RULE_FILE: ${{ inputs.rule-file }}
+        INPUT_EXPECTED_RULE_SHA256: ${{ inputs.expected-rule-sha256 }}
+        INPUT_FAIL_ON_KEEP: ${{ inputs.fail-on-keep }}
+      run: |
+        case "$INPUT_RULE_FILE" in /*) ;; *) INPUT_RULE_FILE="$GITHUB_WORKSPACE/$INPUT_RULE_FILE" ;; esac
+        export INPUT_RULE_FILE
+        node "$RUNNER_TEMP/flagsmith-decision/decide.mjs"

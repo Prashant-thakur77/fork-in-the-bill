@@ -1,0 +1,202 @@
+name: e2e-k8s
+
+# Track 03 on Kubernetes, end to end on a clean runner: a kind cluster, Flagsmith 2.295.2 from Flagsmith's official
+# Helm chart (selfhost/k8s/values.yaml), the starter's pre-registered experiment with simulated visitors, the
+# decision computed by the flagsmith-decision Action (read-only) and applied with selfhost/k8s/up.sh --decide, then
+# checks that the experiment completed with that rollout and that a new identity gets the winner.
+# Self-hosted only: every key is generated inside the job; no secret and no Flagsmith Cloud call.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "selfhost/**"
+      - "flagsmith/lib.sh"
+      - ".github/actions/flagsmith-decision/**"
+      - ".github/workflows/e2e-k8s.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "41 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-k8s-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  KIND_VERSION: "v0.24.0"
+  HELM_VERSION: "v3.16.4"
+  FLAGSMITH_CLI_VERSION: "2.0.0"
+  FLAGSMITH_CLI_SHA256: "7f7cf6f67682b369dbb33c6f7a11e5edb558397b26852409c46f931236aed179"
+
+jobs:
+  k8s:
+    name: Flagsmith via Helm on kind, experiment decided and rolled out
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      LOGS: ${{ github.workspace }}/e2e-logs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: kind, Helm and the Flagsmith CLI (pinned)
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          curl -fsSL -o "$tmp/kind" "https://kind.sigs.k8s.io/dl/${KIND_VERSION}/kind-linux-amd64"
+          sudo install -m 755 "$tmp/kind" /usr/local/bin/kind
+          curl -fsSL -o "$tmp/helm.tgz" "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz"
+          tar -xzf "$tmp/helm.tgz" -C "$tmp"
+          sudo install -m 755 "$tmp/linux-amd64/helm" /usr/local/bin/helm
+          curl -fsSL -o "$tmp/cli.tgz" "https://github.com/Flagsmith/flagsmith-cli/releases/download/v${FLAGSMITH_CLI_VERSION}/flagsmith_${FLAGSMITH_CLI_VERSION}_linux_amd64.tar.gz"
+          echo "${FLAGSMITH_CLI_SHA256}  $tmp/cli.tgz" | sha256sum -c -
+          tar -xzf "$tmp/cli.tgz" -C "$tmp"
+          sudo install -m 755 "$tmp/flagsmith" /usr/local/bin/flagsmith
+          kind version; helm version --short; kubectl version --client; flagsmith --version
+
+      - name: up (kind, Helm chart, bootstrap, provisioning, simulated visitors, outcome)
+        run: |
+          set -euo pipefail
+          mkdir -p "$LOGS"
+          selfhost/k8s/up.sh 2>&1 | tee "$LOGS/up.log"
+
+      - name: state before the decision
+        run: |
+          set -euo pipefail
+          state=$(curl -fsS http://localhost:8080/api/state)
+          echo "$state" | jq . >"$LOGS/state-before-decide.json"
+          jq -e '.decision.state == "roll_out" or .decision.state == "keep_control"' <<<"$state" >/dev/null \
+            || { echo "no outcome: $(jq -c .decision <<<"$state")"; exit 1; }
+          jq -e '.registration.matches == true' <<<"$state" >/dev/null \
+            || { echo "registration hash does not match the experiment's"; exit 1; }
+          jq -e '.experiment.status == "running"' <<<"$state" >/dev/null
+          echo "outcome before decide: $(jq -r '.decision.state + " - " + .decision.headline' <<<"$state")"
+
+      - name: keys and experiment for the decision action (masked)
+        run: |
+          set -euo pipefail
+          admin=$(sed -n 's/^FLAGSMITH_ADMIN_KEY=//p' selfhost/.state/starter.env)
+          envkey=$(sed -n 's/^FLAGSMITH_ENVIRONMENT_KEY=//p' selfhost/.state/starter.env)
+          echo "::add-mask::$admin"
+          echo "::add-mask::$envkey"
+          {
+            echo "FS_URL=http://localhost:8000/api/v1/"
+            echo "FS_ADMIN_KEY=$admin"
+            echo "FS_ENV_KEY=$envkey"
+            echo "FS_EXPERIMENT_ID=$(jq -r .experiment.id "$LOGS/state-before-decide.json")"
+            echo "RULE_SHA256=$(sha256sum selfhost/k8s/decision-rule.forkbill.json | cut -d' ' -f1)"
+          } >>"$GITHUB_ENV"
+
+      - name: flagsmith-decision action (read-only) on the same experiment
+        id: rule
+        uses: ./.github/actions/flagsmith-decision
+        with:
+          api-url: ${{ env.FS_URL }}
+          admin-key: ${{ env.FS_ADMIN_KEY }}
+          environment-key: ${{ env.FS_ENV_KEY }}
+          experiment-id: ${{ env.FS_EXPERIMENT_ID }}
+          rule-file: selfhost/k8s/decision-rule.forkbill.json
+          expected-rule-sha256: ${{ env.RULE_SHA256 }}
+
+      - name: the action agrees with the starter's own decision
+        env:
+          OUTCOME: ${{ steps.rule.outputs.outcome }}
+          ROLLOUT: ${{ steps.rule.outputs.rollout }}
+        run: |
+          starter=$(jq -r .decision.state "$LOGS/state-before-decide.json")
+          echo "starter: $starter; flagsmith-decision action: $OUTCOME $ROLLOUT" | tee "$LOGS/decision-action.txt"
+          case "$starter" in
+            roll_out) [ "$OUTCOME" = ship ] && [ "$ROLLOUT" = free_trial ] ;;
+            keep_control) [ "$OUTCOME" = keep ] ;;
+            *) false ;;
+          esac || { echo "the action's outcome differs from the starter's decision"; exit 1; }
+
+      - name: decide (selfhost/k8s/up.sh --decide)
+        run: selfhost/k8s/up.sh --decide 2>&1 | tee "$LOGS/decide.log"
+
+      - name: assert the decision and the flag
+        run: |
+          set -euo pipefail
+          app=http://localhost:8080
+          fs=http://localhost:8000
+          before=$(cat "$LOGS/state-before-decide.json")
+          outcome=$(jq -r .decision.state <<<"$before")
+          variant=$(jq -r .registration.variant <<<"$before")
+
+          # 1. Flagsmith's reply to the complete call: completed, with the rule's rollout decision.
+          reply=$(grep '^{' "$LOGS/decide.log" | tail -1)
+          echo "complete reply: $reply"
+          jq -e '.status == "completed" and .ended_at != null' <<<"$reply" >/dev/null \
+            || { echo "experiment not completed"; exit 1; }
+          if [ "$outcome" = roll_out ]; then
+            want_id=$(jq -r --arg v "$variant" '.flag.variants[$v]' selfhost/.state/starter/provision.json)
+            jq -e --arg id "$want_id" '.rollout_decision == "variant" and (.rollout_variant | tostring) == $id' <<<"$reply" >/dev/null \
+              || { echo "expected rollout of $variant (option $want_id)"; exit 1; }
+            want=$(jq -r --arg v "$variant" '.flag.variants[] | select(.key == $v) | .value' selfhost/starter/experiment.json)
+          else
+            jq -e '.rollout_decision == "control"' <<<"$reply" >/dev/null \
+              || { echo "expected rollout_decision control"; exit 1; }
+            want=$(jq -r .flag.control selfhost/starter/experiment.json)
+          fi
+          echo "rule outcome $outcome; the flag should now serve \"$want\""
+
+          # 2. The Admin API view through the sample app: completed, decision recorded.
+          for _ in $(seq 1 30); do
+            state=$(curl -fsS "$app/api/state")
+            jq -e '.experiment.status == "completed" and .decision.state == "ended"' <<<"$state" >/dev/null && break
+            sleep 3
+          done
+          echo "$state" | jq . >"$LOGS/state-after-decide.json"
+          jq -e '.experiment.status == "completed" and .experiment.rollout_decision != null and .decision.state == "ended"' <<<"$state" >/dev/null \
+            || { echo "Admin API does not show a completed experiment: $(jq -c .experiment <<<"$state")"; exit 1; }
+
+          # 3. A visitor Flagsmith has never seen gets the outcome, through the API and the sample app.
+          client_key=$(sed -n 's/^FLAGSMITH_ENVIRONMENT_KEY=//p' selfhost/.state/starter.env)
+          api_ok=0 page_ok=0
+          for i in $(seq 1 30); do
+            id="e2e-k8s-new-$(openssl rand -hex 6)"
+            got_api=$(curl -fsS -H "X-Environment-Key: $client_key" "$fs/api/v1/identities/?identifier=$id" \
+              | jq -r '.flags[] | select(.feature.name == "signup_button") | .feature_state_value')
+            got_page=$(curl -fsS "$app/" | sed -n 's/.*id="cta">\([^<]*\)<\/button>.*/\1/p')
+            echo "try $i: identity $id gets \"$got_api\" from the API; a new browser visitor sees \"$got_page\""
+            [ "$got_api" = "$want" ] && api_ok=1
+            [ "$got_page" = "$want" ] && page_ok=1
+            [ $api_ok = 1 ] && [ $page_ok = 1 ] && break
+            sleep 3
+          done
+          [ $api_ok = 1 ] || { echo "the API does not serve \"$want\" to a new identity"; exit 1; }
+          [ $page_ok = 1 ] || { echo "the sample app does not show \"$want\" to a new visitor"; exit 1; }
+          echo "E2E-K8S PASSED: Flagsmith via Helm; experiment completed with rollout_decision=$(jq -r .rollout_decision <<<"$reply"); new identities get \"$want\""
+
+      - name: cluster state and logs
+        if: always()
+        run: |
+          mkdir -p "$LOGS"
+          kubectl -n forkbill get pods -o wide >"$LOGS/pods.txt" 2>&1 || true
+          kubectl -n forkbill get events --sort-by=.lastTimestamp >"$LOGS/events.txt" 2>&1 || true
+          for d in flagsmith-api flagsmith-task-processor starter-app; do
+            kubectl -n forkbill logs "deploy/$d" --all-containers --tail=2000 >"$LOGS/$d.log" 2>&1 || true
+          done
+          kubectl -n forkbill logs job/starter-provision >"$LOGS/starter-provision.log" 2>&1 || true
+          cp selfhost/.state/k8s-pf-*.log "$LOGS/" 2>/dev/null || true
+          # keys never leave the job: scrub the API key, the server key and the environment key from the logs
+          if [ -f selfhost/.state/starter.env ]; then
+            for v in FLAGSMITH_ADMIN_KEY FLAGSMITH_SERVER_KEY FLAGSMITH_ENVIRONMENT_KEY STARTER_WEBHOOK_SECRET; do
+              s=$(sed -n "s/^$v=//p" selfhost/.state/starter.env)
+              [ -n "$s" ] && grep -rlF -- "$s" "$LOGS" | xargs -r sed -i "s/$s/[$v]/g"
+            done
+          fi
+
+      - name: upload logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-k8s-logs
+          path: e2e-logs/
+          if-no-files-found: warn
+
+      - name: tear down
+        if: always()
+        run: selfhost/k8s/down.sh || true

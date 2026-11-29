@@ -9,7 +9,6 @@ import { Footer } from "./Footer";
 import { routeFor } from "./routes";
 import { PartContext } from "./ui";
 import { chainage, initSmoothScroll } from "./scroll";
-import { initPointerFx } from "./fx";
 import Home from "../pages/Home";
 import Live from "../pages/Live";
 import HowItWorks from "../pages/HowItWorks";
@@ -145,10 +144,9 @@ function Page() {
 export function Site({ path }: { path: string }) {
   // One smooth-scroll loop and one set of pointer effects for the whole site, on capable devices only.
   useEffect(() => {
+    // The normal system cursor only: no cursor marker, magnetic buttons or tilt effects.
     const stopScroll = initSmoothScroll();
-    const stopFx = initPointerFx();
     return () => {
-      stopFx();
       stopScroll();
     };
   }, []);

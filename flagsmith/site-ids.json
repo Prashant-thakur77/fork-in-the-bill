@@ -1,0 +1,14 @@
+{
+  "api_url": "https://api.flagsmith.com",
+  "features": {
+    "site_home_cta": 310411
+  },
+  "variants": {
+    "site_home_cta": {
+      "use_it": 40626
+    }
+  },
+  "metrics": {
+    "site_hero_click": 2848
+  }
+}

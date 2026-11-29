@@ -102,8 +102,8 @@ export default function Paper() {
 
       <section className="paper-two" aria-labelledby="limits-h">
         <div>
-          <p className="eyebrow-sign">Limits</p>
-          <Kinetic id="limits-h" text="What the paper says it cannot claim" />
+          <p className="eyebrow-sign">Scope</p>
+          <Kinetic id="limits-h" text="What the evidence covers" />
           <Blocks blocks={P.limits} base="" />
         </div>
         <div>

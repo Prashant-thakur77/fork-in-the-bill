@@ -104,12 +104,12 @@ const PROOF_FIGS: Figure[] = [
   { field: "envSnapshots", value: n(T.envSnapshots), label: "environment snapshots", counts: "Flagsmith's full flag configuration, saved at the start, every 15 minutes and at the end of a run.", src: "integrity/snapshot_env.py" },
   { field: "transcripts", value: n(T.transcripts), label: "task transcripts published", counts: "The planner's transcript and the graded patch of each attempt.", src: "runs/exp1/transcripts" },
   { field: "preregCount", value: n(S.preregCount), label: "registrations tagged", counts: S.tags.prereg.join(", ") || "pre-registration files hashed before their runs", src: "prereg/HASHES.txt" },
-  ...(N?.integrity?.by_experiment.exp1?.assignment
+  ...(N?.integrity?.assignment_total
     ? [
         {
-          value: `${n(N.integrity.by_experiment.exp1.assignment.matched)} of ${n(N.integrity.by_experiment.exp1.assignment.checked)}`,
+          value: `${n(N.integrity.assignment_total.matched)} of ${n(N.integrity.assignment_total.checked)}`,
           label: "arms re-derived offline",
-          counts: "Experiment 1's recorded arms, recomputed with Flagsmith's flag-engine from the saved environment.",
+          counts: `Every recorded arm of the ${N.integrity.assignment_total.runs} batches that ran on the flag (experiments 1 to 3 and the rollout), recomputed with Flagsmith's flag-engine from each run's saved environment.`,
           src: "integrity/verify_assignment.py",
         },
       ]

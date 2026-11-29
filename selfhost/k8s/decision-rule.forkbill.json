@@ -1,0 +1,10 @@
+{
+  "$comment": "registration.md's rule in the forkbill rule format, for the flagsmith-decision GitHub Action. Ship free_trial if Flagsmith's chance_to_win for signup is at least 0.95. The guardrail and no-loss conditions are on the same metric and lenient, so they never change the registered outcome here.",
+  "forkbill_rule": 1,
+  "name": "starter: roll out free_trial if chance_to_win for signup is at least 0.95",
+  "control": "control",
+  "treatment": "free_trial",
+  "primary": { "metric": "signup", "min_chance_to_win": 0.95 },
+  "guardrail": { "metric": "signup", "margin": 0.2, "min_probability": 0.9, "prior": [1, 1] },
+  "no_guardrail_loss": { "metric": "signup", "losing_below": 0.05 }
+}

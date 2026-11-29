@@ -139,6 +139,7 @@ export const ROLLOUT_ENV = {
   approvers: ["FORKBILL_APPROVERS"],
   ghBin: ["FORKBILL_GH_BIN"],
   githubMinutes: ["FORKBILL_GITHUB_APPROVAL_MINUTES"],
+  protectedEnvironments: ["FORKBILL_PROTECTED_ENVIRONMENTS"],
 } as const;
 
 export interface RolloutConfig {
@@ -153,6 +154,8 @@ export interface RolloutConfig {
   stateDir: string;
   /** Approval by GitHub issue comment: off when null. */
   github: { repo: string; approvers: string[]; bin: string; lifetimeMinutes: number } | null;
+  /** Environment names whose flag changes need the name typed at approval. */
+  protectedEnvironments: string[];
 }
 
 /** Read the rollout settings. Throws `ConfigError` naming the variable, never a value. */
@@ -183,6 +186,10 @@ export function loadRolloutConfig(env: Env, home: string): RolloutConfig {
     flagsmithBin: read(env, ROLLOUT_ENV.flagsmithBin) ?? "flagsmith",
     environment: read(env, ROLLOUT_ENV.environment),
     stateDir: read(env, ROLLOUT_ENV.stateDir) ?? `${home.replace(/\/$/, "")}/.forkbill`,
+    protectedEnvironments: (read(env, ROLLOUT_ENV.protectedEnvironments) ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
   };
 }
 

@@ -31,3 +31,4 @@ export { resolveApprover, runApprove, type ApproveIo, type IdentitySource } from
 export { findApproval, GitHub, GitHubError, type IssueComment } from "./github.js";
 export type { ApprovalInfo } from "./rollout.js";
 export { loadPricingTable, parsePricingTable, PricingError, type PricingTable } from "./pricing.js";
+export { FlagChanges, loadFlagChange, renderFlagChange, type FlagChangeInput, type StoredFlagChange } from "./flagchange.js";

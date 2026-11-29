@@ -5466,7 +5466,7 @@
     ],
     "seed": 20260201
   },
-  "generated_at": "2026-11-29T10:21:44+00:00",
+  "generated_at": "2026-11-29T18:30:04+00:00",
   "integrity": {
     "assignment": {
       "checked": 146,
@@ -5835,12 +5835,12 @@
   "scale": {
     "env_snapshots": 122,
     "events_sent": 1495,
-    "examples": 10,
+    "examples": 12,
     "languages": 8,
     "ledger_records": 1313,
     "model_calls": 6344,
     "npm_packages": 2,
-    "prereg_tags": 4,
+    "prereg_tags": 6,
     "repos": 67,
     "task_attempts": 472,
     "task_attempts_by_batch": {
@@ -5913,9 +5913,9 @@
       "output": 2297197
     },
     "transcripts": 434,
-    "unit_tests": 523,
-    "unit_tests_python": 279,
-    "unit_tests_ts": 244
+    "unit_tests": 567,
+    "unit_tests_python": 296,
+    "unit_tests_ts": 271
   },
   "skill": {
     "naive_whole_job": 8178,
@@ -5952,7 +5952,7 @@
     "usd_all_runs": 0.1766151,
     "usd_if_uncached": 0.53112
   },
-  "source_commit": "9fb0724cf87a20791a032ec13e8f17cab24b48b4",
+  "source_commit": "4f3c7eec63209fababb8227dd75601e22ba1dc80",
   "spend": {
     "by_experiment": {
       "dryrun-control": 0.145731,

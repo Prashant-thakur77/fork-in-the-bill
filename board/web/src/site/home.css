@@ -107,8 +107,14 @@
 .result-head {
   display: grid;
   gap: 16px;
-  justify-items: start;
-  max-width: 880px;
+  justify-items: center;
+  max-width: 1000px;
+  margin-inline: auto;
+  text-align: center;
+}
+.result-head > .result-replicated,
+.result-head > .result-caveat {
+  text-align: left;
 }
 .result-head > h2 {
   font-weight: 900;

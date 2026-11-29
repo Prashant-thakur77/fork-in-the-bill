@@ -1,5 +1,6 @@
 import type { FlagChange, StoredFlagChange } from "./flags";
 import type { Snapshot } from "./payload";
+import { emptyCounts, isArm, type CtaArm, type CtaCounts } from "./sitecta";
 
 export interface StoredSnapshot {
   snapshot: Snapshot;
@@ -38,6 +39,14 @@ export interface Store {
    * since `sinceSeconds`, this one included. Records older than `pruneBeforeSeconds` are deleted.
    */
   waitlistAttempt(key: string, nowSeconds: number, sinceSeconds: number, pruneBeforeSeconds: number): Promise<number>;
+  /** Records a visitor's exposure in site experiment 1; false when one was already recorded. */
+  siteAbExpose(vid: string, arm: CtaArm, nowSeconds: number): Promise<boolean>;
+  /** Records an exposed visitor's first click on the arm it saw; false when not exposed to it or already clicked. */
+  siteAbClick(vid: string, arm: CtaArm, nowSeconds: number): Promise<boolean>;
+  /** Removes a visitor's row, when Flagsmith did not accept its exposure (the next view tries again). */
+  siteAbForget(vid: string): Promise<void>;
+  /** Exposed visitors and first clicks per arm. */
+  siteAbCounts(): Promise<CtaCounts>;
 }
 
 export const HISTORY_LIMIT = 100;
@@ -209,6 +218,35 @@ export class D1Store implements Store {
     ]);
     return results[2]?.results[0]?.n ?? 1;
   }
+
+  async siteAbExpose(vid: string, arm: CtaArm, nowSeconds: number): Promise<boolean> {
+    const r = await this.db
+      .prepare("INSERT INTO site_ab (vid, arm, exposed_at) VALUES (?, ?, ?) ON CONFLICT (vid) DO NOTHING")
+      .bind(vid, arm, nowSeconds)
+      .run();
+    return (r.meta.changes ?? 0) === 1;
+  }
+
+  async siteAbClick(vid: string, arm: CtaArm, nowSeconds: number): Promise<boolean> {
+    const r = await this.db
+      .prepare("UPDATE site_ab SET clicked_at = ? WHERE vid = ? AND arm = ? AND exposed_at IS NOT NULL AND clicked_at IS NULL")
+      .bind(nowSeconds, vid, arm)
+      .run();
+    return (r.meta.changes ?? 0) === 1;
+  }
+
+  async siteAbForget(vid: string): Promise<void> {
+    await this.db.prepare("DELETE FROM site_ab WHERE vid = ?").bind(vid).run();
+  }
+
+  async siteAbCounts(): Promise<CtaCounts> {
+    const { results } = await this.db
+      .prepare("SELECT arm, COUNT(*) AS exposed, COUNT(clicked_at) AS clicked FROM site_ab WHERE exposed_at IS NOT NULL GROUP BY arm")
+      .all<{ arm: string; exposed: number; clicked: number }>();
+    const out = emptyCounts();
+    for (const r of results) if (isArm(r.arm)) out[r.arm] = { exposed: r.exposed, clicked: r.clicked };
+    return out;
+  }
 }
 
 /** In-memory store with the same semantics, used by the tests. */
@@ -278,5 +316,34 @@ export class MemoryStore implements Store {
     for (let i = this.attempts.length - 1; i >= 0; i--) if (this.attempts[i]!.at < pruneBeforeSeconds) this.attempts.splice(i, 1);
     this.attempts.push({ key, at: nowSeconds });
     return this.attempts.filter((a) => a.key === key && a.at >= sinceSeconds).length;
+  }
+
+  /** Site experiment 1 rows, exposed to tests only. */
+  readonly siteAb = new Map<string, { arm: CtaArm; exposed_at: number; clicked_at: number | null }>();
+
+  async siteAbExpose(vid: string, arm: CtaArm, nowSeconds: number): Promise<boolean> {
+    if (this.siteAb.has(vid)) return false;
+    this.siteAb.set(vid, { arm, exposed_at: nowSeconds, clicked_at: null });
+    return true;
+  }
+
+  async siteAbClick(vid: string, arm: CtaArm, nowSeconds: number): Promise<boolean> {
+    const r = this.siteAb.get(vid);
+    if (!r || r.arm !== arm || r.clicked_at !== null) return false;
+    r.clicked_at = nowSeconds;
+    return true;
+  }
+
+  async siteAbForget(vid: string): Promise<void> {
+    this.siteAb.delete(vid);
+  }
+
+  async siteAbCounts(): Promise<CtaCounts> {
+    const out = emptyCounts();
+    for (const r of this.siteAb.values()) {
+      out[r.arm].exposed += 1;
+      if (r.clicked_at !== null) out[r.arm].clicked += 1;
+    }
+    return out;
   }
 }
