@@ -5207,6 +5207,73 @@
     },
     "unassigned_exclusions": 0
   },
+  "flagsmith_overhead": {
+    "agreement": {
+      "checked": 60,
+      "matched": 60
+    },
+    "client": "laptop, India, mobile network",
+    "document_fetch_ms": {
+      "max": 104.49752098065801,
+      "mean": 73.27309200384964,
+      "n": 3,
+      "p50": 58.09785801102407,
+      "p90": 104.49752098065801,
+      "p99": 104.49752098065801
+    },
+    "label": "measured on 2026-11-29 from one client; not part of any registered analysis",
+    "local_evaluation_ms": {
+      "max": 6.33399,
+      "mean": 0.0366656437,
+      "n": 20000,
+      "p50": 0.033536,
+      "p90": 0.051979,
+      "p99": 0.065153
+    },
+    "measured_at": "2026-11-29T06:13:31+00:00",
+    "model_cost_usd": 0.0,
+    "per_task": {
+      "local_ms": 0.067072,
+      "local_share_of_median_task_pct": 2.5660036650636795e-05,
+      "remote_call_share_of_median_task_pct": 0.032175101288068,
+      "remote_ms": 168.2030640076846,
+      "remote_share_of_median_task_pct": 0.064350202576136
+    },
+    "remote_calls_per_task": 2,
+    "remote_environment_flags_ms": {
+      "max": 122.2160059842281,
+      "mean": 54.87602584049455,
+      "n": 200,
+      "p50": 52.71462199743837,
+      "p90": 60.59607202769257,
+      "p99": 98.77030900679529
+    },
+    "remote_identity_ms": {
+      "max": 122.21938002039678,
+      "mean": 86.1903252506939,
+      "n": 60,
+      "p50": 84.1015320038423,
+      "p90": 91.5458649978973,
+      "p99": 122.21938002039678
+    },
+    "source_file": "latency-20261129T061331Z.json",
+    "tasks": {
+      "cost_mean_usd": 0.04789325730496454,
+      "n": 423,
+      "runs": [
+        "exp1",
+        "rollout",
+        "exp2",
+        "exp3"
+      ],
+      "seconds_mean": 455.7476690307328,
+      "seconds_median": 261.387
+    },
+    "versions": {
+      "flagsmith": "6.7.0",
+      "flagsmith-flag-engine": "11.1.2"
+    }
+  },
   "frontier": {
     "added_after_exp1": true,
     "arms": {
@@ -5399,7 +5466,7 @@
     ],
     "seed": 20260201
   },
-  "generated_at": "2026-11-29T05:34:11+00:00",
+  "generated_at": "2026-11-29T06:17:28+00:00",
   "integrity": {
     "assignment": {
       "checked": 146,
@@ -5841,8 +5908,8 @@
       "output": 2297197
     },
     "transcripts": 434,
-    "unit_tests": 517,
-    "unit_tests_python": 274,
+    "unit_tests": 518,
+    "unit_tests_python": 275,
     "unit_tests_ts": 243
   },
   "skill": {
@@ -5854,7 +5921,7 @@
     "tokenizer": "cl100k_base",
     "whole_job": 4675
   },
-  "source_commit": "0135d30c4a459bf591a64956cca71872f4eda9e4",
+  "source_commit": "54d1cf310159994a44ba61d314035d9efc281dea",
   "spend": {
     "by_experiment": {
       "dryrun-control": 0.145731,

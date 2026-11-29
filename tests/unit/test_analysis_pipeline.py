@@ -357,3 +357,35 @@ def test_routing_digest_ignores_other_flags_and_sees_weights(tmp_path: Path) -> 
     a, b, c = (routing_config_digest(p) for p in paths)
     assert a == b
     assert a != c
+
+
+def test_flagsmith_overhead_sets_latency_against_task_time(tmp_path: Path) -> None:
+    from analysis.analyse import flagsmith_overhead
+
+    assert flagsmith_overhead(tmp_path, [{"seconds": 10, "usd": 0.1}], ["exp1"]) is None
+    lat = {
+        "measured_at": "2026-11-29T06:13:31+00:00",
+        "client": "test",
+        "versions": {},
+        "remote_environment_flags_ms": {"p50": 50.0},
+        "remote_identity_ms": {"p50": 80.0},
+        "document_fetch_ms": {"p50": 60.0},
+        "local_evaluation_ms": {"p50": 0.04},
+        "agreement": {"checked": 3, "matched": 3, "note": "x"},
+        "remote_calls_per_task": 2,
+    }
+    (tmp_path / "latency-20261129T000000Z.json").write_text(json.dumps({**lat, "remote_identity_ms": {"p50": 1.0}}))
+    (tmp_path / "latency-20261129T061331Z.json").write_text(json.dumps(lat))
+    rows = [{"seconds": s, "usd": u} for s, u in ((100, 0.1), (200, 0.2), (400, 0.3))]
+    out = flagsmith_overhead(tmp_path, rows, ["exp1"])
+    assert out is not None
+    assert out["source_file"] == "latency-20261129T061331Z.json"  # the newest measurement
+    assert out["label"].startswith("measured on 2026-11-29 from one client")
+    assert out["tasks"]["seconds_median"] == 200.0 and out["tasks"]["n"] == 3
+    assert round(out["tasks"]["cost_mean_usd"], 6) == 0.2
+    assert out["per_task"]["remote_ms"] == 160.0
+    assert round(out["per_task"]["remote_share_of_median_task_pct"], 6) == 0.08  # 160 ms of 200 s
+    assert round(out["per_task"]["remote_call_share_of_median_task_pct"], 6) == 0.04
+    assert round(out["per_task"]["local_ms"], 6) == 0.08
+    assert out["model_cost_usd"] == 0.0
+    assert out["agreement"] == {"checked": 3, "matched": 3}

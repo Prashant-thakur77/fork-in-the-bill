@@ -77,6 +77,15 @@ These are sent per task by `harness/events.py`, using the same identifier as the
   "rollout": {"n": 0, "cost_mean": 0, "solve_rate": 0},
   "exp2": {"...": "same shape as exp1"},
   "exp3": {"...": "same shape as exp1"},
+  "flagsmith_overhead": {"label": "measured on <date> from one client; not part of any registered analysis",
+                         "source_file": "latency-<stamp>.json", "measured_at": "...", "client": "...", "versions": {},
+                         "remote_environment_flags_ms": LAT, "remote_identity_ms": LAT, "document_fetch_ms": LAT,
+                         "local_evaluation_ms": LAT, "agreement": {"checked": 0, "matched": 0}, "remote_calls_per_task": 2,
+                         "tasks": {"runs": ["exp1", "rollout", "exp2", "exp3"], "n": 0, "seconds_median": 0,
+                                   "seconds_mean": 0, "cost_mean_usd": 0},
+                         "per_task": {"remote_ms": 0, "local_ms": 0, "remote_share_of_median_task_pct": 0,
+                                      "local_share_of_median_task_pct": 0, "remote_call_share_of_median_task_pct": 0},
+                         "model_cost_usd": 0},
   "replication": {"treatment": "lanes_v1", "replicated": true, "secondary": true, "m": 0,
                   "experiments": {"exp1": {"ship": "...", "n": 0, "cost_per_solve_pct": 0, "cost_mean_pct": 0,
                                            "solve_rate_pp": 0, "p_solve_drop_within_m": 0, "flagsmith_chance": 0},
@@ -106,6 +115,8 @@ ARM = {"n_exposed", "n_excluded", "n_analysed", "cost_mean", "cost_mean_ci", "co
        "delegate_share_cost", "delegate_share_tokens", "delegate_cost_mean", "main_cost_mean",
        "turns_mean", "seconds_mean"}
 ```
+
+`flagsmith_overhead` exists when `analysis/flagsmith/latency-*.json` does; it reads the newest one, written by `analysis/flag_latency.py`. `LAT` is `{"n", "p50", "p90", "p99", "mean", "max"}` in milliseconds, each call timed on its own after warm-up calls. `per_task` multiplies the p50 by `remote_calls_per_task` (the runner reads the flags twice per task: the kill switch, then the experiment flag) and divides by the median task duration of the committed analysed tasks in `tasks.runs`. `model_cost_usd` is 0 because reading a flag makes no model call. Measured after the study, from one client (D33).
 
 `replication` exists when both `exp1` and `exp3` do (experiment 3 is registered as a replication of experiment 1). `replicated` is true when both rules shipped the same treatment. `pooled` puts both experiments' analysed tasks into one sample per arm; it is secondary and decides nothing. Its intervals use the same bootstrap and Beta(1,1) posterior as each experiment.
 

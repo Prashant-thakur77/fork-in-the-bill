@@ -740,6 +740,50 @@ def replication_block(
     }
 
 
+OVERHEAD_RUNS = ("exp1", "rollout", "exp2", "exp3")
+LATENCY_KEYS = ("remote_environment_flags_ms", "remote_identity_ms", "document_fetch_ms", "local_evaluation_ms")
+
+
+def flagsmith_overhead(latency_dir: Path, rows: list[dict[str, Any]], runs: list[str]) -> dict[str, Any] | None:
+    """What reading the flag costs a task, from the newest `latency-*.json` (analysis/flag_latency.py)
+    set against the committed tasks' own duration and cost. Measured after the study; decides nothing."""
+    files = sorted(latency_dir.glob("latency-*.json"))
+    secs = [float(r["seconds"]) for r in rows if r.get("seconds") is not None]
+    usd = [float(r["usd"]) for r in rows if r.get("usd") is not None]
+    if not files or not secs:
+        return None
+    lat = json.loads(files[-1].read_text(encoding="utf-8"))
+    calls = int(lat.get("remote_calls_per_task", 2))
+    median_ms = float(np.median(secs)) * 1000
+    remote_call = float(lat["remote_identity_ms"]["p50"])
+    local_call = float(lat["local_evaluation_ms"]["p50"])
+    return {
+        "label": f"measured on {str(lat['measured_at'])[:10]} from one client; not part of any registered analysis",
+        "source_file": files[-1].name,
+        "measured_at": lat["measured_at"],
+        "client": lat.get("client"),
+        "versions": lat.get("versions"),
+        **{k: lat[k] for k in LATENCY_KEYS},
+        "agreement": {k: lat["agreement"][k] for k in ("checked", "matched")},
+        "remote_calls_per_task": calls,
+        "tasks": {
+            "runs": runs,
+            "n": len(secs),
+            "seconds_median": median_ms / 1000,
+            "seconds_mean": float(np.mean(secs)),
+            "cost_mean_usd": float(np.mean(usd)) if usd else None,
+        },
+        "per_task": {
+            "remote_ms": calls * remote_call,
+            "local_ms": calls * local_call,
+            "remote_share_of_median_task_pct": calls * remote_call / median_ms * 100,
+            "local_share_of_median_task_pct": calls * local_call / median_ms * 100,
+            "remote_call_share_of_median_task_pct": remote_call / median_ms * 100,
+        },
+        "model_cost_usd": 0.0,
+    }
+
+
 def simple_block(run: Run) -> dict[str, Any]:
     rows = [r for r in run.all_rows() if not r["excluded"]]
     n = len(rows)
@@ -951,6 +995,14 @@ def build_numbers(
 
     if "rollout" in available:
         numbers["rollout"] = simple_block(Run(parquet / "rollout"))
+
+    # Measured after the study (DECISIONS.md, D33): what reading the flag costs a task.
+    overhead_runs = [n for n in OVERHEAD_RUNS if n in available]
+    overhead = flagsmith_overhead(
+        flagsmith_dir, [r for n in overhead_runs for r in Run(parquet / n).analysed_rows()], overhead_runs
+    )
+    if overhead:
+        numbers["flagsmith_overhead"] = overhead
 
     # Registered in prereg/experiment-3.md: experiment 3 repeats experiment 1; pooled figures are secondary.
     if "exp1" in numbers and "exp3" in numbers:

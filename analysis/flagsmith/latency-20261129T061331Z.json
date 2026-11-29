@@ -1,0 +1,58 @@
+{
+  "what": "time for this client to get agent_routing for one identity from Flagsmith, three ways",
+  "measured_at": "2026-11-29T06:13:31+00:00",
+  "finished_at": "2026-11-29T06:13:49+00:00",
+  "client": "laptop, India, mobile network",
+  "edge_api_host": "edge.api.flagsmith.com",
+  "versions": {
+    "flagsmith": "6.7.0",
+    "flagsmith-flag-engine": "11.1.2"
+  },
+  "warmup_calls": 5,
+  "remote_environment_flags_ms": {
+    "n": 200,
+    "p50": 52.71462199743837,
+    "p90": 60.59607202769257,
+    "p99": 98.77030900679529,
+    "mean": 54.87602584049455,
+    "max": 122.2160059842281
+  },
+  "remote_identity_ms": {
+    "n": 60,
+    "p50": 84.1015320038423,
+    "p90": 91.5458649978973,
+    "p99": 122.21938002039678,
+    "mean": 86.1903252506939,
+    "max": 122.21938002039678
+  },
+  "remote_calls_per_task": 2,
+  "document_fetch_ms": {
+    "n": 3,
+    "p50": 58.09785801102407,
+    "p90": 104.49752098065801,
+    "p99": 104.49752098065801,
+    "mean": 73.27309200384964,
+    "max": 104.49752098065801
+  },
+  "local_evaluation_ms": {
+    "n": 20000,
+    "p50": 0.033536,
+    "p90": 0.051979,
+    "p99": 0.065153,
+    "mean": 0.0366656437,
+    "max": 6.33399
+  },
+  "agreement": {
+    "checked": 60,
+    "matched": 60,
+    "policies_served": [
+      "lanes_v1"
+    ],
+    "note": "the flag serves one policy to every identity since experiment 3 ended, so this checks that local and remote evaluation agree, not the split"
+  },
+  "benchmark_identities": {
+    "prefix": "latency-bench:",
+    "read": 65,
+    "note": "Flagsmith creates an identity the first time it is read, so these exist in the study's environment; they are not study data and no events were sent for them"
+  }
+}
