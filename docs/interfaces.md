@@ -102,6 +102,7 @@ These are sent per task by `harness/events.py`, using the same identifier as the
   "scale": SCALE,
   "integrity": {"merkle_root": "...", "task_done_records": 0, "env_snapshots": 0, "env_snapshot_distinct_hashes": 0,
                 "by_experiment": {"<run>": {"merkle_root": "...", "task_done_records": 0, "...": "..."}},
+                "assignment_total": {"matched": 0, "checked": 0, "runs": 0},
                 "proofs": {"exp1": {"file": "proofs/exp1.json", "leaves": 0, "verified": 0, "root": "...",
                                     "path_length_max": 0, "bytes": 0}, "rollout": {}}}
 }
@@ -117,6 +118,8 @@ ARM = {"n_exposed", "n_excluded", "n_analysed", "cost_mean", "cost_mean_ci", "co
 ```
 
 `flagsmith_overhead` exists when `analysis/flagsmith/latency-*.json` does; it reads the newest one, written by `analysis/flag_latency.py`. `LAT` is `{"n", "p50", "p90", "p99", "mean", "max"}` in milliseconds, each call timed on its own after warm-up calls. `per_task` multiplies the p50 by `remote_calls_per_task` (the runner reads the flags twice per task: the kill switch, then the experiment flag) and divides by the median task duration of the committed analysed tasks in `tasks.runs`. `model_cost_usd` is 0 because reading a flag makes no model call. Measured after the study, from one client (D33).
+
+`integrity.assignment_total` sums the offline re-derivation over every committed run that has environment snapshots: each recorded arm recomputed with Flagsmith's flag-engine, `matched` of `checked`.
 
 `replication` exists when both `exp1` and `exp3` do (experiment 3 is registered as a replication of experiment 1). `replicated` is true when both rules shipped the same treatment. `pooled` puts both experiments' analysed tasks into one sample per arm; it is secondary and decides nothing. Its intervals use the same bootstrap and Beta(1,1) posterior as each experiment.
 

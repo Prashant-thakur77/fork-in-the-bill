@@ -890,6 +890,12 @@ def integrity_block(runs: Path, primary: str) -> dict[str, Any]:
         "routing_config_distinct_hashes": main.get("routing_config_distinct_hashes", 0),
         "assignment": main.get("assignment"),
         "by_experiment": by_exp,
+        # Every recorded arm of every committed run re-derived offline, summed over the runs that have snapshots.
+        "assignment_total": {
+            "matched": sum(v["assignment"]["matched"] for v in by_exp.values() if v.get("assignment")),
+            "checked": sum(v["assignment"]["checked"] for v in by_exp.values() if v.get("assignment")),
+            "runs": sum(1 for v in by_exp.values() if v.get("assignment")),
+        },
     }
 
 

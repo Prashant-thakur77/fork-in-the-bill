@@ -5466,7 +5466,7 @@
     ],
     "seed": 20260201
   },
-  "generated_at": "2026-11-29T06:17:28+00:00",
+  "generated_at": "2026-11-29T06:21:26+00:00",
   "integrity": {
     "assignment": {
       "checked": 146,
@@ -5484,6 +5484,11 @@
         "control": 76,
         "lanes_v1": 70
       }
+    },
+    "assignment_total": {
+      "checked": 430,
+      "matched": 430,
+      "runs": 4
     },
     "by_experiment": {
       "dryrun-control": {
@@ -5921,7 +5926,7 @@
     "tokenizer": "cl100k_base",
     "whole_job": 4675
   },
-  "source_commit": "54d1cf310159994a44ba61d314035d9efc281dea",
+  "source_commit": "7fd23e37891d0c37d45334f07456a7efed16fb54",
   "spend": {
     "by_experiment": {
       "dryrun-control": 0.145731,

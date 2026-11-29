@@ -87,3 +87,22 @@ Sources for the methods used in this experiment, grouped by topic. Each entry wa
   - Documentation for the platform feature the experiment runs on: a multivariate flag, exposure and conversion events, and a Bayesian results engine.
 - Flagsmith (n.d.). Rollout by Percentage. Flagsmith Docs, accessed 27 November 2026. https://docs.flagsmith.com/managing-flags/rollout/rollout-by-percentage
   - Describes how an identity is hashed to a value between 0 and 1 and compared with a percentage split; relates to the offline re-derivation of each task's arm (the per-identity behaviour of multivariate flags is described at https://docs.flagsmith.com/managing-flags/core-management).
+
+## 11. Market, adoption and the platform
+
+- Menlo Ventures (2026). 2026: The State of Enterprise AI. Menlo Ventures report, 3 November 2026. https://menlovc.com/wp-content/uploads/2026/11/menlo_ventures_enterprise_ai_report-2026-110326.pdf
+  - "Coding ($34.0B) and chatbots ($25.0B) make up 76% of the $77.3B app market"; figures are Menlo's estimates as annualized run rates, and Menlo Ventures is an investor in Anthropic. Used in the README's "Why it matters" for the size of AI coding spend. Checked 29 November 2026.
+- Anthropic (2025). How we built our multi-agent research system. Anthropic Engineering, 13 June 2025. https://www.anthropic.com/engineering/multi-agent-research-system
+  - "agents typically use about 4× more tokens than chat interactions"; used for why an agent's token bill is worth routing. Checked 29 November 2026.
+- Stack Overflow (2025). 2025 Developer Survey: AI. Stack Overflow. https://survey.stackoverflow.co/2025/ai
+  - "84% of respondents are using or planning to use AI tools in their development process" and "51% of professional developers use AI tools daily"; used for how widely coding agents are used. Checked 29 November 2026.
+- Flagsmith (n.d.). Flagsmith: open-source feature flag and remote config service. GitHub repository, BSD-3-Clause. https://github.com/Flagsmith/flagsmith
+  - The platform the experiments run on; 10,540 stars when read through the GitHub API on 29 November 2026.
+- Flagsmith (n.d.). Edge API. Flagsmith Docs, accessed 29 November 2026. https://docs.flagsmith.com/performance/edge-api
+  - "replicated across 8 AWS regions, with latency-based routing and global failover"; relates to the measured cost of reading a task's arm.
+- Flagsmith (n.d.). OpenFeature. Flagsmith Docs, accessed 29 November 2026. https://docs.flagsmith.com/integrating-with-flagsmith/openfeature
+  - States that Flagsmith is a governance board member of the CNCF OpenFeature project; relates to the kit's OpenFeature adapter.
+- Flagsmith (n.d.). Experimentation statistics. Flagsmith Docs, accessed 29 November 2026. https://docs.flagsmith.com/experimentation/statistics
+  - Defines the chance to beat control and its winning and losing thresholds; relates to the verdict the registered rule reads.
+- Flagsmith (n.d.). Self-hosted, private cloud and SaaS deployment. Flagsmith website, accessed 29 November 2026. https://flagsmith.com/on-premises-and-private-cloud-hosting
+  - The deployment options that let the same experiment run on Flagsmith Cloud and on the self-hosted starter.
