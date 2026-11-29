@@ -121,6 +121,8 @@ jobs:
           npm ci
           npm run build --workspace forkbill
           npm test --workspace forkbill
+          # the flagsmith-decision action, on Flagsmith's saved experiment 3 results
+          node --test ../.github/actions/flagsmith-decision/test/decide.test.mjs
 
   kit-mcp:
     name: MCP server build and tests
